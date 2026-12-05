@@ -153,6 +153,44 @@ class CallControllerTest extends ChatApiTestCase
         $this->getJson("/api/calls/signals/{$signalId}")->assertNotFound();
     }
 
+    public function test_the_sdp_is_kept_byte_for_byte(): void
+    {
+        // Browsers reject an SDP without its final line break (TrimStrings must skip it)
+        $group = $this->makeGroup([$this->me, $this->friend]);
+        $this->joinAs($this->friend, $group->id);
+        $this->joinAs($this->me, $group->id);
+        Event::fake([PrivateWebsocket::class]);
+        $sdp = 'v=0
+o=- 1 2 IN IP4 127.0.0.1
+a=end-of-candidates  
+';
+
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'answer', 'sdp' => $sdp])
+            ->assertStatus(202);
+
+        $signalId = $this->eventsOfType('call.signal')->first()->data()['signal_id'];
+        $this->actingAs($this->friend, 'sanctum');
+        $this->assertSame($sdp, $this->getJson("/api/calls/signals/{$signalId}")->json('sdp'));
+    }
+
+    public function test_signaling_has_its_own_rate_limit(): void
+    {
+        // Unnamed throttles share one counter per user unless they have a prefix:
+        // signals must not use up the join (20/min) or typing (30/min) limits
+        $group = $this->makeGroup([$this->me, $this->friend]);
+        $this->joinAs($this->friend, $group->id);
+        $this->joinAs($this->me, $group->id);
+        $candidate = ['candidate' => 'candidate:1 1 udp 2122260223 10.0.0.1 5000 typ host', 'sdpMid' => '0', 'sdpMLineIndex' => 0];
+
+        for ($i = 0; $i < 35; $i++) {
+            $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'candidate', 'candidate' => $candidate])
+                ->assertStatus(202);
+        }
+
+        $this->postJson("/api/groups/{$group->id}/typing")->assertSuccessful();
+        $this->joinAs($this->me, $group->id)->assertOk();
+    }
+
     public function test_ice_candidates_are_sent_inline(): void
     {
         $group = $this->makeGroup([$this->me, $this->friend]);

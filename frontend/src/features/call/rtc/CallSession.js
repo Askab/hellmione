@@ -138,6 +138,7 @@ export class CallSession extends EventTarget {
       peer.stream = streams?.[0] ?? new MediaStream([track]);
       this.#emit();
     });
+    connection.addEventListener('error', ({ error }) => console.warn(`[call] connection to user ${userId}`, error));
     connection.addEventListener('statechange', ({ state }) => {
       peer.state = state;
       this.#emit();
@@ -162,7 +163,7 @@ export class CallSession extends EventTarget {
     peer.queue = peer.queue
       .then(() => resolve())
       .then((signal) => peer.connection.handleSignal(signal))
-      .catch(() => {});
+      .catch((error) => console.warn(`[call] signal from user ${from} failed`, error));
   }
 
   /**

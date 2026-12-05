@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // WebRTC SDPs must end with a line break: trimming them breaks every call
+        $middleware->trimStrings(except: ['sdp']);
+
         // No login route on the backend: guests get 401 (JSON); browsers go to the SPA login
         $middleware->redirectGuestsTo('/login');
     })

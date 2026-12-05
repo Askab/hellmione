@@ -16,11 +16,11 @@ use App\Http\Controllers\Api\User\ProfileController;
 use App\Http\Controllers\Api\Voice\CallController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login:');
 
 Route::get('/auth/config', [AuthController::class, 'config']);
 
-Route::middleware('throttle:5,1')->group(function () {
+Route::middleware('throttle:5,1,auth:')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
@@ -28,7 +28,7 @@ Route::middleware('throttle:5,1')->group(function () {
 
 Route::post('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
     ->whereNumber('id')
-    ->middleware(['signed:relative', 'throttle:6,1'])
+    ->middleware(['signed:relative', 'throttle:6,1,verify:'])
     ->name('api.verification.verify');
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -39,47 +39,49 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/realtime/config', [RealtimeController::class, 'config']);
 
-    Route::post('/push-subscription', [PushSubscriptionController::class, 'update'])->middleware('throttle:20,1');
-    Route::delete('/push-subscription', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1');
+    Route::post('/push-subscription', [PushSubscriptionController::class, 'update'])->middleware('throttle:20,1,push:');
+    Route::delete('/push-subscription', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1,push:');
 
     // Link preview images from hosts that block hotlinking (used by LinkCrawlerJob)
-    Route::get('/proxy/image', [ImageProxyController::class, 'proxy'])->middleware('throttle:120,1')->name('image.proxy');
+    Route::get('/proxy/image', [ImageProxyController::class, 'proxy'])->middleware('throttle:120,1,proxy:')->name('image.proxy');
 
     // Chat
-    Route::middleware('throttle:240,1')->group(function () {
+    Route::middleware('throttle:240,1,chat:')->group(function () {
         Route::get('/groups', [GroupController::class, 'index']);
         Route::get('/groups/{id}', [GroupController::class, 'show'])->whereNumber('id');
         Route::post('/groups/{id}/read', [GroupController::class, 'markRead'])->whereNumber('id');
-        Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1,typing:');
 
         Route::get('/groups/{groupId}/messages', [MessageController::class, 'index'])->whereNumber('groupId');
-        Route::post('/groups/{groupId}/messages', [MessageController::class, 'store'])->whereNumber('groupId')->middleware('throttle:60,1');
+        Route::post('/groups/{groupId}/messages', [MessageController::class, 'store'])->whereNumber('groupId')->middleware('throttle:60,1,send:');
         Route::get('/messages/{id}', [MessageController::class, 'show'])->whereNumber('id');
         Route::patch('/messages/{id}', [MessageController::class, 'update'])->whereNumber('id');
         Route::delete('/messages/{id}', [MessageController::class, 'destroy'])->whereNumber('id');
         Route::put('/messages/{id}/pin', [MessageController::class, 'pin'])->whereNumber('id');
-        Route::post('/messages/{id}/reactions', [ReactionController::class, 'toggle'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/messages/{id}/reactions', [ReactionController::class, 'toggle'])->whereNumber('id')->middleware('throttle:120,1,reactions:');
         Route::get('/reactions/frequent', [ReactionController::class, 'frequent']);
     });
 
+    // Each limit has its own prefix: unnamed throttles share one counter per user otherwise
+
     // Voice/video calls (WebRTC signaling is chatty: own, higher limits)
-    Route::middleware('throttle:600,1')->group(function () {
+    Route::middleware('throttle:600,1,calls:')->group(function () {
         Route::get('/calls/active', [CallController::class, 'active']);
         Route::get('/calls/signals/{id}', [CallController::class, 'takeSignal'])->whereUuid('id');
         Route::get('/groups/{groupId}/call', [CallController::class, 'show'])->whereNumber('groupId');
-        Route::post('/groups/{groupId}/call/join', [CallController::class, 'join'])->whereNumber('groupId')->middleware('throttle:20,1');
+        Route::post('/groups/{groupId}/call/join', [CallController::class, 'join'])->whereNumber('groupId')->middleware('throttle:20,1,call-join:');
         Route::post('/groups/{groupId}/call/leave', [CallController::class, 'leave'])->whereNumber('groupId');
         Route::post('/groups/{groupId}/call/heartbeat', [CallController::class, 'heartbeat'])->whereNumber('groupId');
         Route::post('/groups/{groupId}/call/signal', [CallController::class, 'signal'])->whereNumber('groupId');
     });
 
-    Route::middleware('throttle:60,1')->group(function () {
+    Route::middleware('throttle:60,1,settings:')->group(function () {
         // Profile (settings → Profile, Password)
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar']);
         Route::post('/profile/cover', [ProfileController::class, 'updateCover']);
-        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1');
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1,password:');
 
         Route::post('/profile/nameplate', [NameplateController::class, 'store']);
         Route::delete('/profile/nameplate', [NameplateController::class, 'destroy']);

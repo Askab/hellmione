@@ -89,6 +89,9 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   is sanitized on output with `sanitizeRich()`.
   Controllers live in `App\Http\Controllers\Api\<Domain>` and return `JsonResource`s
   (`app/Http/Resources`, no `data` wrapper – `JsonResource::withoutWrapping()`).
+- Rate limits: give every `throttle:max,minutes,prefix:` its own prefix – unnamed throttles share one
+  counter per user, so `throttle:30,1` on a route would also count every other request.
+  `sdp` is excluded from `TrimStrings` (`bootstrap/app.php`): browsers reject an SDP without its final line break.
 - Responses use Laravel's default format: validation → 422 `{ message, errors }`.
   Return only the fields the SPA needs (never emails of other users).
 
