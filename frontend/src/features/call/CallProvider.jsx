@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callsApi } from '../../api/calls';
 import { useAuth } from '../../auth/useAuth';
 import { useRealtime } from '../../realtime/useRealtimeEvent';
-import { callErrorMessage } from './callErrors';
+import { callErrorMessage, mediaErrorMessage } from './callErrors';
+import { screenAudioId } from './callIds';
 import { CallContext, CallLevelsContext } from './CallContext';
 import { AudioMixer } from './rtc/AudioMixer';
 import { CallSession } from './rtc/CallSession';
@@ -11,7 +12,7 @@ import { MediaManager } from './rtc/MediaManager';
 import { SignalingChannel } from './rtc/SignalingChannel';
 import { sameSet, updateSpeaking } from './rtc/speaking';
 
-const IDLE = { status: 'idle', groupId: null, participants: [], muted: false, deafened: false, error: null };
+const IDLE = { status: 'idle', groupId: null, participants: [], muted: false, deafened: false, camera: false, screen: false, error: null };
 const VOLUME_KEY = 'hellmione.call.volumes';
 const SPEAKING_INTERVAL_MS = 100;
 const QUALITY_INTERVAL_MS = 3000;
@@ -33,6 +34,9 @@ function readVolumes() {
   }
 }
 
+// Phones/tablets have no getDisplayMedia
+const browserCanShareScreen = () => Boolean(globalThis.navigator?.mediaDevices?.getDisplayMedia);
+
 const defaults = {
   createSession: (options) => new CallSession(options),
   createMedia: () => new MediaManager(),
@@ -41,14 +45,17 @@ const defaults = {
 
 // The current call (one at a time) and the calls going on in the user's groups.
 // Bridges the framework-free CallSession to React and plays the remote audio.
-export function CallProvider({ children, factories = defaults, playSound = defaultPlaySound }) {
+export function CallProvider({ children, factories = defaults, playSound = defaultPlaySound, canShareScreen = browserCanShareScreen() }) {
   const { user } = useAuth();
   const { bus, echo } = useRealtime();
   const [call, setCall] = useState(IDLE);
   const [activeCalls, setActiveCalls] = useState({});
+  const [liveCalls, setLiveCalls] = useState({}); // groupId → true while someone shares the screen
   const [speaking, setSpeaking] = useState(() => new Set());
   const [quality, setQuality] = useState('unknown');
   const [volumes, setVolumesState] = useState(readVolumes);
+  // The session's change listener is created at join: it must see later volume changes
+  const volumesRef = useRef(volumes);
   const [prefs, setPrefs] = useState({ muted: false, deafened: false });
   const [error, setError] = useState('');
 
@@ -60,25 +67,30 @@ export function CallProvider({ children, factories = defaults, playSound = defau
   const othersRef = useRef(new Set());
   const reloadTimer = useRef(null);
 
+  const applyActive = useCallback((calls) => {
+    setActiveCalls(Object.fromEntries(calls.map((item) => [item.group_id, item.participant_ids])));
+    setLiveCalls(Object.fromEntries(calls.filter((item) => item.live).map((item) => [item.group_id, true])));
+  }, []);
+
   const loadActive = useCallback(() => {
     callsApi
       .active()
-      .then((calls) => setActiveCalls(Object.fromEntries(calls.map((item) => [item.group_id, item.participant_ids]))))
+      .then(applyActive)
       .catch(() => {});
-  }, []);
+  }, [applyActive]);
 
   useEffect(() => {
     let cancelled = false;
     callsApi
       .active()
       .then((calls) => {
-        if (!cancelled) setActiveCalls(Object.fromEntries(calls.map((item) => [item.group_id, item.participant_ids])));
+        if (!cancelled) applyActive(calls);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyActive]);
 
   // Realtime: call state changes and signals
   useEffect(() => {
@@ -98,20 +110,26 @@ export function CallProvider({ children, factories = defaults, playSound = defau
     (snapshot) => {
       const mixer = mixerRef.current;
       const others = new Set();
+      const wanted = new Map(); // mixer id → stream
 
       snapshot.participants.forEach((participant) => {
         if (participant.self) return;
         others.add(participant.user_id);
-        if (mixer && participant.stream && playingRef.current.get(participant.user_id) !== participant.stream) {
-          mixer.addRemote(participant.user_id, participant.stream, volumes[participant.user_id] ?? 1);
-          playingRef.current.set(participant.user_id, participant.stream);
+        if (participant.stream) wanted.set(participant.user_id, participant.stream);
+        if (participant.screenStream) wanted.set(screenAudioId(participant.user_id), participant.screenStream);
+      });
+
+      wanted.forEach((stream, id) => {
+        if (mixer && playingRef.current.get(id) !== stream) {
+          mixer.addRemote(id, stream, volumesRef.current[id] ?? 1);
+          playingRef.current.set(id, stream);
         }
       });
 
-      playingRef.current.forEach((_, userId) => {
-        if (!others.has(userId)) {
-          mixer?.remove(userId);
-          playingRef.current.delete(userId);
+      playingRef.current.forEach((_, id) => {
+        if (!wanted.has(id)) {
+          mixer?.remove(id);
+          playingRef.current.delete(id);
         }
       });
 
@@ -122,7 +140,7 @@ export function CallProvider({ children, factories = defaults, playSound = defau
         othersRef.current = others;
       }
     },
-    [playSound, volumes],
+    [playSound],
   );
 
   const teardown = useCallback(() => {
@@ -258,10 +276,35 @@ export function CallProvider({ children, factories = defaults, playSound = defau
     }
   }, []);
 
+  const toggleCamera = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      await session.setCamera(!session.snapshot().camera);
+    } catch (cameraError) {
+      setError(mediaErrorMessage(cameraError, 'camera'));
+    }
+  }, []);
+
+  const startScreenShare = useCallback(async (quality) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      await session.startScreenShare(quality);
+    } catch (screenError) {
+      setError(mediaErrorMessage(screenError, 'screen'));
+    }
+  }, []);
+
+  const stopScreenShare = useCallback(() => sessionRef.current?.stopScreenShare(), []);
+  const watchStream = useCallback((userId) => sessionRef.current?.watch(userId), []);
+  const stopWatching = useCallback((userId) => sessionRef.current?.stopWatching(userId), []);
+
   const setVolume = useCallback((userId, volume) => {
     mixerRef.current?.setVolume(userId, volume);
     setVolumesState((current) => {
       const next = { ...current, [userId]: volume };
+      volumesRef.current = next;
       try {
         window.localStorage.setItem(VOLUME_KEY, JSON.stringify(next));
       } catch {
@@ -276,6 +319,8 @@ export function CallProvider({ children, factories = defaults, playSound = defau
     () => ({
       call,
       activeCalls,
+      liveCalls,
+      canShareScreen,
       volumes,
       muted: inCall ? call.muted : prefs.muted,
       deafened: inCall ? call.deafened : prefs.deafened,
@@ -286,8 +331,32 @@ export function CallProvider({ children, factories = defaults, playSound = defau
       toggleMute,
       toggleDeafen,
       setVolume,
+      toggleCamera,
+      startScreenShare,
+      stopScreenShare,
+      watchStream,
+      stopWatching,
     }),
-    [call, activeCalls, volumes, inCall, prefs, error, join, leave, toggleMute, toggleDeafen, setVolume],
+    [
+      call,
+      activeCalls,
+      liveCalls,
+      canShareScreen,
+      volumes,
+      inCall,
+      prefs,
+      error,
+      join,
+      leave,
+      toggleMute,
+      toggleDeafen,
+      setVolume,
+      toggleCamera,
+      startScreenShare,
+      stopScreenShare,
+      watchStream,
+      stopWatching,
+    ],
   );
   const levels = useMemo(() => ({ speaking, quality }), [speaking, quality]);
 

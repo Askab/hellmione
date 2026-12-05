@@ -90,6 +90,123 @@ describe('CallPanel', () => {
   });
 });
 
+const stream = (audio = false) => ({ id: 's', getAudioTracks: () => (audio ? [{}] : []), getTracks: () => [] });
+
+describe('CallPanel video', () => {
+  it("shows a participant's camera instead of the avatar, my own mirrored", () => {
+    const call = inCall();
+    call.call.participants[0] = { ...call.call.participants[0], camera: true, cameraStream: stream() };
+    call.call.participants[1] = { ...call.call.participants[1], camera: true, cameraStream: stream() };
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    expect(screen.getByLabelText('Your camera')).toHaveClass('is-mirrored');
+    expect(screen.getByLabelText('Camera of Leon')).not.toHaveClass('is-mirrored');
+  });
+
+  it('makes a clicked video big and small again', async () => {
+    const call = inCall();
+    call.call.participants[1] = { ...call.call.participants[1], camera: true, cameraStream: stream() };
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    await userEvent.click(screen.getByLabelText('Camera of Leon'));
+    expect(screen.getByText('Leon').closest('li')).toHaveClass('is-focused');
+
+    await userEvent.click(screen.getByLabelText('Camera of Leon'));
+    expect(screen.getByText('Leon').closest('li')).not.toHaveClass('is-focused');
+  });
+
+  it('turns the camera on and off', async () => {
+    const { call } = renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call: inCall() });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on camera' }));
+
+    expect(call.toggleCamera).toHaveBeenCalled();
+  });
+
+  it('shares the screen in the chosen quality', async () => {
+    const { call } = renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call: inCall() });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share your screen' }));
+    const menu = screen.getByRole('menu', { name: 'Share your screen' });
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /1080p, 30 fps/ }));
+
+    expect(call.startScreenShare).toHaveBeenCalledWith('1080p');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('closes the quality menu with Escape', async () => {
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call: inCall() });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share your screen' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('has no screen share button where the browser cannot share (phones)', () => {
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call: inCall({ canShareScreen: false }) });
+
+    expect(screen.queryByRole('button', { name: 'Share your screen' })).not.toBeInTheDocument();
+  });
+
+  it('shows my own share with a preview and a stop button', async () => {
+    const call = inCall();
+    call.call.screen = true;
+    call.call.participants[0] = { ...call.call.participants[0], screen: true, screenStream: stream() };
+    const { call: api } = renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    expect(screen.getByLabelText('Preview of your screen')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop sharing your screen' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(screen.getByRole('button', { name: /^stop sharing$/i }));
+    expect(api.stopScreenShare).toHaveBeenCalled();
+  });
+
+  it("offers to watch someone's stream", async () => {
+    const call = inCall();
+    call.call.participants[1] = { ...call.call.participants[1], screen: true, screenStream: null, watching: false };
+    const { call: api } = renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    const streams = screen.getByRole('list', { name: 'Screen shares' });
+    expect(within(streams).getByText('Live')).toBeInTheDocument();
+    await userEvent.click(within(streams).getByRole('button', { name: 'Watch Stream' }));
+
+    expect(api.watchStream).toHaveBeenCalledWith(2);
+  });
+
+  it('shows "connecting" until the watched stream arrives', () => {
+    const call = inCall();
+    call.call.participants[1] = { ...call.call.participants[1], screen: true, screenStream: null, watching: true };
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    expect(screen.getByText('Connecting to the stream…')).toBeInTheDocument();
+  });
+
+  it('plays a watched stream with its own volume, full screen and stop', async () => {
+    const call = inCall({ volumes: { 'screen:2': 0.8 } });
+    call.call.participants[1] = { ...call.call.participants[1], screen: true, screenStream: stream(true), watching: true };
+    const { call: api } = renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    expect(screen.getByLabelText('Screen of Leon', { selector: 'video' })).toBeInTheDocument();
+    const volume = screen.getByRole('slider', { name: 'Stream volume of Leon' });
+    expect(volume).toHaveValue('80');
+    fireEvent.change(volume, { target: { value: '120' } });
+    expect(api.setVolume).toHaveBeenCalledWith('screen:2', 1.2);
+
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop watching' }));
+    expect(api.stopWatching).toHaveBeenCalledWith(2);
+  });
+
+  it('has no stream volume for a share without sound', () => {
+    const call = inCall();
+    call.call.participants[1] = { ...call.call.participants[1], screen: true, screenStream: stream(false), watching: true };
+    renderWithProviders(<CallPanel groupId={5} members={MEMBERS} />, { call });
+
+    expect(screen.queryByRole('slider', { name: /stream volume/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('CallButton', () => {
   it('starts a call, joins an ongoing one, or leaves', async () => {
     const { call, unmount } = renderWithProviders(<CallButton groupId={5} />);
@@ -128,6 +245,14 @@ describe('VoiceStatus', () => {
 
     await userEvent.click(within(status).getByRole('button', { name: 'Disconnect' }));
     expect(call.leave).toHaveBeenCalled();
+  });
+
+  it('marks my camera and my live stream', () => {
+    renderWithProviders(<VoiceStatus />, { groups, call: { call: { ...inCall().call, camera: true, screen: true } } });
+
+    const status = screen.getByRole('region', { name: 'Voice connection' });
+    expect(within(status).getByRole('img', { name: 'Camera on' })).toBeInTheDocument();
+    expect(within(status).getByText('Live')).toBeInTheDocument();
   });
 
   it('shows "Connecting…" while joining', () => {

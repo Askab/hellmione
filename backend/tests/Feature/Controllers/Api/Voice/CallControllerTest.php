@@ -149,7 +149,7 @@ class CallControllerTest extends ChatApiTestCase
         $this->actingAs($this->friend, 'sanctum');
         $this->getJson("/api/calls/signals/{$signalId}")
             ->assertOk()
-            ->assertExactJson(['group_id' => $group->id, 'from' => $this->me->id, 'type' => 'offer', 'sdp' => 'v=0 offer']);
+            ->assertExactJson(['group_id' => $group->id, 'from' => $this->me->id, 'type' => 'offer', 'sdp' => 'v=0 offer', 'streams' => []]);
         $this->getJson("/api/calls/signals/{$signalId}")->assertNotFound();
     }
 
@@ -230,6 +230,60 @@ a=end-of-candidates
             ->assertStatus(422)->assertJsonValidationErrors('candidate');
         $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'offer', 'sdp' => str_repeat('x', 100_001)])
             ->assertStatus(422)->assertJsonValidationErrors('sdp');
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'offer', 'sdp' => 'x', 'streams' => ['abc' => 'microphone']])
+            ->assertStatus(422)->assertJsonValidationErrors('streams.abc');
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'offer', 'sdp' => 'x', 'streams' => [str_repeat('a', 101) => 'camera']])
+            ->assertStatus(422)->assertJsonValidationErrors('streams');
+    }
+
+    public function test_offer_carries_which_stream_is_the_camera_and_which_the_screen(): void
+    {
+        $group = $this->makeGroup([$this->me, $this->friend]);
+        $this->joinAs($this->friend, $group->id);
+        $this->joinAs($this->me, $group->id);
+        Event::fake([PrivateWebsocket::class]);
+        $streams = ['{cam-stream}' => 'camera', 'screen-stream' => 'screen'];
+
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'offer', 'sdp' => 'v=0', 'streams' => $streams])
+            ->assertStatus(202);
+        $signalId = $this->eventsOfType('call.signal')->first()->data()['signal_id'];
+
+        $this->actingAs($this->friend, 'sanctum');
+        $this->getJson("/api/calls/signals/{$signalId}")->assertOk()->assertJsonPath('streams', $streams);
+    }
+
+    public function test_an_answer_without_streams_has_an_empty_stream_map(): void
+    {
+        $group = $this->makeGroup([$this->me, $this->friend]);
+        $this->joinAs($this->friend, $group->id);
+        $this->joinAs($this->me, $group->id);
+        Event::fake([PrivateWebsocket::class]);
+
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'answer', 'sdp' => 'v=0'])->assertStatus(202);
+        $signalId = $this->eventsOfType('call.signal')->first()->data()['signal_id'];
+
+        $this->actingAs($this->friend, 'sanctum');
+        // An object, not a list: the client looks streams up by id
+        $this->assertStringContainsString('"streams":{}', $this->getJson("/api/calls/signals/{$signalId}")->assertOk()->getContent());
+    }
+
+    public function test_watch_and_unwatch_are_sent_inline(): void
+    {
+        $group = $this->makeGroup([$this->me, $this->friend]);
+        $this->joinAs($this->friend, $group->id);
+        $this->joinAs($this->me, $group->id);
+        Event::fake([PrivateWebsocket::class]);
+
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'watch'])->assertStatus(202);
+        $this->postJson("/api/groups/{$group->id}/call/signal", ['to' => $this->friend->id, 'type' => 'unwatch'])->assertStatus(202);
+
+        $this->assertSame(
+            [
+                ['group_id' => $group->id, 'from' => $this->me->id, 'type' => 'watch'],
+                ['group_id' => $group->id, 'from' => $this->me->id, 'type' => 'unwatch'],
+            ],
+            $this->eventsOfType('call.signal')->map(fn ($event) => $event->data())->values()->all()
+        );
     }
 
     public function test_active_lists_calls_of_my_groups_only(): void
@@ -244,6 +298,6 @@ a=end-of-candidates
         $this->actingAs($this->me, 'sanctum');
         $this->getJson('/api/calls/active')
             ->assertOk()
-            ->assertExactJson(['calls' => [['group_id' => $mine->id, 'participant_ids' => [$this->friend->id]]]]);
+            ->assertExactJson(['calls' => [['group_id' => $mine->id, 'participant_ids' => [$this->friend->id], 'live' => false]]]);
     }
 }

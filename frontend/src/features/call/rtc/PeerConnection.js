@@ -3,7 +3,10 @@
 // side gives way and the impolite side ignores the incoming offer.
 // https://developer.mozilla.org/docs/Web/API/WebRTC_API/Perfect_negotiation
 //
-// Events: 'track' ({ track, streams }), 'statechange' (connectionState), 'error'
+// Every description carries `streams` ({ streamId: 'camera' | 'screen' }) so the other side
+// knows what an incoming video is; streams not listed are the microphone ('audio').
+//
+// Events: 'track' ({ track, streams, kind }), 'statechange' (connectionState), 'error'
 
 export class PeerConnection extends EventTarget {
   #pc;
@@ -11,7 +14,9 @@ export class PeerConnection extends EventTarget {
   #makingOffer = false;
   #ignoreOffer = false;
   #pendingCandidates = [];
-  #senders = new Map();
+  #senders = new Map(); // key → { sender, streamId }
+  #localKinds = new Map(); // streamId → kind
+  #remoteKinds = new Map();
   #closed = false;
 
   /**
@@ -19,7 +24,7 @@ export class PeerConnection extends EventTarget {
    * @param {number} options.peerId   the other participant's user id
    * @param {boolean} options.polite  the polite side gives way on offer collisions
    * @param {RTCIceServer[]} options.iceServers
-   * @param {(signal: object) => void} options.send  { type: 'offer'|'answer', sdp } or { type: 'candidate', candidate }
+   * @param {(signal: object) => void} options.send  { type: 'offer'|'answer', sdp, streams } or { type: 'candidate', candidate }
    */
   constructor({ peerId, polite, iceServers = [], send, RTCPeerConnectionImpl = globalThis.RTCPeerConnection }) {
     super();
@@ -33,7 +38,8 @@ export class PeerConnection extends EventTarget {
       if (candidate) this.#send({ type: 'candidate', candidate: candidate.toJSON?.() ?? candidate });
     };
     this.#pc.ontrack = ({ track, streams }) => {
-      this.dispatchEvent(Object.assign(new Event('track'), { track, streams }));
+      const kind = this.#remoteKinds.get(streams?.[0]?.id) ?? 'audio';
+      this.dispatchEvent(Object.assign(new Event('track'), { track, streams, kind }));
     };
     this.#pc.onconnectionstatechange = () => {
       const state = this.#pc.connectionState;
@@ -61,7 +67,7 @@ export class PeerConnection extends EventTarget {
 
   #sendDescription() {
     const { type, sdp } = this.#pc.localDescription;
-    this.#send({ type, sdp });
+    this.#send({ type, sdp, streams: Object.fromEntries(this.#localKinds) });
   }
 
   #fail(error) {
@@ -89,6 +95,9 @@ export class PeerConnection extends EventTarget {
     this.#ignoreOffer = !this.polite && collision;
     if (this.#ignoreOffer) return;
 
+    // Before the description: its tracks arrive while it is applied
+    this.#remoteKinds = new Map(Object.entries(signal.streams ?? {}));
+
     await this.#pc.setRemoteDescription(description);
 
     const pending = this.#pendingCandidates.splice(0);
@@ -110,24 +119,36 @@ export class PeerConnection extends EventTarget {
   }
 
   /**
-   * Sends a local track; `key` identifies it for replaceTrack/removeTrack ('audio', 'camera', 'screen'…).
+   * Sends a local track; `key` identifies it for replaceTrack/removeTrack ('audio', 'camera',
+   * 'screen', 'screenAudio'). `kind` ('camera'/'screen') is announced to the other side;
+   * `maxBitrate` caps the video's bandwidth.
    */
-  addTrack(key, track, stream) {
+  addTrack(key, track, stream, { kind, maxBitrate } = {}) {
     if (this.#senders.has(key)) return this.replaceTrack(key, track);
-    this.#senders.set(key, this.#pc.addTrack(track, stream));
+
+    const sender = maxBitrate && this.#pc.addTransceiver
+      ? this.#pc.addTransceiver(track, { direction: 'sendrecv', streams: [stream], sendEncodings: [{ maxBitrate }] }).sender
+      : this.#pc.addTrack(track, stream);
+    this.#senders.set(key, { sender, streamId: stream?.id });
+    if (kind && stream?.id) this.#localKinds.set(stream.id, kind);
     return Promise.resolve();
   }
 
   // Swap a track without renegotiation (e.g. another microphone)
   async replaceTrack(key, track) {
-    await this.#senders.get(key)?.replaceTrack(track);
+    await this.#senders.get(key)?.sender.replaceTrack(track);
   }
 
   removeTrack(key) {
-    const sender = this.#senders.get(key);
-    if (!sender) return;
-    this.#pc.removeTrack(sender);
+    const entry = this.#senders.get(key);
+    if (!entry) return;
+    this.#pc.removeTrack(entry.sender);
     this.#senders.delete(key);
+    if (![...this.#senders.values()].some((other) => other.streamId === entry.streamId)) this.#localKinds.delete(entry.streamId);
+  }
+
+  hasTrack(key) {
+    return this.#senders.has(key);
   }
 
   getStats() {

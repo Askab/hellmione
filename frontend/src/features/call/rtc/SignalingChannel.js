@@ -1,5 +1,6 @@
-// Sends and receives the WebRTC signals of one group call through our API and the
-// user's realtime channel ('call.signal' events).
+// Sends and receives the signals of one group call through our API and the user's
+// realtime channel ('call.signal' events): WebRTC offers/answers/candidates and the
+// 'watch'/'unwatch' requests of screen share viewers.
 //
 // SDPs (offer/answer) travel through a one-time server mailbox because Pusher drops
 // events over ~10 KB: the event only carries `signal_id`, the SDP is fetched by id.
@@ -33,9 +34,15 @@ export class SignalingChannel {
     return this.#bus.on('call.signal', (data) => {
       if (Number(data?.group_id) !== this.#groupId || !data.from) return;
 
-      const resolve = data.signal_id
-        ? () => this.#callsApi.takeSignal(data.signal_id).then(({ type, sdp }) => ({ type, sdp }))
-        : () => Promise.resolve({ type: 'candidate', candidate: data.candidate });
+      let resolve;
+      if (data.signal_id) {
+        resolve = () => this.#callsApi.takeSignal(data.signal_id).then(({ type, sdp, streams }) => ({ type, sdp, streams: streams ?? {} }));
+      } else if (data.type === 'candidate' || data.candidate) {
+        resolve = () => Promise.resolve({ type: 'candidate', candidate: data.candidate });
+      } else {
+        // 'watch' / 'unwatch': a viewer asks for our screen share or stops watching
+        resolve = () => Promise.resolve({ type: data.type });
+      }
 
       handler({ from: Number(data.from), resolve });
     });

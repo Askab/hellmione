@@ -11,6 +11,7 @@ export class FakeRTCPeerConnection {
     this.remoteDescription = null;
     this.candidates = [];
     this.senders = [];
+    this.transceivers = [];
     this.closed = false;
     this.restartIce = vi.fn();
     FakeRTCPeerConnection.instances.push(this);
@@ -36,6 +37,13 @@ export class FakeRTCPeerConnection {
     const sender = { track, stream, replaceTrack: vi.fn(async (next) => { sender.track = next; }) };
     this.senders.push(sender);
     return sender;
+  }
+
+  addTransceiver(track, init) {
+    const sender = this.addTrack(track, init.streams?.[0]);
+    const transceiver = { sender, init };
+    this.transceivers.push(transceiver);
+    return transceiver;
   }
 
   removeTrack(sender) {
@@ -92,12 +100,17 @@ export class FakeAudioContext {
 }
 
 export function fakeTrack(kind = 'audio') {
-  return { kind, enabled: true, stop: vi.fn() };
+  const track = new EventTarget();
+  return Object.assign(track, { kind, enabled: true, contentHint: '', stop: vi.fn() });
 }
 
-export function fakeStream(tracks = [fakeTrack()]) {
-  return {
+let streamIds = 0;
+export function fakeStream(tracks = [fakeTrack()], id = `stream-${++streamIds}`) {
+  const stream = new EventTarget();
+  return Object.assign(stream, {
+    id,
     getTracks: () => tracks,
     getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'),
-  };
+    getVideoTracks: () => tracks.filter((track) => track.kind === 'video'),
+  });
 }

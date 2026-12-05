@@ -116,12 +116,16 @@ class CallController extends Controller
                 $data['candidate'],
                 array_flip(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment'])
             );
-        } else {
+        } elseif (in_array($data['type'], ['offer', 'answer'], true)) {
+            // SDPs are too big for Pusher: the recipient fetches it by id. `streams` tells
+            // which incoming stream is the camera and which the screen ({streamId: kind}).
             $payload['signal_id'] = $this->calls->storeSignal($groupId, $from, $to, [
                 'type' => $data['type'],
                 'sdp' => $data['sdp'],
+                'streams' => $data['streams'] ?? [],
             ]);
         }
+        // 'watch' / 'unwatch' (a viewer asks for a screen share or stops watching) carry no data
 
         event(new PrivateWebsocket($to, 'call.signal', $payload));
 
@@ -142,6 +146,7 @@ class CallController extends Controller
             'from' => $stored['from'],
             'type' => $stored['signal']['type'],
             'sdp' => $stored['signal']['sdp'],
+            'streams' => (object) ($stored['signal']['streams'] ?? []),
         ]);
     }
 
@@ -154,7 +159,7 @@ class CallController extends Controller
 
         return response()->json([
             'calls' => collect($active)
-                ->map(fn ($userIds, $groupId) => ['group_id' => $groupId, 'participant_ids' => $userIds])
+                ->map(fn ($call, $groupId) => ['group_id' => $groupId, 'participant_ids' => $call['user_ids'], 'live' => $call['live']])
                 ->values(),
         ]);
     }

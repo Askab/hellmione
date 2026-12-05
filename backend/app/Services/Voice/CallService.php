@@ -173,7 +173,10 @@ class CallService implements ICallService
             $call = $this->getCall((int) $groupId);
 
             if ($call !== null) {
-                $active[(int) $groupId] = array_keys($call['participants']);
+                $active[(int) $groupId] = [
+                    'user_ids' => array_keys($call['participants']),
+                    'live' => collect($call['participants'])->contains(fn ($participant) => ! empty($participant['screen'])),
+                ];
             }
         }
 

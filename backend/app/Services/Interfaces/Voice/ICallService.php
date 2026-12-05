@@ -46,7 +46,8 @@ interface ICallService
     public function currentCallOf(int $userId): ?int;
 
     /**
-     * Active calls of the given groups: [groupId => [userId, …]].
+     * Active calls of the given groups: [groupId => ['user_ids' => [userId, …], 'live' => bool]]
+     * (`live`: someone is sharing their screen).
      */
     public function activeCalls(array $groupIds): array;
 

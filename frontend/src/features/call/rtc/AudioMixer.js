@@ -36,6 +36,8 @@ export class AudioMixer {
    */
   addRemote(id, stream, volume = 1) {
     this.remove(id);
+    // A video-only stream (e.g. a screen share without audio) has nothing to play
+    if (stream.getAudioTracks && stream.getAudioTracks().length === 0) return;
 
     // Chrome only delivers WebRTC audio of streams attached to a media element
     const element = this.#createAudioElement();

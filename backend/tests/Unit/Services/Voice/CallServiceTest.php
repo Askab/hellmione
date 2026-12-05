@@ -111,7 +111,22 @@ class CallServiceTest extends TestCase
         $this->calls->join(5, 2);
         $this->calls->join(7, 3);
 
-        $this->assertSame([5 => [1, 2], 7 => [3]], $this->calls->activeCalls([5, 6, 7]));
+        $this->assertSame([
+            5 => ['user_ids' => [1, 2], 'live' => false],
+            7 => ['user_ids' => [3], 'live' => false],
+        ], $this->calls->activeCalls([5, 6, 7]));
+    }
+
+    public function test_active_call_is_live_while_someone_shares_the_screen(): void
+    {
+        $this->calls->join(5, 1);
+        $this->calls->join(5, 2, ['screen' => true]);
+
+        $this->assertTrue($this->calls->activeCalls([5])[5]['live']);
+
+        $this->calls->heartbeat(5, 2, ['screen' => false]);
+
+        $this->assertFalse($this->calls->activeCalls([5])[5]['live']);
     }
 
     public function test_signal_can_be_taken_once_by_its_recipient(): void

@@ -10,7 +10,7 @@ import './GroupList.css';
 
 export default function GroupList() {
   const { groups, status } = useGroups();
-  const { activeCalls } = useCall();
+  const { activeCalls, liveCalls } = useCall();
 
   if (status === 'loading') return <p className="empty-hint" role="status">Loading conversations…</p>;
   if (status === 'error') return <p className="empty-hint" role="alert">Could not load your conversations.</p>;
@@ -47,6 +47,7 @@ export default function GroupList() {
                 <span className="group-list__call" title="Call in progress">
                   <VolumeIcon size={14} aria-hidden="true" /> {activeCalls[group.id].length}
                   <span className="sr-only"> in call</span>
+                  {liveCalls?.[group.id] && <span className="live-badge" title="Someone is sharing their screen">Live</span>}
                 </span>
               ) : (
                 <span className="group-list__time">{formatRelativeShort(group.last_message?.created_at)}</span>

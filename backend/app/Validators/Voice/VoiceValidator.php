@@ -54,8 +54,17 @@ class VoiceValidator implements IVoiceValidator
 
         return $this->helper->validateOrFail($request, [
             'to' => ['required', 'integer', 'min:1'],
-            'type' => ['required', 'string', 'in:offer,answer,candidate'],
-            'sdp' => ['required_unless:type,candidate', 'nullable', 'string', 'max:'.config('webrtc.max_sdp_bytes')],
+            'type' => ['required', 'string', 'in:offer,answer,candidate,watch,unwatch'],
+            'sdp' => ['required_if:type,offer,answer', 'nullable', 'string', 'max:'.config('webrtc.max_sdp_bytes')],
+            // {streamId: 'camera'|'screen'} – stream ids are the browser's (UUID-like) MediaStream ids
+            'streams' => ['nullable', 'array', 'max:8', function (string $attribute, mixed $value, \Closure $fail) {
+                foreach (array_keys((array) $value) as $key) {
+                    if (strlen((string) $key) > 100) {
+                        $fail('The stream ids are invalid.');
+                    }
+                }
+            }],
+            'streams.*' => ['string', 'in:camera,screen'],
             'candidate' => ['required_if:type,candidate', 'nullable', 'array'],
             'candidate.candidate' => ['present_with:candidate', 'nullable', 'string', 'max:2000'],
             'candidate.sdpMid' => ['nullable', 'string', 'max:64'],

@@ -1,16 +1,50 @@
-import { useState } from 'react';
-import Avatar from '../../components/Avatar';
-import UserName from '../../components/UserName';
-import { HeadphonesIcon, HeadphonesOffIcon, MicIcon, MicOffIcon, PhoneIcon, PhoneOffIcon, VolumeIcon } from '../../components/icons';
+import { useCallback, useState } from 'react';
+import {
+  HeadphonesIcon,
+  HeadphonesOffIcon,
+  MicIcon,
+  MicOffIcon,
+  PhoneIcon,
+  PhoneOffIcon,
+  ScreenShareIcon,
+  ScreenShareOffIcon,
+  VideoIcon,
+  VideoOffIcon,
+} from '../../components/icons';
+import { screenAudioId } from './callIds';
+import ParticipantTile from './ParticipantTile';
+import ScreenShareMenu from './ScreenShareMenu';
+import StreamTile from './StreamTile';
 import { useCall, useCallLevels } from './useCall';
 import './CallPanel.css';
 
-// The call of the open conversation: participants (green ring while speaking),
-// per-user volume and the call controls. Shown while a call is going on in the group.
+// The call of the open conversation: screen shares ("LIVE"), participants (camera or avatar,
+// green ring while speaking), per-user volume and the call controls.
+// Shown while a call is going on in the group. Click a video to make it big.
 export default function CallPanel({ groupId, members }) {
   const { speaking } = useCallLevels();
-  const { call, activeCalls, volumes, muted, deafened, join, leave, toggleMute, toggleDeafen, setVolume } = useCall();
+  const {
+    call,
+    activeCalls,
+    volumes,
+    muted,
+    deafened,
+    canShareScreen,
+    join,
+    leave,
+    toggleMute,
+    toggleDeafen,
+    toggleCamera,
+    startScreenShare,
+    stopScreenShare,
+    watchStream,
+    stopWatching,
+    setVolume,
+  } = useCall();
   const [volumeFor, setVolumeFor] = useState(null);
+  const [focused, setFocused] = useState(null); // 'camera:{id}' | 'screen:{id}'
+  const [shareMenu, setShareMenu] = useState(false);
+  const closeShareMenu = useCallback(() => setShareMenu(false), []);
 
   const inThisCall = call.status !== 'idle' && call.groupId === groupId;
   const participantIds = inThisCall ? call.participants.map((p) => p.user_id) : (activeCalls[groupId] ?? []);
@@ -18,66 +52,52 @@ export default function CallPanel({ groupId, members }) {
   if (!inThisCall && participantIds.length === 0) return null;
 
   const memberById = new Map(members.map((member) => [member.id, member]));
+  const memberOf = (userId) => memberById.get(userId) ?? { id: userId, name: 'Unknown' };
   const stateOf = (userId) => (inThisCall ? call.participants.find((p) => p.user_id === userId) : null);
+  const sharers = inThisCall ? call.participants.filter((p) => p.screen) : [];
+  const toggleFocus = (key) => setFocused((current) => (current === key ? null : key));
 
   return (
-    <section className="call-panel" aria-label="Voice call">
+    <section className={`call-panel${focused ? ' has-focus' : ''}`} aria-label="Voice call">
+      {sharers.length > 0 && (
+        <ul className="call-panel__streams" aria-label="Screen shares">
+          {sharers.map((state) => (
+            <StreamTile
+              key={state.user_id}
+              member={memberOf(state.user_id)}
+              state={state}
+              volume={volumes[screenAudioId(state.user_id)] ?? 1}
+              onVolume={(volume) => setVolume(screenAudioId(state.user_id), volume)}
+              onWatch={() => watchStream(state.user_id)}
+              onStopWatching={() => {
+                stopWatching(state.user_id);
+                if (focused === `screen:${state.user_id}`) setFocused(null);
+              }}
+              onStopSharing={stopScreenShare}
+              focused={focused === `screen:${state.user_id}`}
+              onFocus={() => toggleFocus(`screen:${state.user_id}`)}
+            />
+          ))}
+        </ul>
+      )}
+
       <ul className="call-panel__tiles">
         {participantIds.map((userId) => {
-          const member = memberById.get(userId) ?? { id: userId, name: 'Unknown' };
           const state = stateOf(userId);
-          const isSpeaking = speaking.has(userId);
-          const connecting = state && !state.self && state.connectionState !== 'connected';
           return (
-            <li
+            <ParticipantTile
               key={userId}
-              className={`call-tile${isSpeaking ? ' is-speaking' : ''}${connecting ? ' is-connecting' : ''}`}
-              onContextMenu={(event) => {
-                if (!inThisCall || state?.self) return;
-                event.preventDefault();
-                setVolumeFor(volumeFor === userId ? null : userId);
-              }}
-            >
-              <Avatar user={member} size={64} />
-              <span className="call-tile__name">
-                <UserName user={member} />
-                {isSpeaking && <span className="sr-only"> (speaking)</span>}
-              </span>
-              <span className="call-tile__badges">
-                {state?.muted && <MicOffIcon size={16} aria-hidden={false} aria-label="Muted" role="img" />}
-                {state?.deafened && <HeadphonesOffIcon size={16} aria-hidden={false} aria-label="Deafened" role="img" />}
-                {connecting && <span className="call-tile__connecting">Connecting…</span>}
-              </span>
-              {inThisCall && !state?.self && (
-                <button
-                  type="button"
-                  className="call-tile__volume-button"
-                  aria-label={`Volume of ${member.name}`}
-                  aria-expanded={volumeFor === userId}
-                  onClick={() => setVolumeFor(volumeFor === userId ? null : userId)}
-                >
-                  <VolumeIcon size={16} />
-                </button>
-              )}
-              {volumeFor === userId && (
-                <label className="call-tile__volume">
-                  <span className="sr-only">Volume of {member.name}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={200}
-                    step={5}
-                    value={Math.round((volumes[userId] ?? 1) * 100)}
-                    onChange={(event) => setVolume(userId, Number(event.target.value) / 100)}
-                    autoFocus
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setVolumeFor(null);
-                    }}
-                  />
-                  <output>{Math.round((volumes[userId] ?? 1) * 100)}%</output>
-                </label>
-              )}
-            </li>
+              member={memberOf(userId)}
+              state={state}
+              inCall={inThisCall}
+              speaking={speaking.has(userId)}
+              volume={volumes[userId] ?? 1}
+              volumeOpen={volumeFor === userId}
+              onToggleVolume={() => setVolumeFor(volumeFor === userId ? null : userId)}
+              onVolume={(volume) => setVolume(userId, volume)}
+              focused={focused === `camera:${userId}`}
+              onFocus={() => toggleFocus(`camera:${userId}`)}
+            />
           );
         })}
       </ul>
@@ -105,6 +125,41 @@ export default function CallPanel({ groupId, members }) {
             >
               {deafened ? <HeadphonesOffIcon /> : <HeadphonesIcon />}
             </button>
+            <button
+              type="button"
+              className={`call-control${call.camera ? ' is-on' : ''}`}
+              onClick={toggleCamera}
+              aria-pressed={Boolean(call.camera)}
+              aria-label={call.camera ? 'Turn off camera' : 'Turn on camera'}
+              title={call.camera ? 'Turn off camera' : 'Turn on camera'}
+            >
+              {call.camera ? <VideoIcon /> : <VideoOffIcon />}
+            </button>
+            {canShareScreen && (
+              <span className="call-control__wrap">
+                <button
+                  type="button"
+                  className={`call-control${call.screen ? ' is-on' : ''}`}
+                  onClick={() => (call.screen ? stopScreenShare() : setShareMenu((open) => !open))}
+                  aria-pressed={Boolean(call.screen)}
+                  aria-haspopup={call.screen ? undefined : 'menu'}
+                  aria-expanded={call.screen ? undefined : shareMenu}
+                  aria-label={call.screen ? 'Stop sharing your screen' : 'Share your screen'}
+                  title={call.screen ? 'Stop sharing your screen' : 'Share your screen'}
+                >
+                  {call.screen ? <ScreenShareOffIcon /> : <ScreenShareIcon />}
+                </button>
+                {shareMenu && !call.screen && (
+                  <ScreenShareMenu
+                    onPick={(quality) => {
+                      setShareMenu(false);
+                      startScreenShare(quality);
+                    }}
+                    onClose={closeShareMenu}
+                  />
+                )}
+              </span>
+            )}
             <button type="button" className="call-control call-control--leave" onClick={leave} aria-label="Leave call" title="Leave call">
               <PhoneOffIcon />
             </button>

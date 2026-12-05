@@ -227,8 +227,265 @@
   color: #fff;
 }
 
+/* --- Video (2c) ------------------------------------------------------------------- */
+
+.call-panel {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.video-view {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.video-view.is-mirrored {
+  transform: scaleX(-1);
+}
+
+/* A participant with the camera on: a 16:9 video instead of the avatar */
+.call-tile--video {
+  width: 240px;
+}
+
+.call-tile__video {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px transparent;
+  transition: box-shadow 0.15s ease;
+}
+
+.call-tile.is-speaking .call-tile__video {
+  box-shadow: 0 0 0 3px #2ee62e, 0 0 14px rgba(46, 230, 46, 0.6);
+}
+
+/* Clicked video: as big as the panel allows */
+.call-tile.is-focused,
+.stream-tile.is-focused {
+  flex-basis: 100%;
+  width: 100%;
+}
+
+.call-tile.is-focused .call-tile__video {
+  max-height: 55vh;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+
+.call-panel__streams {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stream-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 480px);
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stream-tile:fullscreen {
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  background: #000;
+}
+
+.stream-tile:fullscreen .stream-tile__video {
+  max-height: 100vh;
+  border-radius: 0;
+}
+
+.stream-tile__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.stream-tile__live {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #d93636;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stream-tile__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-tile__video {
+  aspect-ratio: 16 / 9;
+}
+
+.stream-tile.is-focused .stream-tile__video {
+  max-height: 60vh;
+  cursor: zoom-out;
+}
+
+.stream-tile__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.stream-tile__hint {
+  color: var(--muted, #9aa3ab);
+  font-size: 14px;
+}
+
+.stream-tile__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.stream-tile__volume {
+  flex: 1;
+  max-width: 160px;
+}
+
+.stream-tile__volume input {
+  width: 100%;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.stream-tile__button,
+.stream-tile__icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.stream-tile__icon {
+  padding: 0 8px;
+}
+
+.stream-tile__button:hover,
+.stream-tile__icon:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.stream-tile__button.is-danger {
+  background: #d93636;
+  color: #fff;
+}
+
+/* Camera / screen share on: green like Discord */
+.call-control.is-on {
+  background: #fff;
+  color: #1a8f1a;
+}
+
+.call-control__wrap {
+  position: relative;
+}
+
+.screen-share-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  border-radius: 10px;
+  background: #111418;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+.screen-share-menu__title {
+  margin: 2px 6px 6px;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.screen-share-menu button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.screen-share-menu button:hover,
+.screen-share-menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent, #2ee62e) 25%, transparent);
+}
+
+.screen-share-menu__hint {
+  margin: 6px 6px 2px;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+}
+
+/* Live / camera marks in the voice status and the conversation list */
+.voice-status__media {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.live-badge {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #d93636;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .call-tile .avatar {
+  .call-tile .avatar,
+  .call-tile__video {
     transition: none;
   }
 }

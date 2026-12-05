@@ -80,7 +80,10 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   (+ `join` → call + `ice_servers` (TURN credentials), 409 when full; `leave`, `heartbeat` (media flags),
   `signal`), `calls/signals/{uuid}` (one-time SDP mailbox: SDPs are too big for Pusher, the event
   carries only `signal_id`; ICE candidates go inline). Events: `call.updated {group_id}` to every
-  member, `call.signal {group_id, from, kind, signal_id|candidate}` to one peer. Presence channel
+  member, `call.signal {group_id, from, type, signal_id|candidate}` to one peer. Signal types:
+  `offer`/`answer` (mailbox; with `streams` `{streamId: 'camera'|'screen'}` so the receiver can tell
+  videos apart), `candidate`, and `watch`/`unwatch` (a viewer asks for a screen share – shares are
+  only sent to viewers). `calls/active` items have `live` (someone shares the screen). Presence channel
   `call.{groupId}` lets clients notice closed tabs early.
   The SPA sends editor HTML (`html`); `MessageService::sendFormatted()` cleans it with
   `IHtmlSanitizerService::sanitizeMessage()` (formatting allowed by `config/formatting.php`, URLs

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { PhoneOffIcon } from '../../components/icons';
+import { PhoneOffIcon, VideoIcon } from '../../components/icons';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import { useGroups } from '../chat/useGroups';
 import { useCall, useCallLevels } from './useCall';
@@ -23,6 +23,12 @@ export default function VoiceStatus() {
         <span className="voice-status__state" title={connecting ? undefined : QUALITY_LABEL[quality]}>
           {connecting ? 'Connecting…' : 'Voice Connected'}
           {!connecting && <span className="sr-only"> ({QUALITY_LABEL[quality]})</span>}
+          {(call.camera || call.screen) && (
+            <span className="voice-status__media">
+              {call.camera && <VideoIcon size={14} aria-hidden={false} role="img" aria-label="Camera on" />}
+              {call.screen && <span className="live-badge">Live</span>}
+            </span>
+          )}
         </span>
         {group && (
           <Link

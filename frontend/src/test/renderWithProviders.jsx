@@ -63,8 +63,10 @@ export function renderWithProviders(
   };
   const emojiValue = { emojis: customEmojis, reload: vi.fn() };
   const callValue = {
-    call: { status: 'idle', groupId: null, participants: [], muted: false, deafened: false, error: null },
+    call: { status: 'idle', groupId: null, participants: [], muted: false, deafened: false, camera: false, screen: false, error: null },
     activeCalls: {},
+    liveCalls: {},
+    canShareScreen: true,
     speaking: new Set(),
     quality: 'unknown',
     volumes: {},
@@ -77,6 +79,11 @@ export function renderWithProviders(
     toggleMute: vi.fn(),
     toggleDeafen: vi.fn(),
     setVolume: vi.fn(),
+    toggleCamera: vi.fn(),
+    startScreenShare: vi.fn(),
+    stopScreenShare: vi.fn(),
+    watchStream: vi.fn(),
+    stopWatching: vi.fn(),
     ...call,
   };
   // Emit realtime events in tests with `realtime.bus.emit(type, data)`

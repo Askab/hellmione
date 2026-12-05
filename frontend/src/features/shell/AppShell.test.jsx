@@ -101,6 +101,13 @@ describe('AppShell', () => {
     renderShell({ groups: { groups: GROUPS }, call: { activeCalls: { 5: [1, 2] } } });
 
     expect(screen.getByRole('link', { name: /storage/i })).toHaveTextContent('2 in call');
+    expect(screen.getByRole('link', { name: /storage/i })).not.toHaveTextContent('Live');
+  });
+
+  it('marks calls where someone shares the screen', () => {
+    renderShell({ groups: { groups: GROUPS }, call: { activeCalls: { 5: [1, 2] }, liveCalls: { 5: true } } });
+
+    expect(screen.getByRole('link', { name: /storage/i })).toHaveTextContent('Live');
   });
 
   it("shows the other user's nameplate behind a conversation in the list", () => {

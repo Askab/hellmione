@@ -72,8 +72,11 @@
   the editor's offsets). Recent emoji and skin tone are kept in localStorage.
 - Voice calls (`features/call/`): `CallProvider` (in `AppProviders`) + `useCall()` (`call`,
   `activeCalls`, `speaking`, `quality`, `volumes`, `muted`, `deafened`, `join`, `leave`, `toggleMute`…);
-  UI: `CallButton` (chat header), `CallPanel` (tiles, per-user volume 0–200%), `VoiceStatus` (above
-  the user bar). WebRTC lives in framework-free modules in `call/rtc/` – `CallSession` (orchestrates
+  UI: `CallButton` (chat header), `CallPanel` (`ParticipantTile` – camera or avatar, per-user volume
+  0–200%; `StreamTile` – screen shares, "Watch Stream", own volume via `screenAudioId()`; controls with
+  `ScreenShareMenu` quality picker), `VoiceStatus` (above the user bar). Video plays in `VideoView`
+  (always muted: all call audio goes through the `AudioMixer`). Screen shares are only sent to
+  participants who asked to watch them (mesh upload); camera/screen presets in `rtc/mediaPresets.js`. WebRTC lives in framework-free modules in `call/rtc/` – `CallSession` (orchestrates
   peers, emits `change`, `snapshot()`), `PeerConnection` (perfect negotiation), `SignalingChannel`,
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.

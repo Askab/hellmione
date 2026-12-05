@@ -76,6 +76,15 @@ describe('AudioMixer', () => {
     expect(elements[0].play).toHaveBeenCalled();
   });
 
+  it('ignores a stream without audio (a screen share without sound)', () => {
+    const { instance, elements } = mixer();
+
+    instance.addRemote('screen:1', fakeStream([fakeTrack('video')]));
+
+    expect(elements).toHaveLength(0);
+    expect(instance.levels().size).toBe(0);
+  });
+
   it('sets per-user volume between 0 and 200 % and deafens with the master gain', () => {
     const { instance } = mixer();
     instance.addRemote(1, fakeStream());
@@ -149,5 +158,72 @@ describe('MediaManager', () => {
   it('reports browsers without media support', async () => {
     const media = new MediaManager({ mediaDevices: undefined });
     await expect(media.startMicrophone()).rejects.toMatchObject({ name: 'NotSupportedError' });
+  });
+
+  it('opens the camera as its own stream and stops it', async () => {
+    const camera = fakeStream([fakeTrack('video')]);
+    const getUserMedia = vi.fn(async () => camera);
+    const media = new MediaManager({ mediaDevices: { getUserMedia } });
+
+    await media.startCamera();
+
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } });
+    expect(media.cameraStream).toBe(camera);
+
+    media.stopCamera();
+    expect(camera.getTracks()[0].stop).toHaveBeenCalled();
+    expect(media.cameraStream).toBeNull();
+  });
+
+  it('shares the screen with audio in the chosen quality', async () => {
+    const screen = fakeStream([fakeTrack('video'), fakeTrack('audio')]);
+    const getDisplayMedia = vi.fn(async () => screen);
+    const media = new MediaManager({ mediaDevices: { getDisplayMedia } });
+
+    await media.startScreen('text');
+
+    expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({
+      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 15 } },
+      audio: expect.any(Object),
+      systemAudio: 'include',
+    }));
+    expect(screen.getVideoTracks()[0].contentHint).toBe('detail');
+    expect(media.screenStream).toBe(screen);
+  });
+
+  it("reports when the browser's own bar stops the screen share", async () => {
+    const screen = fakeStream([fakeTrack('video')]);
+    const media = new MediaManager({ mediaDevices: { getDisplayMedia: async () => screen } });
+    const onEnded = vi.fn();
+    media.addEventListener('screenended', onEnded);
+    await media.startScreen();
+
+    screen.getVideoTracks()[0].dispatchEvent(new Event('ended'));
+
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(media.screenStream).toBeNull();
+  });
+
+  it('knows when screen sharing is not supported (phones)', async () => {
+    const media = new MediaManager({ mediaDevices: { getUserMedia: vi.fn() } });
+
+    expect(media.canShareScreen).toBe(false);
+    await expect(media.startScreen()).rejects.toMatchObject({ name: 'NotSupportedError' });
+  });
+
+  it('stop() ends microphone, camera and screen', async () => {
+    const mic = fakeStream();
+    const camera = fakeStream([fakeTrack('video')]);
+    const screen = fakeStream([fakeTrack('video')]);
+    const media = new MediaManager({
+      mediaDevices: { getUserMedia: vi.fn().mockResolvedValueOnce(mic).mockResolvedValueOnce(camera), getDisplayMedia: async () => screen },
+    });
+    await media.startMicrophone();
+    await media.startCamera();
+    await media.startScreen();
+
+    media.stop();
+
+    [mic, camera, screen].forEach((stream) => expect(stream.getTracks()[0].stop).toHaveBeenCalled());
   });
 });

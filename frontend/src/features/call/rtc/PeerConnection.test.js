@@ -23,7 +23,7 @@ describe('PeerConnection', () => {
 
     await pc.onnegotiationneeded();
 
-    expect(send).toHaveBeenCalledWith({ type: 'offer', sdp: 'offer-sdp' });
+    expect(send).toHaveBeenCalledWith({ type: 'offer', sdp: 'offer-sdp', streams: {} });
   });
 
   it('answers an incoming offer', async () => {
@@ -32,7 +32,7 @@ describe('PeerConnection', () => {
     await peer.handleSignal({ type: 'offer', sdp: 'remote-offer' });
 
     expect(pc.remoteDescription).toEqual({ type: 'offer', sdp: 'remote-offer' });
-    expect(send).toHaveBeenCalledWith({ type: 'answer', sdp: 'answer-sdp' });
+    expect(send).toHaveBeenCalledWith({ type: 'answer', sdp: 'answer-sdp', streams: {} });
   });
 
   it('keeps candidates that arrive before the description and applies them after', async () => {
@@ -66,7 +66,7 @@ describe('PeerConnection', () => {
     await peer.handleSignal({ type: 'offer', sdp: 'their-offer' });
 
     expect(pc.remoteDescription).toEqual({ type: 'offer', sdp: 'their-offer' });
-    expect(send).toHaveBeenCalledWith({ type: 'answer', sdp: 'answer-sdp' });
+    expect(send).toHaveBeenCalledWith({ type: 'answer', sdp: 'answer-sdp', streams: {} });
   });
 
   it('does not report failed candidates of an ignored offer', async () => {
@@ -133,5 +133,50 @@ describe('PeerConnection', () => {
 
     expect(pc.closed).toBe(true);
     expect(pc.remoteDescription).toBeNull();
+  });
+
+  it('announces which local stream is the camera / screen and caps the video bitrate', async () => {
+    const { peer, pc, send } = create();
+    const mic = fakeStream([fakeTrack()], 'mic');
+    const camera = fakeStream([fakeTrack('video')], 'cam');
+
+    await peer.addTrack('audio', mic.getTracks()[0], mic);
+    await peer.addTrack('camera', camera.getTracks()[0], camera, { kind: 'camera', maxBitrate: 600_000 });
+    await pc.onnegotiationneeded();
+
+    expect(send).toHaveBeenLastCalledWith({ type: 'offer', sdp: 'offer-sdp', streams: { cam: 'camera' } });
+    expect(pc.transceivers[0].init).toEqual({ direction: 'sendrecv', streams: [camera], sendEncodings: [{ maxBitrate: 600_000 }] });
+    expect(peer.hasTrack('camera')).toBe(true);
+
+    peer.removeTrack('camera');
+    await pc.onnegotiationneeded();
+
+    expect(send).toHaveBeenLastCalledWith({ type: 'offer', sdp: 'offer-sdp', streams: {} });
+    expect(peer.hasTrack('camera')).toBe(false);
+  });
+
+  it('keeps the stream kind while another track of it is still sent', async () => {
+    const { peer, pc, send } = create();
+    const screen = fakeStream([fakeTrack('video'), fakeTrack('audio')], 'scr');
+
+    await peer.addTrack('screen', screen.getTracks()[0], screen, { kind: 'screen', maxBitrate: 1 });
+    await peer.addTrack('screenAudio', screen.getTracks()[1], screen, { kind: 'screen' });
+    peer.removeTrack('screen');
+    await pc.onnegotiationneeded();
+
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ streams: { scr: 'screen' } }));
+  });
+
+  it('tells the kind of remote tracks from the description that brought them', async () => {
+    const { peer, pc } = create();
+    const onTrack = vi.fn();
+    peer.addEventListener('track', onTrack);
+
+    await peer.handleSignal({ type: 'offer', sdp: 'x', streams: { cam: 'camera', scr: 'screen' } });
+    pc.ontrack({ track: 't1', streams: [{ id: 'cam' }] });
+    pc.ontrack({ track: 't2', streams: [{ id: 'scr' }] });
+    pc.ontrack({ track: 't3', streams: [{ id: 'mic' }] });
+
+    expect(onTrack.mock.calls.map(([event]) => event.kind)).toEqual(['camera', 'screen', 'audio']);
   });
 });
