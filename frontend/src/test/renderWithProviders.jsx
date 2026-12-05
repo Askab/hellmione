@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../auth/AuthContext';
 import { CustomEmojiContext } from '../components/emoji/CustomEmojiContext';
-import { CallContext } from '../features/call/CallContext';
+import { CallContext, CallLevelsContext } from '../features/call/CallContext';
 import { GroupsContext } from '../features/chat/GroupsContext';
 import { ProfileContext } from '../features/profile/ProfileContext';
 import { RealtimeContext } from '../realtime/RealtimeContext';
@@ -90,12 +90,14 @@ export function renderWithProviders(
             <GroupsContext value={groupsValue}>
               <CustomEmojiContext value={emojiValue}>
                 <CallContext value={callValue}>
-                  <MemoryRouter initialEntries={[url]}>
-                    <Routes>
-                      {routes ?? <Route path={path} element={element} />}
-                      <Route path="*" element={<RouteMarker />} />
-                    </Routes>
-                  </MemoryRouter>
+                  <CallLevelsContext value={{ speaking: callValue.speaking, quality: callValue.quality }}>
+                    <MemoryRouter initialEntries={[url]}>
+                      <Routes>
+                        {routes ?? <Route path={path} element={element} />}
+                        <Route path="*" element={<RouteMarker />} />
+                      </Routes>
+                    </MemoryRouter>
+                  </CallLevelsContext>
                 </CallContext>
               </CustomEmojiContext>
             </GroupsContext>

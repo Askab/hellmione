@@ -1,12 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
-import { useEffect } from 'react';
+import { Profiler, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callsApi } from '../../api/calls';
 import { AuthContext } from '../../auth/AuthContext';
 import { EventBus } from '../../realtime/EventBus';
 import { RealtimeContext } from '../../realtime/RealtimeContext';
 import { CallProvider } from './CallProvider';
-import { useCall } from './useCall';
+import { useCall, useCallLevels } from './useCall';
 
 vi.mock('../../api/calls', () => ({
   callsApi: {
@@ -41,6 +41,12 @@ function fakeSession(options, { failWith } = {}) {
 }
 
 const captured = {};
+const probeRendered = vi.fn();
+function Levels() {
+  const { speaking } = useCallLevels();
+  return <p>speaking:{[...speaking].join(',')}</p>;
+}
+
 function Probe() {
   const call = useCall();
   useEffect(() => {
@@ -54,7 +60,7 @@ function renderProvider({ failWith } = {}) {
   const leaving = vi.fn();
   const echo = { join: vi.fn(() => ({ leaving })), leave: vi.fn() };
   const sessions = [];
-  const mixer = { resume: vi.fn(), setDeafened: vi.fn(), addLocal: vi.fn(), addRemote: vi.fn(), remove: vi.fn(), setVolume: vi.fn(), levels: () => new Map(), close: vi.fn() };
+  const mixer = { resume: vi.fn(), setDeafened: vi.fn(), addLocal: vi.fn(), addRemote: vi.fn(), remove: vi.fn(), setVolume: vi.fn(), levels: vi.fn(() => new Map()), close: vi.fn() };
   const media = { stream: 'local-stream' };
   const playSound = vi.fn();
   const factories = {
@@ -71,7 +77,10 @@ function renderProvider({ failWith } = {}) {
     <AuthContext value={{ user: { id: 1, name: 'Santy' }, status: 'ready' }}>
       <RealtimeContext value={{ bus, echo, status: 'connected' }}>
         <CallProvider factories={factories} playSound={playSound}>
-          <Probe />
+          <Profiler id="probe" onRender={probeRendered}>
+            <Probe />
+          </Profiler>
+          <Levels />
         </CallProvider>
       </RealtimeContext>
     </AuthContext>,
@@ -176,6 +185,16 @@ describe('CallProvider', () => {
 
     expect(sessions[0].options).toMatchObject({ muted: true, deafened: true });
     expect(mixer.setDeafened).toHaveBeenCalledWith(true);
+  });
+
+  it('shows who is speaking without re-rendering the rest of the app', async () => {
+    const { mixer } = renderProvider();
+    await act(() => captured.api.join(5));
+    probeRendered.mockClear();
+    mixer.levels.mockReturnValue(new Map([[1, 0], [2, 0.5]]));
+
+    expect(await screen.findByText('speaking:2')).toBeInTheDocument();
+    expect(probeRendered).not.toHaveBeenCalled();
   });
 
   it('mutes the running session', async () => {

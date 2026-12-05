@@ -2,13 +2,14 @@ import { Link } from 'react-router';
 import { PhoneOffIcon } from '../../components/icons';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import { useGroups } from '../chat/useGroups';
-import { useCall } from './useCall';
+import { useCall, useCallLevels } from './useCall';
 
 const QUALITY_LABEL = { good: 'Good connection', mid: 'Unstable connection', bad: 'Poor connection', unknown: 'Checking connection' };
 
 // "Voice Connected" panel above the user bar while in a call (like Discord)
 export default function VoiceStatus() {
-  const { call, quality, leave } = useCall();
+  const { call, leave } = useCall();
+  const { quality } = useCallLevels();
   const { groups } = useGroups();
 
   if (call.status === 'idle') return null;

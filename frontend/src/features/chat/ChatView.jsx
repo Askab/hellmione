@@ -35,6 +35,7 @@ function Conversation({ groupId }) {
   const [menu, setMenu] = useState(null); // { message, position }
   const [reactionPicker, setReactionPicker] = useState(null); // { message, anchor }
   const quickReactions = useFrequentReactions();
+  const reloadQuickReactions = quickReactions.reload;
   const { error: callError, clearError: clearCallError } = useCall();
 
   const { status, group, messages, typing, remove, react, setPinned } = conversation;
@@ -77,12 +78,12 @@ function Conversation({ groupId }) {
       setError('');
       try {
         await react(message.id, emoji);
-        quickReactions.reload();
+        reloadQuickReactions();
       } catch {
         setError('Could not update the reaction.');
       }
     },
-    [react, quickReactions],
+    [react, reloadQuickReactions],
   );
 
   const togglePin = useCallback(

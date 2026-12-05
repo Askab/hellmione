@@ -3,7 +3,7 @@ import { callsApi } from '../../api/calls';
 import { useAuth } from '../../auth/useAuth';
 import { useRealtime } from '../../realtime/useRealtimeEvent';
 import { callErrorMessage } from './callErrors';
-import { CallContext } from './CallContext';
+import { CallContext, CallLevelsContext } from './CallContext';
 import { AudioMixer } from './rtc/AudioMixer';
 import { CallSession } from './rtc/CallSession';
 import { qualityFromStats, worstQuality } from './rtc/connectionQuality';
@@ -276,8 +276,6 @@ export function CallProvider({ children, factories = defaults, playSound = defau
     () => ({
       call,
       activeCalls,
-      speaking,
-      quality,
       volumes,
       muted: inCall ? call.muted : prefs.muted,
       deafened: inCall ? call.deafened : prefs.deafened,
@@ -289,8 +287,13 @@ export function CallProvider({ children, factories = defaults, playSound = defau
       toggleDeafen,
       setVolume,
     }),
-    [call, activeCalls, speaking, quality, volumes, inCall, prefs, error, join, leave, toggleMute, toggleDeafen, setVolume],
+    [call, activeCalls, volumes, inCall, prefs, error, join, leave, toggleMute, toggleDeafen, setVolume],
   );
+  const levels = useMemo(() => ({ speaking, quality }), [speaking, quality]);
 
-  return <CallContext value={value}>{children}</CallContext>;
+  return (
+    <CallContext value={value}>
+      <CallLevelsContext value={levels}>{children}</CallLevelsContext>
+    </CallContext>
+  );
 }

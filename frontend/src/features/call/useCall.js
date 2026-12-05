@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { CallContext } from './CallContext';
+import { CallContext, CallLevelsContext } from './CallContext';
 
 export function useCall() {
   const context = useContext(CallContext);
@@ -7,4 +7,9 @@ export function useCall() {
     throw new Error('useCall must be used inside <CallProvider>');
   }
   return context;
+}
+
+// { speaking: Set<userId>, quality } – only for the call UI (changes often)
+export function useCallLevels() {
+  return useContext(CallLevelsContext);
 }

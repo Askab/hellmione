@@ -2,13 +2,14 @@ import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import UserName from '../../components/UserName';
 import { HeadphonesIcon, HeadphonesOffIcon, MicIcon, MicOffIcon, PhoneIcon, PhoneOffIcon, VolumeIcon } from '../../components/icons';
-import { useCall } from './useCall';
+import { useCall, useCallLevels } from './useCall';
 import './CallPanel.css';
 
 // The call of the open conversation: participants (green ring while speaking),
 // per-user volume and the call controls. Shown while a call is going on in the group.
 export default function CallPanel({ groupId, members }) {
-  const { call, activeCalls, speaking, volumes, muted, deafened, join, leave, toggleMute, toggleDeafen, setVolume } = useCall();
+  const { speaking } = useCallLevels();
+  const { call, activeCalls, volumes, muted, deafened, join, leave, toggleMute, toggleDeafen, setVolume } = useCall();
   const [volumeFor, setVolumeFor] = useState(null);
 
   const inThisCall = call.status !== 'idle' && call.groupId === groupId;

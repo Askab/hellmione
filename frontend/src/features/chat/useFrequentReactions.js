@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchFrequentReactions } from '../../api/chat';
 
 export const DEFAULT_QUICK_REACTIONS = ['👍', '😱', '🤔', '❤️'];
@@ -31,5 +31,6 @@ export function useFrequentReactions() {
     };
   }, []);
 
-  return { emojis: quickReactions(frequent), reload };
+  // Stable while nothing changes: message callbacks depend on it (memoized message rows)
+  return useMemo(() => ({ emojis: quickReactions(frequent), reload }), [frequent, reload]);
 }
