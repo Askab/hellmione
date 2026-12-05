@@ -5,6 +5,7 @@ import { useCall } from '../call/useCall';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import { formatRelativeShort } from '../../utils/time';
 import { useGroups } from './useGroups';
+import '../../components/NameplateBanner.css';
 import './GroupList.css';
 
 export default function GroupList() {
@@ -19,7 +20,11 @@ export default function GroupList() {
     <ul className="group-list">
       {groups.map((group) => (
         <li key={group.id}>
-          <NavLink to={`/groups/${group.id}`} className="group-list__item">
+          <NavLink
+            to={`/groups/${group.id}`}
+            className={`group-list__item${group.nameplate_url ? ' nameplate nameplate--has-image' : ''}`}
+            style={group.nameplate_url ? { '--nameplate-image': `url("${encodeURI(group.nameplate_url)}")` } : undefined}
+          >
             <Avatar user={{ name: group.name, avatar_url: group.avatar_url }} size={48} />
             <span className="group-list__text">
               <span

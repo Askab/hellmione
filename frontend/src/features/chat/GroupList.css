@@ -28,6 +28,28 @@
   background: color-mix(in srgb, var(--accent, #2ee62e) 18%, transparent);
 }
 
+/* Conversations: the other user's nameplate behind the whole row (avatar included) */
+.group-list__item.nameplate {
+  border-radius: 12px;
+}
+
+/* The hover/active backgrounds would replace the image: keep it, tint with the gradient instead */
+.group-list__item.nameplate--has-image:hover,
+.group-list__item.nameplate--has-image.active {
+  background-color: #1b1f24;
+  background-image: var(--nameplate-image);
+  background-size: cover;
+  background-position: right center;
+}
+
+.group-list__item.nameplate--has-image:hover::before {
+  background: linear-gradient(90deg, rgba(10, 13, 16, 0.65) 0%, rgba(10, 13, 16, 0.35) 45%, rgba(10, 13, 16, 0) 100%);
+}
+
+.group-list__item.nameplate > * {
+  position: relative;
+}
+
 .group-list__text {
   display: flex;
   flex-direction: column;

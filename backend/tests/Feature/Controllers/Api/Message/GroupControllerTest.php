@@ -38,7 +38,22 @@ class GroupControllerTest extends ChatApiTestCase
             ->assertJsonPath('0.name', 'Leon')
             ->assertJsonPath('0.name_html', '<b>Leon</b>')
             ->assertJsonPath('0.title', 'DSO Agent')
-            ->assertJsonPath('0.other_user_id', $leon->id);
+            ->assertJsonPath('0.other_user_id', $leon->id)
+            ->assertJsonPath('0.nameplate_url', null);
+    }
+
+    public function test_index_shows_the_other_users_nameplate_on_conversations_only(): void
+    {
+        $leon = User::factory()->create(['name' => 'Leon']);
+        $conversation = $this->makeGroup([$this->me, $leon], type: 1);
+        $group = $this->makeGroup([$this->me, $leon], name: 'Squad');
+        Nameplate::create(['user_id' => $leon->id, 'file_id' => 30]);
+        Nameplate::create(['user_id' => $this->me->id, 'file_id' => 31]);
+
+        $groups = collect($this->getJson('/api/groups')->assertOk()->json())->keyBy('id');
+
+        $this->assertSame('/api/files/30', $groups[$conversation->id]['nameplate_url']);
+        $this->assertNull($groups[$group->id]['nameplate_url']);
     }
 
     public function test_index_includes_last_message_and_unread_count(): void

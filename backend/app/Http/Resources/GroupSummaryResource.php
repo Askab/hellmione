@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * A group in the sidebar. Private conversations are shown as the other member.
- * Expects `members.profilePicture`, `profilePicture` and `latestMessage.author` loaded,
+ * Expects `members.profilePicture`, `members.nameplate`, `profilePicture` and `latestMessage.author` loaded,
  * plus the counts/pivot columns of GroupRepository::getGroupPreparedBuilder().
  *
  * @mixin Group
@@ -39,6 +39,8 @@ class GroupSummaryResource extends JsonResource
             'avatar_url' => FileUrl::for($isConversation
                 ? $other?->profilePicture?->file_id
                 : ($this->relationLoaded('profilePicture') ? $this->profilePicture?->file_id : null)),
+            // Conversations show the other user's nameplate behind the row (like the member list)
+            'nameplate_url' => $other && $other->relationLoaded('nameplate') ? FileUrl::for($other->nameplate?->file_id) : null,
             'other_user_id' => $other?->id,
             'member_count' => (int) ($this->members_count ?? $this->members?->count() ?? 0),
             'unread_count' => (int) ($this->unread_count ?? 0),

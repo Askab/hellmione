@@ -102,4 +102,14 @@ describe('AppShell', () => {
 
     expect(screen.getByRole('link', { name: /storage/i })).toHaveTextContent('2 in call');
   });
+
+  it("shows the other user's nameplate behind a conversation in the list", () => {
+    const conversation = { ...GROUPS[0], id: 9, type: 'conversation', name: 'Leon', name_html: 'Leon', nameplate_url: '/api/files/30' };
+    renderShell({ groups: { groups: [GROUPS[0], conversation] } });
+
+    const row = screen.getByRole('link', { name: /leon/i });
+    expect(row).toHaveClass('nameplate--has-image');
+    expect(row.style.getPropertyValue('--nameplate-image')).toBe('url("/api/files/30")');
+    expect(screen.getByRole('link', { name: /storage/i })).not.toHaveClass('nameplate--has-image');
+  });
 });
