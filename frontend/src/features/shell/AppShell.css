@@ -130,20 +130,21 @@
 .user-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
   background: rgba(10, 13, 16, 0.6);
 }
 
-.user-bar__identity {
+.user-bar__plate {
   flex: 1;
   min-width: 0;
 }
 
-.user-bar__identity .nameplate__content {
+.user-bar__identity {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .user-bar__name,
@@ -244,16 +245,10 @@
 
 .member-list {
   display: grid;
-  gap: 8px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.member-list__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .member-list__identity {

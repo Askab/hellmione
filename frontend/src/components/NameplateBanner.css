@@ -5,25 +5,27 @@
   overflow: hidden;
 }
 
+/* Like Discord: the art sits on the right, the row's background behind avatar and name */
 .nameplate--has-image {
+  background-color: #1b1f24;
   background-image: var(--nameplate-image);
   background-size: cover;
-  background-position: center;
+  background-position: right center;
 }
 
-/* Darken the left side so the name stays readable on any image */
+/* Darken the left side so the avatar and name stay readable on any image */
 .nameplate--has-image::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 13, 16, 0.85) 0%, rgba(10, 13, 16, 0.45) 55%, rgba(10, 13, 16, 0.1) 100%);
+  background: linear-gradient(90deg, rgba(10, 13, 16, 0.8) 0%, rgba(10, 13, 16, 0.5) 45%, rgba(10, 13, 16, 0.05) 100%);
 }
 
 .nameplate__content {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-}
-
-.nameplate--has-image .nameplate__content {
-  padding: 4px 10px;
+  padding: 8px 10px;
 }

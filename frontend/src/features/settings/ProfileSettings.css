@@ -139,10 +139,7 @@
 }
 
 .nameplate-card__banner .nameplate__content {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
 }
 
 .nameplate-card__name {
@@ -152,9 +149,6 @@
   font-weight: 700;
 }
 
-.nameplate-card__name svg {
-  color: var(--accent, #2ee62e);
-}
 
 .nameplate-card__actions {
   display: flex;

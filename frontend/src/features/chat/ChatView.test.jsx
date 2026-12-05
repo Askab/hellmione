@@ -384,6 +384,8 @@ describe('ChatView', () => {
     const members = screen.getByRole('complementary', { name: 'Members' });
     const plates = within(members).getAllByTestId('nameplate');
     expect(plates.some((plate) => plate.classList.contains('nameplate--has-image'))).toBe(true);
+    // Each member row (avatar + name) sits on its nameplate
+    plates.forEach((plate) => expect(plate.querySelector('.avatar')).not.toBeNull());
   });
 
   it('shows an error when the conversation cannot be loaded', async () => {

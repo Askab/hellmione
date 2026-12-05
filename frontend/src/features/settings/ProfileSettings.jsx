@@ -241,8 +241,8 @@ function ProfileForm({ profile, setProfile, patchProfile }) {
           <div className="nameplate-card__preview">
             <span className="nameplate-card__preview-label">Preview:</span>
             <NameplateBanner url={profile.nameplate_url} className="nameplate-card__banner">
+              <Avatar user={profile} size={32} borderUrl={selectedBorder.url} />
               <span className="nameplate-card__name">
-                <UserIcon size={18} />
                 <UserName user={profile} />
               </span>
             </NameplateBanner>

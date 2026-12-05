@@ -52,6 +52,9 @@ describe('AppShell', () => {
     const plate = userBar.querySelector('[data-testid="nameplate"]');
     expect(plate).toHaveClass('nameplate--has-image');
     expect(plate.style.getPropertyValue('--nameplate-image')).toBe('url("/api/files/30")');
+    // Like Discord, the nameplate is behind the avatar too
+    expect(plate.querySelector('.avatar')).not.toBeNull();
+    expect(plate).toHaveTextContent('Santy');
   });
 
   it('lists conversations with preview and unread badge', () => {

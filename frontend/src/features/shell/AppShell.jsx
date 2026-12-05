@@ -59,13 +59,13 @@ export default function AppShell() {
 
           <section className="user-bar" aria-label="Your account">
             {profile && (
-              <>
+              <NameplateBanner url={profile.nameplate_url} className="user-bar__plate">
                 <Avatar user={profile} size={44} showStatus />
-                <NameplateBanner url={profile.nameplate_url} className="user-bar__identity">
+                <span className="user-bar__identity">
                   <UserName user={profile} className="user-bar__name" />
                   {profile.title && <span className="user-bar__title">{profile.title}</span>}
-                </NameplateBanner>
-              </>
+                </span>
+              </NameplateBanner>
             )}
             <div className="user-bar__actions">
               <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Microphone">

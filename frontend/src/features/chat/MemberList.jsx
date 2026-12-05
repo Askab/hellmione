@@ -17,17 +17,20 @@ export default function MemberList({ members }) {
           const status = statusOf(member.status_id);
           return (
             <li key={member.id} className={`member-list__item${status.online ? '' : ' is-offline'}`}>
-              <span className="member-list__avatar">
-                <Avatar user={member} size={36} />
-                <span
-                  className="member-list__status"
-                  style={{ background: status.color }}
-                  title={status.label}
-                />
-              </span>
-              <NameplateBanner url={member.nameplate_url} className="member-list__identity">
-                <UserName user={member} className="member-list__name" />
-                <span className="sr-only">({status.label})</span>
+              {/* The nameplate is the background of the whole row, avatar included (like Discord) */}
+              <NameplateBanner url={member.nameplate_url} className="member-list__plate">
+                <span className="member-list__avatar">
+                  <Avatar user={member} size={36} />
+                  <span
+                    className="member-list__status"
+                    style={{ background: status.color }}
+                    title={status.label}
+                  />
+                </span>
+                <span className="member-list__identity">
+                  <UserName user={member} className="member-list__name" />
+                  <span className="sr-only">({status.label})</span>
+                </span>
               </NameplateBanner>
             </li>
           );
