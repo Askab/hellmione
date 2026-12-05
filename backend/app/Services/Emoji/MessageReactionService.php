@@ -84,4 +84,24 @@ class MessageReactionService implements IMessageReactionService {
             event(new PrivateWebsocket($memberId, 'reaction.toggle', array_intersect_key($data, array_flip(['message_id', 'group_id', 'user_id', 'emoji', 'status']))));
         }
     }
+
+    /**
+     * Adds or removes the user's reaction and notifies the group's members.
+     * Returns true when the reaction was added, false when it was removed.
+     */
+    public function toggleForUser(int $messageId, int $groupId, int $userId, string $emoji) : bool {
+
+        $data = ['message_id' => $messageId, 'group_id' => $groupId, 'user_id' => $userId, 'emoji' => $emoji];
+
+        $added = $this->repository->toggle($data)->exists;
+
+        $this->sendReaction($data + ['status' => $added ? 'added' : 'removed']);
+
+        return $added;
+    }
+
+    public function getFrequentForUser(int $userId, int $limit = 4) : array {
+
+        return $this->repository->getFrequentForUser($userId, $limit);
+    }
 }

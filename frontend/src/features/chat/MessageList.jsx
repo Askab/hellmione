@@ -17,7 +17,7 @@ function isCompact(previous, message) {
 
 // Scrollable message history: loads older messages at the top (keeping the scroll
 // position) and follows new messages while the user is at the bottom.
-export default function MessageList({ messages, hasMore, loadingOlder, onLoadOlder, onReply, onEdit, onDelete }) {
+export default function MessageList({ messages, hasMore, loadingOlder, onLoadOlder, onReply, onOpenMenu, onAddReaction, onToggleReaction }) {
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
   const previousHeight = useRef(0);
@@ -68,8 +68,9 @@ export default function MessageList({ messages, hasMore, loadingOlder, onLoadOld
             message={message}
             compact={isCompact(messages[index - 1], message)}
             onReply={onReply}
-            onEdit={onEdit}
-            onDelete={onDelete}
+            onOpenMenu={onOpenMenu}
+            onAddReaction={onAddReaction}
+            onToggleReaction={onToggleReaction}
           />
         ))}
       </ol>

@@ -8,6 +8,7 @@ use App\Events\PrivateWebsocket;
 use App\Jobs\LinkCrawlerJob;
 use App\Models\MessagePinnedItem;
 use App\Services\Interfaces\File\IFileService;
+use App\Services\Interfaces\Common\IHtmlSanitizerService;
 use App\Services\Interfaces\Message\IGroupService;
 use App\Services\Interfaces\Message\IMessageService;
 
@@ -27,7 +28,8 @@ class MessageService implements IMessageService {
         protected IMessageRepository $repository,
         protected IGroupService $groupService,
         protected IUserService $userService,
-        protected IFileService $fileService
+        protected IFileService $fileService,
+        protected IHtmlSanitizerService $sanitizer
     ) {}
 
     public function getAll() : Collection {
@@ -309,19 +311,19 @@ class MessageService implements IMessageService {
         return $this->repository->getPageForUser($groupId, $userId, $beforeId, self::PAGE_SIZE);
     }
 
-    public function sendText(int $groupId, string $text, int|null $replyToId = null) : Message|null {
+    public function sendFormatted(int $groupId, string $html, int|null $replyToId = null) : Message|null {
 
         $message = $this->sendMessage([
             'group_id'    => $groupId,
             'user_id'     => $this->userService->getCurrentUser()->id,
-            'message'     => $this->textToHtml($text),
+            'message'     => $this->formattedToStored($html),
             'reply_to_id' => $replyToId,
         ], includeCurrentUser: true);
 
         return $message?->id ? $this->repository->getById($message->id) : null;
     }
 
-    public function editText(int $id, string $text) : bool {
+    public function editFormatted(int $id, string $html) : bool {
 
         $message = $this->repository->getById($id);
 
@@ -330,21 +332,33 @@ class MessageService implements IMessageService {
         }
 
         return $this->update($id, [
-            'message'  => $this->textToHtml($text),
+            'message'  => $this->formattedToStored($html),
             'group_id' => $message->group_id,
         ]);
     }
 
     /**
-     * Plain text from the SPA composer → the HTML format the legacy UI expects.
+     * Editor HTML → stored format: sanitized, URLs linked, wrapped in <p> like older messages.
      */
-    protected function textToHtml(string $text) : string {
+    protected function formattedToStored(string $html) : string {
 
-        $paragraphs = preg_split('/\R{2,}/', trim($text));
+        return '<p>' . $this->sanitizer->sanitizeMessage($html) . '</p>';
+    }
 
-        return implode('', array_map(
-            fn (string $paragraph) => '<p>' . preg_replace('/\R/', '<br>', e($paragraph)) . '</p>',
-            $paragraphs
-        ));
+    public function setPinned(int $id, bool $pinned) : bool {
+
+        $message = $this->repository->getById($id);
+
+        if($message === null){
+            return false;
+        }
+
+        $this->repository->setPinned($id, $message->group_id, $this->userService->getCurrentUser()->id, $pinned);
+
+        foreach($this->groupService->getGroupMemberIds($message->group_id) as $memberId){
+            event(new PrivateWebsocket($memberId, 'message.pinned', ['id' => $id, 'group_id' => $message->group_id, 'pinned' => $pinned]));
+        }
+
+        return true;
     }
 }

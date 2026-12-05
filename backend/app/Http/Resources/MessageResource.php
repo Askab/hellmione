@@ -17,6 +17,11 @@ use Illuminate\Support\Str;
  */
 class MessageResource extends JsonResource
 {
+    /**
+     * Relations to load for a complete message.
+     */
+    public const RELATIONS = ['author.profilePicture.border', 'author.nameplate', 'files', 'replyTo.author', 'reactions.user', 'pins'];
+
     private const TYPES = [
         MessageTypeEnum::NORMAL->value => 'message',
         MessageTypeEnum::JOINED->value => 'joined',
@@ -51,6 +56,8 @@ class MessageResource extends JsonResource
                     'url' => FileUrl::for($file->id),
                 ])->values()
                 : [],
+            'reactions' => $this->reactionSummary($request),
+            'pinned' => $this->relationLoaded('pins') && $this->pins->isNotEmpty(),
             'created_at' => $this->created_at?->toIso8601String(),
             'edited' => $this->updated_at !== null && $this->created_at !== null
                 && $this->updated_at->gt($this->created_at->copy()->addSecond()),
@@ -60,5 +67,30 @@ class MessageResource extends JsonResource
     private function plainText(string $text): string
     {
         return trim(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /**
+     * Reactions grouped by emoji in the order they were first added:
+     * [{ emoji, count, me, users: [first 10 names] }]
+     */
+    private function reactionSummary(Request $request): array
+    {
+        if (! $this->relationLoaded('reactions')) {
+            return [];
+        }
+
+        $userId = $request->user()?->id;
+
+        return $this->reactions
+            ->sortBy('id')
+            ->groupBy('emoji')
+            ->map(fn ($reactions, $emoji) => [
+                'emoji' => (string) $emoji,
+                'count' => $reactions->count(),
+                'me' => $reactions->contains('user_id', $userId),
+                'users' => $reactions->take(10)->map(fn ($reaction) => $reaction->user?->name)->filter()->values(),
+            ])
+            ->values()
+            ->all();
     }
 }

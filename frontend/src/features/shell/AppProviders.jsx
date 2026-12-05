@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { CustomEmojiProvider } from '../../components/emoji/CustomEmojiProvider';
 import { RealtimeProvider } from '../../realtime/RealtimeProvider';
 import { GroupsProvider } from '../chat/GroupsProvider';
 import { ProfileProvider } from '../profile/ProfileProvider';
@@ -11,7 +12,9 @@ export default function AppProviders() {
       <ProfileProvider>
         <ThemeProvider>
           <GroupsProvider>
-            <Outlet />
+            <CustomEmojiProvider>
+              <Outlet />
+            </CustomEmojiProvider>
           </GroupsProvider>
         </ThemeProvider>
       </ProfileProvider>

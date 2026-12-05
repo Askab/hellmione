@@ -22,8 +22,8 @@ interface IMessageValidator extends ICommonValidator {
 
     // /api validation: return validated data or throw ValidationException
 
-    /** `text` (+ optional `reply_to_id` from the same group) */
-    public function validateApiText(Request $request, int $groupId, bool $withReply = true) : array;
+    /** `html` from the editor (+ optional `reply_to_id` from the same group) */
+    public function validateApiMessage(Request $request, int $groupId, bool $withReply = true) : array;
 
     /** `before` message id for paging */
     public function validateApiPage(Request $request) : array;

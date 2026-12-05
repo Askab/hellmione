@@ -248,22 +248,13 @@
   gap: 12px;
 }
 
-.composer__input {
+.composer__editor {
   flex: 1;
-  min-height: 48px;
-  max-height: 200px;
-  padding: 12px 16px;
-  border: 1px solid var(--line, rgba(154, 163, 171, 0.3));
-  border-radius: 10px;
-  background: rgba(10, 13, 16, 0.6);
-  color: var(--text, #eef2f4);
-  font: inherit;
-  resize: none;
 }
 
-.composer__input:focus {
-  outline: none;
-  border-color: var(--accent, #2ee62e);
+/* Toolbar on top, input below; the send button lines up with the input */
+.composer__row {
+  align-items: flex-end;
 }
 
 .composer__send {
@@ -281,4 +272,101 @@
 .composer__send:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Pinned marker */
+.message__pinned {
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+}
+
+.message--pinned {
+  box-shadow: inset 3px 0 0 var(--accent-soft, rgba(46, 230, 46, 0.55));
+}
+
+.chat-notice {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chat-notice:not(:empty) {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #1b2023;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* Reactions under a message */
+.message-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.message-reactions__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.message-reactions__chip:hover {
+  border-color: rgba(154, 163, 171, 0.5);
+}
+
+.message-reactions__chip.is-mine {
+  border-color: var(--accent, #2ee62e);
+  background: color-mix(in srgb, var(--accent, #2ee62e) 18%, transparent);
+}
+
+.message-reactions__add {
+  opacity: 0;
+}
+
+.message:hover .message-reactions__add,
+.message-reactions__add:focus-visible {
+  opacity: 1;
+}
+
+.reaction-emoji {
+  font-size: 18px;
+  line-height: 1;
+  object-fit: contain;
+}
+
+.reaction-emoji--missing {
+  font-size: 12px;
+}
+
+/* Picker for adding a reaction, anchored to a button */
+.reaction-picker {
+  position: fixed;
+  z-index: 60;
+  width: 0;
+  height: 0;
+}
+
+.reaction-picker .emoji-picker--bottom {
+  top: 6px;
+}
+
+.reaction-picker .emoji-picker--top {
+  bottom: 6px;
+}
+
+.app-chat {
+  position: relative;
 }

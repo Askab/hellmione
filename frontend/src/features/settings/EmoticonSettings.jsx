@@ -11,6 +11,7 @@ import {
   TrashIcon,
   UploadCloudIcon,
 } from '../../components/icons';
+import { useCustomEmojis } from '../../components/emoji/useCustomEmojis';
 import { IMAGE_ACCEPT, nameFromFile, uploadErrorMessage, validateImageFile } from '../../utils/files';
 import './EmoticonSettings.css';
 
@@ -24,6 +25,8 @@ const SORTS = {
 };
 
 export default function EmoticonSettings() {
+  // Keeps the emoji picker's "Server" list up to date
+  const { reload: reloadPicker } = useCustomEmojis();
   const [emojis, setEmojis] = useState([]);
   const [status, setStatus] = useState('loading');
   const [query, setQuery] = useState('');
@@ -85,6 +88,7 @@ export default function EmoticonSettings() {
       const emoji = await createEmoji(pending.name, pending.file);
       setEmojis((current) => [...current, emoji]);
       setPending(null);
+      reloadPicker();
     } catch (requestError) {
       setPendingError(
         requestError.status === 422
@@ -107,6 +111,7 @@ export default function EmoticonSettings() {
     try {
       const updated = await replaceEmojiImage(emoji.id, file);
       setEmojis((current) => current.map((item) => (item.id === emoji.id ? updated : item)));
+      reloadPicker();
     } catch (requestError) {
       setError(uploadErrorMessage(requestError));
     } finally {
@@ -121,6 +126,7 @@ export default function EmoticonSettings() {
     try {
       await deleteEmoji(emoji.id);
       setEmojis((current) => current.filter((item) => item.id !== emoji.id));
+      reloadPicker();
     } catch {
       setError(`Could not delete :${emoji.name}:.`);
     } finally {

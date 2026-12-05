@@ -117,4 +117,7 @@ interface IMessageRepository extends ICommonRepository {
      * Newest-first page of a group's messages visible to the user, older than $beforeId.
      */
     public function getPageForUser(int $groupId, int $userId, int|null $beforeId, int $limit) : Collection;
+
+    /** Group-level pin: pinning adds the message once, unpinning removes all its pins. */
+    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned) : void;
 }

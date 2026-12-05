@@ -103,10 +103,28 @@ class MessageValidator implements IMessageValidator {
 
     // ── /api validation (throws ValidationException) ─────────────────────────
 
-    public function validateApiText(Request $request, int $groupId, bool $withReply = true) : array {
+    public const MAX_TEXT_LENGTH = 4000;
+
+    /**
+     * `html` from the editor (+ optional `reply_to_id` from the same group). The visible
+     * text must not be empty and is limited to MAX_TEXT_LENGTH characters.
+     */
+    public function validateApiMessage(Request $request, int $groupId, bool $withReply = true) : array {
 
         $rules = [
-            'text' => ['required', 'string', 'max:4000', 'regex:/\S/'],
+            'html' => [
+                'required', 'string', 'max:30000',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $text = trim(html_entity_decode(strip_tags(str_ireplace(['<br>', '<br/>', '<br />'], ' ', (string) $value)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+                    // A message of only custom emoticons has no text but is not empty
+                    if($text === '' && ! preg_match('/<img\b[^>]*custom-emoticon/i', (string) $value)){
+                        $fail(__('validation.required', ['attribute' => 'message']));
+                    } elseif(mb_strlen($text) > self::MAX_TEXT_LENGTH){
+                        $fail(__('validation.max.string', ['attribute' => 'message', 'max' => self::MAX_TEXT_LENGTH]));
+                    }
+                },
+            ],
         ];
 
         if($withReply){

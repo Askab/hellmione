@@ -156,4 +156,19 @@ class MessageReactionRepository implements IMessageReactionRepository {
             'emoji' => $data['emoji'],
         ]);
     }
+
+    /**
+     * The user's most used reaction emoji, most used first.
+     */
+    public function getFrequentForUser(int $userId, int $limit) : array {
+
+        return MessageReaction::where('user_id', $userId)
+            ->selectRaw('emoji, COUNT(*) as uses, MAX(created_at) as last_used')
+            ->groupBy('emoji')
+            ->orderByDesc('uses')
+            ->orderByDesc('last_used')
+            ->limit($limit)
+            ->pluck('emoji')
+            ->all();
+    }
 }

@@ -27,7 +27,7 @@ import {
 } from '../../components/icons';
 import { IMAGE_ACCEPT, uploadErrorMessage, validateImageFile } from '../../utils/files';
 import { useProfile } from '../profile/useProfile';
-import NameEditor from './NameEditor';
+import RichTextEditor from '../../components/editor/RichTextEditor';
 import './ProfileSettings.css';
 
 const MAX_IMAGE_MB = 10;
@@ -291,13 +291,15 @@ function ProfileForm({ profile, setProfile, patchProfile }) {
           <p className="settings-card__description">Your display name in the chat (can use formatting).</p>
         </div>
         <div className="settings-card__body">
-          <NameEditor
+          <RichTextEditor
             id="profile-name"
+            label="Name"
             labelledBy="name-label"
             describedBy={errors.name ? 'name-error' : undefined}
             initialHtml={initialNameHtml}
             onChange={setNameHtml}
             invalid={Boolean(errors.name)}
+            emoji
           />
           {errors.name && <p className="field-error" id="name-error">{errors.name[0]}</p>}
         </div>

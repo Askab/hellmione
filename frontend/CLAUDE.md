@@ -49,6 +49,9 @@
 - Chat (`features/chat/`): `useGroups()` (sidebar list, reloaded on realtime events),
   `useConversation(groupId)` (messages, paging, send/edit/delete, typing; state in the pure
   `conversationReducer`). Render message HTML only via `sanitizeRichHtml()`.
+  Message actions: right click / Menu key / "More" → `MessageContextMenu` (quick reactions from
+  `useFrequentReactions`, Edit, Reply, Pin, Copy, Delete); reactions under messages in
+  `MessageReactions` (custom emoticon reactions are `:name:`, shown via `ReactionEmoji`).
 - `useProfile()` – full profile (`avatar_url`, `cover_url`, `nameplate_url`, `border`, `html_name`…);
   `useTheme()` – themes, active theme, `setPreviewData()` for live preview while editing.
 - Themes are applied as CSS custom properties on `<html>` (`--accent`, `--app-bg`, `--window-bg`, …,
@@ -56,6 +59,17 @@
 - Shared UI: `components/Avatar` (picture + border), `UserName` (formatted name),
   `NameplateBanner` (nameplate image behind a name), `components/password/*` (requirements, strength).
 - Never render `html_name` or other user HTML without `sanitizeInlineHtml()` (DOMPurify).
+- Rich text input: `components/editor/RichTextEditor` (messages: `multiline`, names: single line).
+  Formatting only applies to selected text: bold, italic, underline, strike, sub/sup, color,
+  background, font size (10–22 px) and font family. The engine (`engine.js`) is DOM/Range based
+  and framework-free – no `document.execCommand`. Options are in `editor/formats.js`; keep them in
+  sync with `backend/config/formatting.php`. Uncontrolled: `initialHtml` + `ref` (`getHtml`, `clear`…).
+- Emoji (`components/emoji/`): `EmojiPicker` (search, categories, recent, skin tone – reuse it for
+  reactions), `emojiData.js` (emojibase, joypixels shortcodes + iamcal aliases, lazy-loaded),
+  `useCustomEmojis()` (server emoticons from `CustomEmojiProvider`). `RichTextEditor` with `emoji`
+  adds the picker, `:code` suggestions and auto-converts a typed `:code:`. Custom emoticons are
+  stored as `<img class="custom-emoticon" src="/api/files/{id}" alt=":name:">` (one character for
+  the editor's offsets). Recent emoji and skin tone are kept in localStorage.
  
 ## Conventions
  

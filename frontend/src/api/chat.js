@@ -18,15 +18,16 @@ export function fetchMessage(id) {
   return api.get(`/api/messages/${id}`);
 }
 
-export function sendMessage(groupId, text, replyToId) {
+// `html` comes from the mini editor; the server sanitizes it
+export function sendMessage(groupId, html, replyToId) {
   return api.post(`/api/groups/${groupId}/messages`, {
-    text,
+    html,
     ...(replyToId ? { reply_to_id: replyToId } : {}),
   });
 }
 
-export function editMessage(id, text) {
-  return api.patch(`/api/messages/${id}`, { text });
+export function editMessage(id, html) {
+  return api.patch(`/api/messages/${id}`, { html });
 }
 
 export function deleteMessage(id) {
@@ -39,4 +40,20 @@ export function markGroupRead(groupId) {
 
 export function sendTyping(groupId) {
   return api.post(`/api/groups/${groupId}/typing`);
+}
+
+// Adds or removes the current user's reaction; returns the updated message.
+// `emoji` is a unicode emoji or a custom emoticon as ":name:".
+export function toggleReaction(messageId, emoji) {
+  return api.post(`/api/messages/${messageId}/reactions`, { emoji });
+}
+
+// Pins/unpins for the whole group; returns the updated message
+export function setMessagePinned(messageId, pinned) {
+  return api.put(`/api/messages/${messageId}/pin`, { pinned });
+}
+
+// { emojis: [...] } – the current user's most used reactions
+export function fetchFrequentReactions() {
+  return api.get('/api/reactions/frequent');
 }

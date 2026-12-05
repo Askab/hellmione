@@ -62,6 +62,11 @@ class Message extends Model
         );
     }
 
+    public function pins(): HasMany
+    {
+        return $this->hasMany(MessagePinnedItem::class);
+    }
+
     public function reactions(): HasMany
     {
         return $this->hasMany(MessageReaction::class);
@@ -116,7 +121,10 @@ class Message extends Model
     public function getCleanContentAttribute(): string
     {
         if($this->message != null && $this->message != ''){
-            return str_replace('&nbsp;', ' ', strip_tags($this->message));
+            // Custom emoticons show as their :name: (alt text) in previews and notifications
+            $withEmoticons = preg_replace('/<img\b[^>]*\balt="([^"]*)"[^>]*>/i', '$1', $this->message);
+
+            return str_replace('&nbsp;', ' ', strip_tags($withEmoticons));
         }
 
         return '';

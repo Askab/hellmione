@@ -83,9 +83,15 @@ interface IMessageService {
     /** Newest-first page (30) of messages visible to the user, older than $beforeId. */
     public function getPageForUser(int $groupId, int $userId, int|null $beforeId = null) : Collection;
 
-    /** Sends plain text (escaped, line breaks kept) as the current user; broadcasts message.new. */
-    public function sendText(int $groupId, string $text, int|null $replyToId = null) : Message|null;
+    /**
+     * Sends editor HTML (sanitized with sanitizeMessage(), URLs linked) as the current user;
+     * broadcasts message.new.
+     */
+    public function sendFormatted(int $groupId, string $html, int|null $replyToId = null) : Message|null;
 
-    /** Replaces the text of the current user's own message; broadcasts message.edited. */
-    public function editText(int $id, string $text) : bool;
+    /** Replaces the content of the current user's own message; broadcasts message.edited. */
+    public function editFormatted(int $id, string $html) : bool;
+
+    /** Pins/unpins the message for its group and broadcasts message.pinned. */
+    public function setPinned(int $id, bool $pinned) : bool;
 }

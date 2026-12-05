@@ -107,7 +107,7 @@ class HtmlSanitizerServiceTest extends TestCase
     public function test_rich_links_open_in_new_tab_and_only_allow_safe_protocols(): void
     {
         $this->assertSame(
-            '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer nofollow">ok</a></p>',
+            '<p><a rel="noopener noreferrer nofollow" href="https://example.com" target="_blank">ok</a></p>',
             $this->sanitizer->sanitizeRich('<p><a href="https://example.com" onclick="x()">ok</a></p>')
         );
 
@@ -155,5 +155,99 @@ class HtmlSanitizerServiceTest extends TestCase
     public function test_inline_does_not_allow_rich_tags(): void
     {
         $this->assertSame('x', $this->sanitizer->sanitizeInline('<p><a href="https://example.com">x</a></p>'));
+    }
+
+    // ── strict styles (names, new messages) ──────────────────────────────────
+
+    public function test_inline_limits_font_size_to_the_editor_range(): void
+    {
+        $this->assertSame('<span style="font-size: 22px">a</span>', $this->sanitizer->sanitizeInline('<span style="font-size: 22px">a</span>'));
+        $this->assertSame('<span>a</span>', $this->sanitizer->sanitizeInline('<span style="font-size: 23px">a</span>'));
+        $this->assertSame('<span>a</span>', $this->sanitizer->sanitizeInline('<span style="font-size: 9px">a</span>'));
+        $this->assertSame('<span>a</span>', $this->sanitizer->sanitizeInline('<span style="font-size: 2em">a</span>'));
+    }
+
+    public function test_inline_allows_only_configured_font_families(): void
+    {
+        $this->assertSame(
+            "<span style=\"font-family: 'Harry P'\">a</span>",
+            $this->sanitizer->sanitizeInline('<span style="font-family: \'harry p\', Helvetica, sans-serif">a</span>')
+        );
+        $this->assertSame('<span>a</span>', $this->sanitizer->sanitizeInline('<span style="font-family: Wingdings">a</span>'));
+    }
+
+    // ── sanitizeMessage ──────────────────────────────────────────────────────
+
+    public function test_message_keeps_editor_formatting(): void
+    {
+        $html = '<b>B</b> <i>I</i> <u>U</u> <s>S</s> x<sub>2</sub> y<sup>3</sup><br><span style="color: #ff0000; background-color: #00ff00; font-size: 16px">c</span>';
+
+        $this->assertSame($html, $this->sanitizer->sanitizeMessage($html));
+    }
+
+    public function test_message_drops_block_and_legacy_rich_tags(): void
+    {
+        $this->assertSame(
+            'titlequote',
+            $this->sanitizer->sanitizeMessage('<h1>title</h1><blockquote>quote</blockquote><img src="/api/files/1">')
+        );
+    }
+
+    public function test_message_turns_urls_into_links_for_link_previews(): void
+    {
+        $this->assertSame(
+            'see <a rel="noopener noreferrer nofollow" href="https://youtu.be/abc?t=1" target="_blank">https://youtu.be/abc?t=1</a>.',
+            $this->sanitizer->sanitizeMessage('see https://youtu.be/abc?t=1.')
+        );
+    }
+
+    public function test_message_links_urls_inside_formatting_and_several_urls(): void
+    {
+        $result = $this->sanitizer->sanitizeMessage('<b>a http://x.dev b https://y.dev</b>');
+
+        $this->assertSame(
+            '<b>a <a rel="noopener noreferrer nofollow" href="http://x.dev" target="_blank">http://x.dev</a> b '
+            .'<a rel="noopener noreferrer nofollow" href="https://y.dev" target="_blank">https://y.dev</a></b>',
+            $result
+        );
+    }
+
+    public function test_message_does_not_link_javascript_or_relink_existing_links(): void
+    {
+        $this->assertSame('javascript:alert(1)', $this->sanitizer->sanitizeMessage('javascript:alert(1)'));
+        $this->assertSame(
+            '<a rel="noopener noreferrer nofollow" href="https://x.dev" target="_blank">https://x.dev</a>',
+            $this->sanitizer->sanitizeMessage('<a href="https://x.dev">https://x.dev</a>')
+        );
+    }
+
+    public function test_message_escapes_text(): void
+    {
+        $this->assertSame('a &lt; b &amp; c', $this->sanitizer->sanitizeMessage('a &lt; b &amp; c'));
+    }
+
+    public function test_rich_keeps_legacy_font_sizes_and_families(): void
+    {
+        $this->assertSame(
+            '<p><span style="font-size: huge; font-family: Pricedown">x</span></p>',
+            $this->sanitizer->sanitizeRich('<p><span style="font-size: huge; font-family: Pricedown">x</span></p>')
+        );
+    }
+
+    // ── custom emoticons ─────────────────────────────────────────────────────
+
+    public function test_message_keeps_custom_emoticons_from_our_files(): void
+    {
+        $this->assertSame(
+            'hi <img src="/api/files/12" alt=":trollface:" class="custom-emoticon">',
+            $this->sanitizer->sanitizeMessage('hi <img src="/api/files/12" alt=":trollface:" class="custom-emoticon" onerror="x()" width="999">')
+        );
+    }
+
+    public function test_message_removes_other_images(): void
+    {
+        $this->assertSame('', $this->sanitizer->sanitizeMessage('<img src="/api/files/12">'));
+        $this->assertSame('', $this->sanitizer->sanitizeMessage('<img src="https://evil.test/a.png" class="custom-emoticon">'));
+        $this->assertSame('', $this->sanitizer->sanitizeMessage('<img src="/api/files/12/../../x" class="custom-emoticon">'));
     }
 }

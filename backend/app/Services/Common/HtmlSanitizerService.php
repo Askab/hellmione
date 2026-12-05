@@ -11,6 +11,11 @@ use DOMXPath;
 class HtmlSanitizerService implements IHtmlSanitizerService
 {
     /**
+     * Names and new messages: styles limited to the editor's options (config/formatting.php).
+     */
+    private bool $strictStyles = false;
+
+    /**
      * Tags removed together with their content.
      */
     protected const DROPPED_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'svg', 'math', 'form', 'input', 'button', 'textarea', 'select'];
@@ -19,6 +24,21 @@ class HtmlSanitizerService implements IHtmlSanitizerService
      * Inline formatting (user names).
      */
     protected const INLINE_TAGS = ['b', 'strong', 'i', 'em', 'u', 's', 'del', 'strike', 'sub', 'sup', 'span', 'br'];
+
+    /**
+     * New messages written with the SPA's mini editor (+ links added by linkify).
+     */
+    protected const MESSAGE_TAGS = ['b', 'strong', 'i', 'em', 'u', 's', 'del', 'strike', 'sub', 'sup', 'span', 'br', 'a', 'img'];
+
+    /**
+     * The only image a new message may contain: a custom emoticon served from our files.
+     */
+    protected const EMOTICON_SOURCE = '#^/api/files/\d+$#';
+
+    /**
+     * URLs turned into links in new messages (trailing punctuation is left out).
+     */
+    protected const URL_PATTERN = '~https?://[^\s<>"\']+[^\s<>"\'.,;:!?)\]}]~i';
 
     /**
      * Message content written with the legacy CKEditor toolbar.
@@ -55,15 +75,20 @@ class HtmlSanitizerService implements IHtmlSanitizerService
 
     public function sanitizeInline(string $html): string
     {
-        return $this->sanitize($html, self::INLINE_TAGS);
+        return $this->sanitize($html, self::INLINE_TAGS, strictStyles: true);
     }
 
     public function sanitizeRich(string $html): string
     {
-        return $this->sanitize($html, self::RICH_TAGS);
+        return $this->sanitize($html, self::RICH_TAGS, strictStyles: false);
     }
 
-    protected function sanitize(string $html, array $allowedTags): string
+    public function sanitizeMessage(string $html): string
+    {
+        return $this->sanitize($html, self::MESSAGE_TAGS, strictStyles: true, linkify: true);
+    }
+
+    protected function sanitize(string $html, array $allowedTags, bool $strictStyles, bool $linkify = false): string
     {
         if (trim($html) === '') {
             return '';
@@ -87,7 +112,12 @@ class HtmlSanitizerService implements IHtmlSanitizerService
             return '';
         }
 
+        $this->strictStyles = $strictStyles;
         $this->cleanChildren($root, $allowedTags);
+
+        if ($linkify) {
+            $this->linkify($root);
+        }
 
         $result = '';
 
@@ -156,14 +186,21 @@ class HtmlSanitizerService implements IHtmlSanitizerService
             $href = trim($element->getAttribute('href'));
 
             if (preg_match(self::LINK_TARGET, $href)) {
+                // rel before href: MessageService::handleLinkPreview() matches that order
+                $kept['rel'] = 'noopener noreferrer nofollow';
                 $kept['href'] = $href;
                 $kept['target'] = '_blank';
-                $kept['rel'] = 'noopener noreferrer nofollow';
             }
         }
 
         if ($tag === 'img') {
             $src = trim($element->getAttribute('src'));
+            $isEmoticon = str_contains(' '.$element->getAttribute('class').' ', ' custom-emoticon ');
+
+            // New messages: custom emoticons only
+            if ($this->strictStyles && (! $isEmoticon || ! preg_match(self::EMOTICON_SOURCE, $src))) {
+                return false;
+            }
 
             if (! preg_match(self::IMAGE_SOURCE, $src)) {
                 return false;
@@ -219,12 +256,99 @@ class HtmlSanitizerService implements IHtmlSanitizerService
             [$property, $value] = array_map('trim', explode(':', $declaration, 2));
             $property = strtolower($property);
 
-            if (isset(self::STYLE_RULES[$property]) && preg_match(self::STYLE_RULES[$property], $value)) {
+            if ($this->strictStyles) {
+                $value = $this->strictStyleValue($property, $value);
+
+                if ($value !== null) {
+                    $kept[] = $property.': '.$value;
+                }
+            } elseif (isset(self::STYLE_RULES[$property]) && preg_match(self::STYLE_RULES[$property], $value)) {
                 $kept[] = $property.': '.$value;
             }
         }
 
         return implode('; ', $kept);
+    }
+
+    /**
+     * The editor's style options: colors, a px font size within the configured range and
+     * one of the configured font families. Returns the normalized value or null.
+     */
+    protected function strictStyleValue(string $property, string $value): ?string
+    {
+        if ($property === 'color' || $property === 'background-color') {
+            return preg_match(self::COLOR, $value) ? $value : null;
+        }
+
+        if ($property === 'font-size') {
+            if (! preg_match('/^(\d{1,2}(\.\d+)?)px$/i', $value, $match)) {
+                return null;
+            }
+
+            $size = (float) $match[1];
+
+            return $size >= config('formatting.font_size.min') && $size <= config('formatting.font_size.max')
+                ? $match[1].'px'
+                : null;
+        }
+
+        if ($property === 'font-family') {
+            // First family of the list, without quotes
+            $family = trim(explode(',', $value)[0], " \t\"'");
+
+            foreach (config('formatting.fonts') as $allowed) {
+                if (strcasecmp($allowed, $family) === 0) {
+                    return "'".$allowed."'";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Wraps http(s) URLs in text nodes (outside existing links) into links.
+     */
+    protected function linkify(DOMNode $node): void
+    {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+
+            if ($child instanceof DOMElement) {
+                if (strtolower($child->tagName) !== 'a') {
+                    $this->linkify($child);
+                }
+
+                continue;
+            }
+
+            if ($child->nodeType !== XML_TEXT_NODE || ! preg_match(self::URL_PATTERN, $child->nodeValue)) {
+                continue;
+            }
+
+            $document = $child->ownerDocument;
+            $parts = preg_split(self::URL_PATTERN, $child->nodeValue, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_OFFSET_CAPTURE);
+            preg_match_all(self::URL_PATTERN, $child->nodeValue, $urls, PREG_OFFSET_CAPTURE);
+
+            // Rebuild the text as text + link pieces in order of their offset
+            $pieces = [];
+            foreach ($parts as [$text, $offset]) {
+                $pieces[$offset] = $document->createTextNode($text);
+            }
+            foreach ($urls[0] as [$url, $offset]) {
+                $link = $document->createElement('a');
+                $link->setAttribute('rel', 'noopener noreferrer nofollow');
+                $link->setAttribute('href', $url);
+                $link->setAttribute('target', '_blank');
+                $link->appendChild($document->createTextNode($url));
+                $pieces[$offset] = $link;
+            }
+            ksort($pieces);
+
+            foreach ($pieces as $piece) {
+                $node->insertBefore($piece, $child);
+            }
+            $node->removeChild($child);
+        }
     }
 
     protected function unwrap(DOMElement $element): void

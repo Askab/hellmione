@@ -35,7 +35,8 @@ class MessageServiceTest extends TestCase
             $this->repository,
             $this->groupService,
             $this->userService,
-            $this->fileService
+            $this->fileService,
+            new \App\Services\Common\HtmlSanitizerService
         );
     }
 

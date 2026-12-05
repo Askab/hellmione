@@ -1,55 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
+import RichTextEditor from '../../components/editor/RichTextEditor';
+import { messageToEditorHtml } from '../../components/editor/editorHtml';
+import { useCustomEmojis } from '../../components/emoji/useCustomEmojis';
 import { CloseIcon, SendIcon } from '../../components/icons';
 
-const MAX_LENGTH = 4000;
-
-// Plain-text message input. Enter sends, Shift+Enter adds a line, Escape cancels reply/edit,
-// Arrow Up in an empty box edits your last message. Remount it (key) when `editing` changes.
+// Message input with the mini editor. Enter sends, Shift+Enter adds a line, Escape cancels
+// reply/edit, Arrow Up in an empty box edits your last message.
+// Remount it (key) when `editing` changes, so the editor loads that message.
 export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdit, onEditLast, onTyping, disabled }) {
-  const [text, setText] = useState(editing?.text ?? '');
+  const editorRef = useRef(null);
+  const { emojis: customEmojis } = useCustomEmojis();
+  const [hasContent, setHasContent] = useState(Boolean(editing));
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const inputRef = useRef(null);
 
   useEffect(() => {
-    if (replyTo || editing) inputRef.current?.focus();
+    if (replyTo || editing) editorRef.current?.focus();
   }, [replyTo, editing]);
 
-  // Grow with the content up to a limit
-  useEffect(() => {
-    const element = inputRef.current;
-    if (!element) return;
-    element.style.height = 'auto';
-    element.style.height = `${Math.min(element.scrollHeight, 200)}px`;
-  }, [text]);
-
   async function submit() {
-    const value = text.trim();
-    if (!value || sending) return;
+    const editor = editorRef.current;
+    if (!editor || editor.isEmpty() || sending) return;
 
     setSending(true);
     setError('');
     try {
-      if (editing) await onSaveEdit(editing.id, value);
-      else await onSend(value, replyTo?.id);
-      setText('');
+      const html = editor.getHtml();
+      if (editing) await onSaveEdit(editing.id, html);
+      else await onSend(html, replyTo?.id);
+      editor.clear();
       onCancel();
     } catch (requestError) {
-      setError(requestError?.data?.errors?.text?.[0] ?? 'Could not send the message. Please try again.');
+      setError(requestError?.data?.errors?.html?.[0] ?? 'Could not send the message. Please try again.');
     } finally {
       setSending(false);
-      inputRef.current?.focus();
+      editor.focus();
     }
   }
 
   function handleKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key === 'Escape' && (replyTo || editing)) {
       event.preventDefault();
-      submit();
-    } else if (event.key === 'Escape' && (replyTo || editing)) {
-      setText('');
+      editorRef.current.clear();
       onCancel();
-    } else if (event.key === 'ArrowUp' && text === '' && !editing) {
+    } else if (event.key === 'ArrowUp' && !editing && editorRef.current.isEmpty()) {
+      event.preventDefault();
       onEditLast?.();
     }
   }
@@ -67,40 +62,37 @@ export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdi
       {banner && (
         <div className="composer__banner">
           <span>{banner}</span>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => {
-              setText('');
-              onCancel();
-            }}
-            aria-label={editing ? 'Cancel editing' : 'Cancel reply'}
-          >
+          <button type="button" className="icon-button" onClick={onCancel} aria-label={editing ? 'Cancel editing' : 'Cancel reply'}>
             <CloseIcon size={16} />
           </button>
         </div>
       )}
       {error && <p className="field-error" role="alert">{error}</p>}
       <div className="composer__row">
-        <textarea
-          ref={inputRef}
-          className="composer__input"
-          rows={1}
-          maxLength={MAX_LENGTH}
+        <RichTextEditor
+          ref={editorRef}
+          id="message-input"
+          label="Message"
+          multiline
           placeholder="Type or paste your content here!"
-          aria-label="Message"
-          value={text}
+          initialHtml={editing ? messageToEditorHtml(editing.html) : ''}
           disabled={disabled}
-          onChange={(event) => {
-            setText(event.target.value);
-            if (event.target.value) onTyping?.();
+          className="composer__editor"
+          emoji
+          customEmojis={customEmojis}
+          onChange={(html) => {
+            // Text or custom emoticons (images)
+            const filled = html.replace(/<(?!img\b)[^>]*>/g, '').trim() !== '';
+            setHasContent(filled);
+            if (filled) onTyping?.();
           }}
+          onSubmit={submit}
           onKeyDown={handleKeyDown}
         />
         <button
           type="submit"
           className="composer__send"
-          disabled={disabled || sending || !text.trim()}
+          disabled={disabled || sending || !hasContent}
           aria-label={editing ? 'Save message' : 'Send message'}
         >
           <SendIcon />

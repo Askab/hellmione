@@ -17,4 +17,11 @@ interface IHtmlSanitizerService {
      * colors, font size and font family.
      */
     public function sanitizeRich(string $html) : string;
+
+    /**
+     * New messages from the SPA editor: inline formatting, line breaks and links. Styles are
+     * limited to config/formatting.php (colors, font size range, font families);
+     * http(s) URLs in the text become links.
+     */
+    public function sanitizeMessage(string $html) : string;
 }

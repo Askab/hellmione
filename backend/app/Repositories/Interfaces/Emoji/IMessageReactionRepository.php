@@ -52,4 +52,7 @@ interface IMessageReactionRepository extends ICommonRepository {
     public function delete(int $id): bool;
 
     public function toggle(array $data) : MessageReaction;
+
+    /** The user's most used reaction emoji (most used first). */
+    public function getFrequentForUser(int $userId, int $limit) : array;
 }

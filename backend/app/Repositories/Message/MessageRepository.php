@@ -377,7 +377,28 @@ class MessageRepository implements IMessageRepository {
                 'author.nameplate',
                 'files',
                 'replyTo.author',
+                'reactions.user',
+                'pins',
             ])
             ->get();
+    }
+
+    /**
+     * Pins are per group: pinning adds the message once, unpinning removes every pin of it.
+     */
+    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned) : void {
+
+        if(! $pinned){
+            MessagePinnedItem::where('message_id', $messageId)->delete();
+            return;
+        }
+
+        if(! MessagePinnedItem::where('message_id', $messageId)->exists()){
+            MessagePinnedItem::create([
+                'message_id' => $messageId,
+                'group_id'   => $groupId,
+                'user_id'    => $userId,
+            ]);
+        }
     }
 }

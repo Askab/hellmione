@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "dompurify": "^3.5.1",
+    "emojibase": "^18.0.0",
+    "emojibase-data": "^18.0.0",
     "laravel-echo": "^2.6.3",
     "pusher-js": "^8.6.0",
     "react": "^19.3.1",

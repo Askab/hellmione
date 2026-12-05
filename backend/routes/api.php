@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Customize\NameplateController;
 use App\Http\Controllers\Api\Customize\ProfilePictureBorderController;
 use App\Http\Controllers\Api\Customize\ThemeController;
 use App\Http\Controllers\Api\Emoji\CustomEmojiController;
+use App\Http\Controllers\Api\Emoji\ReactionController;
 use App\Http\Controllers\Api\File\FileController;
 use App\Http\Controllers\Api\Message\GroupController;
 use App\Http\Controllers\Api\Message\MessageController;
@@ -55,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/messages/{id}', [MessageController::class, 'show'])->whereNumber('id');
         Route::patch('/messages/{id}', [MessageController::class, 'update'])->whereNumber('id');
         Route::delete('/messages/{id}', [MessageController::class, 'destroy'])->whereNumber('id');
+        Route::put('/messages/{id}/pin', [MessageController::class, 'pin'])->whereNumber('id');
+        Route::post('/messages/{id}/reactions', [ReactionController::class, 'toggle'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::get('/reactions/frequent', [ReactionController::class, 'frequent']);
     });
 
     Route::middleware('throttle:60,1')->group(function () {

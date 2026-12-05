@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import Avatar from '../../components/Avatar';
 import UserName from '../../components/UserName';
-import { FileIcon, LogoutIcon, PencilIcon, TrashIcon } from '../../components/icons';
+import { FileIcon, LogoutIcon, SmileIcon } from '../../components/icons';
 import { sanitizeRichHtml } from '../../utils/sanitizeHtml';
 import { formatMessageTime } from '../../utils/time';
+import MessageReactions from './MessageReactions';
 
 const SYSTEM_TEXT = {
   joined: 'joined the group',
@@ -14,7 +15,8 @@ const SYSTEM_TEXT = {
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 
 // One chat message. `compact` hides avatar and name for consecutive messages of the same author.
-function MessageItem({ message, compact, onReply, onEdit, onDelete }) {
+// Right click (or the Menu key / Shift+F10) opens the message menu via `onOpenMenu`.
+function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction }) {
   if (message.type !== 'message') {
     return (
       <li className="message message--system">
@@ -27,8 +29,26 @@ function MessageItem({ message, compact, onReply, onEdit, onDelete }) {
     );
   }
 
+  const openMenuAt = (element) => {
+    const rect = element.getBoundingClientRect();
+    onOpenMenu(message, { x: rect.left, y: rect.bottom });
+  };
+
   return (
-    <li className={`message${compact ? ' message--compact' : ''}`} id={`message-${message.id}`}>
+    <li
+      className={`message${compact ? ' message--compact' : ''}${message.pinned ? ' message--pinned' : ''}`}
+      id={`message-${message.id}`}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onOpenMenu(message, { x: event.clientX, y: event.clientY });
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+          event.preventDefault();
+          openMenuAt(event.currentTarget.querySelector('.message__body'));
+        }
+      }}
+    >
       <div className="message__gutter">
         {!compact && <Avatar user={message.author} size={40} />}
       </div>
@@ -46,8 +66,10 @@ function MessageItem({ message, compact, onReply, onEdit, onDelete }) {
             <time className="message__time" dateTime={message.created_at}>
               {formatMessageTime(message.created_at)}
             </time>
+            {message.pinned && <span className="message__pinned" title="Pinned">📌 Pinned</span>}
           </div>
         )}
+        {compact && message.pinned && <span className="message__pinned" title="Pinned">📌 Pinned</span>}
 
         {message.reply_to && (
           <a className="message__reply" href={`#message-${message.reply_to.id}`}>
@@ -80,22 +102,33 @@ function MessageItem({ message, compact, onReply, onEdit, onDelete }) {
         )}
 
         {message.edited && <span className="message__edited">(edited)</span>}
+
+        <MessageReactions message={message} onToggle={onToggleReaction} onAdd={onAddReaction} />
       </div>
 
       <div className="message__actions" role="group" aria-label="Message actions">
-        <button type="button" className="icon-button" onClick={() => onReply(message)} aria-label="Reply">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={(event) => onAddReaction(message, event.currentTarget.getBoundingClientRect())}
+          aria-label="Add reaction"
+          title="Add reaction"
+        >
+          <SmileIcon size={18} />
+        </button>
+        <button type="button" className="icon-button" onClick={() => onReply(message)} aria-label="Reply" title="Reply">
           ↩
         </button>
-        {message.is_own && (
-          <>
-            <button type="button" className="icon-button" onClick={() => onEdit(message)} aria-label="Edit message">
-              <PencilIcon size={18} />
-            </button>
-            <button type="button" className="icon-button" onClick={() => onDelete(message)} aria-label="Delete message">
-              <TrashIcon size={18} />
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className="icon-button"
+          onClick={(event) => openMenuAt(event.currentTarget)}
+          aria-label="More actions"
+          aria-haspopup="menu"
+          title="More"
+        >
+          ⋯
+        </button>
       </div>
     </li>
   );

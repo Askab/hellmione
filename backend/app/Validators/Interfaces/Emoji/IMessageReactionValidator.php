@@ -13,4 +13,7 @@ interface IMessageReactionValidator extends ICommonValidator {
     public function validateToggle(Request $request) : array;
 
     public function validateGetReactions(Request $request) : array;
+
+    /** /api: `emoji` – a unicode emoji or an existing custom emoticon as ":name:" */
+    public function validateApiReaction(Request $request) : array;
 }

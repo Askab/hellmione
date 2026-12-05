@@ -1,16 +1,19 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteMessage,
   editMessage,
+  fetchFrequentReactions,
   fetchGroup,
   fetchMessage,
   fetchMessages,
   markGroupRead,
   sendMessage,
   sendTyping,
+  setMessagePinned,
+  toggleReaction,
 } from '../../api/chat';
 import { ApiError } from '../../api/client';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -41,6 +44,8 @@ function message(id, author, html, extra = {}) {
     is_own: author.id === SANTY.id,
     reply_to: null,
     files: [],
+    reactions: [],
+    pinned: false,
     created_at: `2026-06-27T21:${String(id).padStart(2, '0')}:00Z`,
     edited: false,
     ...extra,
@@ -65,6 +70,7 @@ describe('ChatView', () => {
     ]);
     vi.mocked(markGroupRead).mockResolvedValue(null);
     vi.mocked(sendTyping).mockResolvedValue(null);
+    vi.mocked(fetchFrequentReactions).mockResolvedValue({ emojis: ['😂'] });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
@@ -94,21 +100,21 @@ describe('ChatView', () => {
     renderChat();
     await screen.findByText('Megyek');
 
-    await userEvent.type(screen.getByLabelText('Message'), 'Hello there{Enter}');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello there{Enter}');
 
     expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined);
     expect(await screen.findByText('Hello there')).toBeInTheDocument();
-    expect(screen.getByLabelText('Message')).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeEmptyDOMElement();
   });
 
   it('adds a new line with Shift+Enter instead of sending', async () => {
     renderChat();
     await screen.findByText('Megyek');
 
-    await userEvent.type(screen.getByLabelText('Message'), 'a{Shift>}{Enter}{/Shift}b');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'a{Shift>}{Enter}{/Shift}b');
 
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Message')).toHaveValue('a\nb');
+    expect(screen.getByRole('textbox', { name: 'Message' }).innerHTML).toMatch(/^a<br>b/);
   });
 
   it('replies to a message', async () => {
@@ -119,23 +125,29 @@ describe('ChatView', () => {
     await userEvent.click(within(original).getByRole('button', { name: 'Reply' }));
     expect(screen.getByText('Replying to Leon')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Message'), 'ok{Enter}');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'ok{Enter}');
 
     expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2);
     expect(screen.queryByText('Replying to Leon')).not.toBeInTheDocument();
   });
 
+  // Opens the message menu with a right click and returns it
+  function openMenu(text) {
+    fireEvent.contextMenu(screen.getByText(text));
+    return screen.getByRole('menu', { name: 'Message actions' });
+  }
+
   it('edits own messages only', async () => {
     vi.mocked(editMessage).mockResolvedValue(message(3, SANTY, '<p>Megyek már</p>', { edited: true }));
     renderChat();
-    const own = (await screen.findByText('Megyek')).closest('li');
-    const others = screen.getByText('Gyere call').closest('li');
+    await screen.findByText('Megyek');
 
-    expect(within(others).queryByRole('button', { name: 'Edit message' })).not.toBeInTheDocument();
+    expect(within(openMenu('Gyere call')).queryByRole('menuitem', { name: /edit message/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
 
-    await userEvent.click(within(own).getByRole('button', { name: 'Edit message' }));
-    const input = screen.getByLabelText('Message');
-    expect(input).toHaveValue('Megyek');
+    await userEvent.click(within(openMenu('Megyek')).getByRole('menuitem', { name: /edit message/i }));
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    expect(input).toHaveTextContent('Megyek');
 
     await userEvent.type(input, ' már{Enter}');
 
@@ -148,21 +160,155 @@ describe('ChatView', () => {
     renderChat();
     await screen.findByText('Megyek');
 
-    await userEvent.type(screen.getByLabelText('Message'), '{ArrowUp}');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '{ArrowUp}');
 
     expect(screen.getByText('Editing message')).toBeInTheDocument();
-    expect(screen.getByLabelText('Message')).toHaveValue('Megyek');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent('Megyek');
   });
 
   it('deletes own messages after confirmation', async () => {
     vi.mocked(deleteMessage).mockResolvedValue(null);
     renderChat();
-    const own = (await screen.findByText('Megyek')).closest('li');
+    await screen.findByText('Megyek');
 
-    await userEvent.click(within(own).getByRole('button', { name: 'Delete message' }));
+    expect(within(openMenu('Gyere call')).queryByRole('menuitem', { name: /delete/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+
+    await userEvent.click(within(openMenu('Megyek')).getByRole('menuitem', { name: /delete message/i }));
 
     expect(deleteMessage).toHaveBeenCalledWith(3);
     expect(screen.queryByText('Megyek')).not.toBeInTheDocument();
+  });
+
+  // ── Message menu ───────────────────────────────────────────────────────
+
+  it('opens the menu on right click with quick reactions first', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    const menu = openMenu('Gyere call');
+
+    const items = within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('aria-label') ?? item.textContent.trim());
+    expect(items).toEqual(['React with 😂', 'React with 👍', 'React with 😱', 'React with 🤔', 'Reply', 'Pin Message', 'Copy Text']);
+    expect(within(menu).getAllByRole('menuitem')[0]).toHaveFocus();
+  });
+
+  it('opens the menu from the keyboard and the "More" button', async () => {
+    renderChat();
+    const item = (await screen.findByText('Gyere call')).closest('li');
+
+    fireEvent.keyDown(item, { key: 'F10', shiftKey: true });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await userEvent.click(within(item).getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('moves through the menu with the arrow keys', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+    const menu = openMenu('Gyere call');
+
+    fireEvent.keyDown(menu, { key: 'ArrowRight' });
+    expect(within(menu).getByRole('menuitem', { name: 'React with 👍' })).toHaveFocus();
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitem', { name: /reply/i })).toHaveFocus();
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitem', { name: /pin message/i })).toHaveFocus();
+  });
+
+  it('closes the menu on outside click', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+    openMenu('Gyere call');
+
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('has no menu for system messages', async () => {
+    vi.mocked(fetchMessages).mockResolvedValue([message(1, LEON, '', { type: 'joined' })]);
+    renderChat();
+
+    fireEvent.contextMenu(await screen.findByText('joined the group'));
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('reacts from the quick reaction row and shows the reaction', async () => {
+    vi.mocked(toggleReaction).mockResolvedValue(
+      message(2, LEON, '<p>Gyere call</p>', { reactions: [{ emoji: '😂', count: 1, me: true, users: ['Santy'] }] }),
+    );
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    await userEvent.click(within(openMenu('Gyere call')).getByRole('menuitem', { name: 'React with 😂' }));
+
+    expect(toggleReaction).toHaveBeenCalledWith(2, '😂');
+    const chip = await screen.findByRole('button', { name: /😂 1 reaction/ });
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(fetchFrequentReactions).toHaveBeenCalledTimes(2);
+  });
+
+  it('toggles a reaction by clicking its chip', async () => {
+    vi.mocked(fetchMessages).mockResolvedValue([
+      message(1, LEON, '<p>Hi</p>', { reactions: [{ emoji: '❤️', count: 2, me: false, users: ['Leon', 'Ada'] }] }),
+    ]);
+    vi.mocked(toggleReaction).mockResolvedValue(message(1, LEON, '<p>Hi</p>', { reactions: [] }));
+    renderChat();
+
+    const chip = await screen.findByRole('button', { name: '❤️ 2 reactions (Leon, Ada)' });
+    expect(chip).toHaveAttribute('title', 'Reacted by Leon, Ada');
+
+    await userEvent.click(chip);
+
+    expect(toggleReaction).toHaveBeenCalledWith(1, '❤️');
+  });
+
+  it('pins and unpins a message', async () => {
+    vi.mocked(setMessagePinned).mockResolvedValue(message(2, LEON, '<p>Gyere call</p>', { pinned: true }));
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    await userEvent.click(within(openMenu('Gyere call')).getByRole('menuitem', { name: /pin message/i }));
+
+    expect(setMessagePinned).toHaveBeenCalledWith(2, true);
+    expect(await screen.findAllByText('📌 Pinned')).not.toHaveLength(0);
+    expect(within(openMenu('Gyere call')).getByRole('menuitem', { name: /unpin message/i })).toBeInTheDocument();
+  });
+
+  it('copies the text with custom emoticons as :name:', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    vi.mocked(fetchMessages).mockResolvedValue([
+      message(1, LEON, '<p>lol <img src="/api/files/2" alt=":trollface:" class="custom-emoticon"><br>next</p><p>second</p>'),
+    ]);
+    renderChat();
+    await screen.findByText(/second/);
+
+    await userEvent.click(within(openMenu('second')).getByRole('menuitem', { name: /copy text/i }));
+
+    expect(writeText).toHaveBeenCalledWith('lol :trollface:\nnext\n\nsecond');
+    expect(await screen.findByText('Copied to clipboard.')).toBeInTheDocument();
+  });
+
+  it('refreshes a message when someone reacts or pins it', async () => {
+    vi.mocked(fetchMessage).mockResolvedValue(
+      message(2, LEON, '<p>Gyere call</p>', { reactions: [{ emoji: '🔥', count: 1, me: false, users: ['Leon'] }] }),
+    );
+    const { realtime } = renderChat();
+    await screen.findByText('Gyere call');
+
+    act(() => realtime.bus.emit('reaction.toggle', { message_id: 2, group_id: 5, emoji: '🔥' }));
+    expect(await screen.findByRole('button', { name: /🔥 1 reaction/ })).toBeInTheDocument();
+
+    act(() => realtime.bus.emit('message.pinned', { id: 2, group_id: 5, pinned: true }));
+    expect(fetchMessage).toHaveBeenCalledTimes(2);
   });
 
   it('shows a send error and keeps the text', async () => {
@@ -170,17 +316,17 @@ describe('ChatView', () => {
     renderChat();
     await screen.findByText('Megyek');
 
-    await userEvent.type(screen.getByLabelText('Message'), 'lost?{Enter}');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'lost?{Enter}');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not send/i);
-    expect(screen.getByLabelText('Message')).toHaveValue('lost?');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent('lost?');
   });
 
   it('sends a throttled typing notification', async () => {
     renderChat();
     await screen.findByText('Megyek');
 
-    await userEvent.type(screen.getByLabelText('Message'), 'abc');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'abc');
 
     expect(sendTyping).toHaveBeenCalledTimes(1);
     expect(sendTyping).toHaveBeenCalledWith(5);

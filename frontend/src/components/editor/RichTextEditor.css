@@ -1,0 +1,193 @@
+.rich-editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rich-editor__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.rich-editor__button,
+.rich-editor__select,
+.rich-editor__color {
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent, #2ee62e);
+  font: inherit;
+  font-size: 16px;
+}
+
+.rich-editor__button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.rich-editor__button:hover:not(:disabled),
+.rich-editor__select:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rich-editor__clear {
+  white-space: nowrap;
+}
+
+.rich-editor__clear sub {
+  font-size: 0.65em;
+}
+
+.rich-editor__button[aria-pressed='true'] {
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+}
+
+.rich-editor__button:disabled,
+.rich-editor__select:disabled,
+.rich-editor__color.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rich-editor__select {
+  max-width: 120px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.rich-editor__select option {
+  background: #161c1d;
+  color: var(--text, #eef2f4);
+}
+
+.rich-editor__color {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rich-editor__color span {
+  padding: 0 4px;
+  border-bottom: 3px solid currentColor;
+}
+
+.rich-editor__color--background span {
+  border-bottom: 0;
+  border-radius: 4px;
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+}
+
+/* The native color input covers the button invisibly */
+.rich-editor__color input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.rich-editor__input {
+  min-height: 44px;
+  max-height: 200px;
+  padding: 10px 14px;
+  overflow-y: auto;
+  border: 1.5px solid rgba(154, 163, 171, 0.35);
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.6);
+  color: var(--text, #eef2f4);
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.rich-editor:not(.rich-editor--multiline) .rich-editor__input {
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.rich-editor__input:focus {
+  border-color: var(--accent, #2ee62e);
+}
+
+.rich-editor__input[aria-invalid='true'] {
+  border-color: #ff5c5c;
+}
+
+.rich-editor__input.is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted, #9aa3ab);
+  pointer-events: none;
+}
+
+.rich-editor__button:focus-visible,
+.rich-editor__select:focus-visible,
+.rich-editor__color:focus-within {
+  outline: 2px solid var(--accent, #2ee62e);
+  outline-offset: 1px;
+}
+
+/* Custom emoticons inside the editor */
+.rich-editor__input img.custom-emoticon {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.rich-editor__emoji-button {
+  margin-left: auto;
+}
+
+/* :code suggestions */
+.rich-editor__suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 10px;
+  background: #14191b;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.rich-editor__suggestions--top {
+  bottom: calc(100% + 6px);
+}
+
+.rich-editor__suggestions--bottom {
+  top: calc(100% + 6px);
+}
+
+.rich-editor__suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.rich-editor__suggestion[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+}

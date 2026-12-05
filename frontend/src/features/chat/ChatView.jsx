@@ -5,6 +5,10 @@ import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import Composer from './Composer';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
+import MessageContextMenu from './MessageContextMenu';
+import { messageToPlainText } from './messageText';
+import ReactionPicker from './ReactionPicker';
+import { useFrequentReactions } from './useFrequentReactions';
 import MessageList from './MessageList';
 import { useConversation } from './useConversation';
 import { useGroups } from './useGroups';
@@ -22,8 +26,18 @@ function Conversation({ groupId }) {
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [menu, setMenu] = useState(null); // { message, position }
+  const [reactionPicker, setReactionPicker] = useState(null); // { message, anchor }
+  const quickReactions = useFrequentReactions();
 
-  const { status, group, messages, typing, remove } = conversation;
+  const { status, group, messages, typing, remove, react, setPinned } = conversation;
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 2000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     if (status === 'ready') markReadLocally(groupId);
@@ -34,12 +48,9 @@ function Conversation({ groupId }) {
     setReplyTo(message);
   }, []);
 
-  // Editing works on the message's plain text
   const startEdit = useCallback((message) => {
-    const element = document.createElement('div');
-    element.innerHTML = message.html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p>/gi, '\n\n');
     setReplyTo(null);
-    setEditing({ id: message.id, text: element.textContent ?? '' });
+    setEditing({ id: message.id, html: message.html });
   }, []);
 
   const handleDelete = useCallback(
@@ -54,6 +65,49 @@ function Conversation({ groupId }) {
     },
     [remove],
   );
+
+  const toggleReaction = useCallback(
+    async (message, emoji) => {
+      setError('');
+      try {
+        await react(message.id, emoji);
+        quickReactions.reload();
+      } catch {
+        setError('Could not update the reaction.');
+      }
+    },
+    [react, quickReactions],
+  );
+
+  const togglePin = useCallback(
+    async (message) => {
+      setError('');
+      try {
+        await setPinned(message.id, !message.pinned);
+        setNotice(message.pinned ? 'Message unpinned.' : 'Message pinned.');
+      } catch {
+        setError('Could not pin the message.');
+      }
+    },
+    [setPinned],
+  );
+
+  const copyText = useCallback(async (message) => {
+    try {
+      await navigator.clipboard.writeText(messageToPlainText(message.html));
+      setNotice('Copied to clipboard.');
+    } catch {
+      setError('Could not copy the text.');
+    }
+  }, []);
+
+  const openMenu = useCallback((message, position) => {
+    if (message.type === 'message') setMenu({ message, position });
+  }, []);
+
+  const openReactionPicker = useCallback((message, anchor) => setReactionPicker({ message, anchor }), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const closeReactionPicker = useCallback(() => setReactionPicker(null), []);
 
   const editLast = useCallback(() => {
     const own = [...messages].reverse().find((message) => message.is_own && message.type === 'message');
@@ -90,6 +144,7 @@ function Conversation({ groupId }) {
         </header>
 
         {error && <p className="error-message chat-error" role="alert">{error}</p>}
+        <p className="chat-notice" role="status">{notice}</p>
 
         <MessageList
           messages={messages}
@@ -97,8 +152,9 @@ function Conversation({ groupId }) {
           loadingOlder={conversation.loadingOlder}
           onLoadOlder={conversation.loadOlder}
           onReply={startReply}
-          onEdit={startEdit}
-          onDelete={handleDelete}
+          onOpenMenu={openMenu}
+          onAddReaction={openReactionPicker}
+          onToggleReaction={toggleReaction}
         />
 
         <p className="typing-indicator" aria-live="polite">{typingLine}</p>
@@ -119,6 +175,29 @@ function Conversation({ groupId }) {
       </main>
 
       <MemberList members={group.members} />
+
+      {menu && (
+        <MessageContextMenu
+          message={menu.message}
+          position={menu.position}
+          quickEmojis={quickReactions.emojis}
+          onClose={closeMenu}
+          onReact={toggleReaction}
+          onEdit={startEdit}
+          onReply={startReply}
+          onPin={togglePin}
+          onCopy={copyText}
+          onDelete={handleDelete}
+        />
+      )}
+
+      {reactionPicker && (
+        <ReactionPicker
+          anchor={reactionPicker.anchor}
+          onClose={closeReactionPicker}
+          onPick={(emoji) => toggleReaction(reactionPicker.message, emoji)}
+        />
+      )}
     </>
   );
 }

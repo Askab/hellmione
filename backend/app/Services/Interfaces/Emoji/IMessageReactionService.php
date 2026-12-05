@@ -24,4 +24,10 @@ interface IMessageReactionService {
     public function toggle(array $data) : MessageReaction;
 
     public function sendReaction(array $data) : void;
+
+    /** Toggles the user's reaction and broadcasts reaction.toggle; true = added. */
+    public function toggleForUser(int $messageId, int $groupId, int $userId, string $emoji) : bool;
+
+    /** The user's most used reaction emoji (most used first). */
+    public function getFrequentForUser(int $userId, int $limit = 4) : array;
 }

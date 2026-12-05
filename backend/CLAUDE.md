@@ -69,9 +69,16 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   `themes` (+ `{id}/activate`), `emojis` (+ `{id}/image`), `files/{id}`.
   Chat: `groups` (+ `{id}`, `{id}/read`, `{id}/typing`), `groups/{id}/messages` (`?before={messageId}`,
   id-based paging), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
+  Reactions & pins: `messages/{id}/reactions` (toggle; unicode emoji or `:name:` of a custom
+  emoticon), `reactions/frequent` (the user's most used), `messages/{id}/pin` (`pinned`: group-level –
+  one pin per message, any member can pin/unpin). `message_reactions.emoji` is `utf8mb4_bin`:
+  the default collation treats different emoji as equal.
   Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
-  The SPA sends plain text; `MessageService::sendText()` escapes it into the `<p>` HTML format
-  of stored messages. Message HTML is sanitized on output with `IHtmlSanitizerService::sanitizeRich()`.
+  The SPA sends editor HTML (`html`); `MessageService::sendFormatted()` cleans it with
+  `IHtmlSanitizerService::sanitizeMessage()` (formatting allowed by `config/formatting.php`, URLs
+  linked with `rel` before `href` – the link preview crawler relies on it) and stores it in `<p>`.
+  Names use `sanitizeInline()` (same style limits). Stored message HTML (incl. old CKEditor content)
+  is sanitized on output with `sanitizeRich()`.
   Controllers live in `App\Http\Controllers\Api\<Domain>` and return `JsonResource`s
   (`app/Http/Resources`, no `data` wrapper – `JsonResource::withoutWrapping()`).
 - Responses use Laravel's default format: validation → 422 `{ message, errors }`.

@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MessageController extends Controller
 {
-    private const RELATIONS = ['author.profilePicture.border', 'author.nameplate', 'files', 'replyTo.author'];
+    private const RELATIONS = MessageResource::RELATIONS;
 
     public function __construct(
         protected IMessageService $messageService,
@@ -43,9 +43,9 @@ class MessageController extends Controller
     {
         $this->ensureMember($request, $groupId);
 
-        $data = $this->validator->validateApiText($request, $groupId);
+        $data = $this->validator->validateApiMessage($request, $groupId);
 
-        $message = $this->messageService->sendText($groupId, $data['text'], $data['reply_to_id'] ?? null);
+        $message = $this->messageService->sendFormatted($groupId, $data['html'], $data['reply_to_id'] ?? null);
 
         abort_if($message === null, 500);
 
@@ -63,11 +63,27 @@ class MessageController extends Controller
     {
         $message = $this->findOwn($request, $id);
 
-        $data = $this->validator->validateApiText($request, $message->group_id, withReply: false);
+        $data = $this->validator->validateApiMessage($request, $message->group_id, withReply: false);
 
-        abort_unless($this->messageService->editText($id, $data['text']), 500);
+        abort_unless($this->messageService->editFormatted($id, $data['html']), 500);
 
         return new MessageResource($this->messageService->getById($id)->load(self::RELATIONS));
+    }
+
+    /**
+     * Pins or unpins the message for its whole group (`pinned`: true|false).
+     */
+    public function pin(Request $request, int $id): MessageResource
+    {
+        $message = $this->findVisible($request, $id);
+
+        abort_unless((int) $message->type === 1, 422, 'System messages can not be pinned.');
+
+        $data = $request->validate(['pinned' => ['required', 'boolean']]);
+
+        abort_unless($this->messageService->setPinned($id, (bool) $data['pinned']), 500);
+
+        return new MessageResource($message->fresh()->load(self::RELATIONS));
     }
 
     public function destroy(Request $request, int $id): JsonResponse

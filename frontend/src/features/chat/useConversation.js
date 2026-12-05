@@ -57,6 +57,14 @@ export function useConversation(groupId) {
     if (isThisGroup(data)) refresh(data.id);
   });
 
+  useRealtimeEvent('reaction.toggle', (data) => {
+    if (isThisGroup(data)) refresh(data.message_id);
+  });
+
+  useRealtimeEvent('message.pinned', (data) => {
+    if (isThisGroup(data)) refresh(data.id);
+  });
+
   useRealtimeEvent('message.deleted', (data) => {
     if (isThisGroup(data)) dispatch({ type: 'removed', id: data.id });
   });
@@ -83,8 +91,8 @@ export function useConversation(groupId) {
   }, [groupId, state.messages, state.loadingOlder, state.hasMore]);
 
   const send = useCallback(
-    async (text, replyToId) => {
-      const message = await chatApi.sendMessage(groupId, text, replyToId);
+    async (html, replyToId) => {
+      const message = await chatApi.sendMessage(groupId, html, replyToId);
       dispatch({ type: 'upserted', message });
       lastTypingSent.current = 0;
       return message;
@@ -92,13 +100,21 @@ export function useConversation(groupId) {
     [groupId],
   );
 
-  const edit = useCallback(async (id, text) => {
-    dispatch({ type: 'upserted', message: await chatApi.editMessage(id, text) });
+  const edit = useCallback(async (id, html) => {
+    dispatch({ type: 'upserted', message: await chatApi.editMessage(id, html) });
   }, []);
 
   const remove = useCallback(async (id) => {
     await chatApi.deleteMessage(id);
     dispatch({ type: 'removed', id });
+  }, []);
+
+  const react = useCallback(async (id, emoji) => {
+    dispatch({ type: 'upserted', message: await chatApi.toggleReaction(id, emoji) });
+  }, []);
+
+  const setPinned = useCallback(async (id, pinned) => {
+    dispatch({ type: 'upserted', message: await chatApi.setMessagePinned(id, pinned) });
   }, []);
 
   // Throttled "typing" broadcast while the user writes
@@ -109,5 +125,5 @@ export function useConversation(groupId) {
     chatApi.sendTyping(groupId).catch(() => {});
   }, [groupId]);
 
-  return { ...state, loadOlder, send, edit, remove, notifyTyping };
+  return { ...state, loadOlder, send, edit, remove, react, setPinned, notifyTyping };
 }
