@@ -197,15 +197,7 @@ class GroupService implements IGroupService {
             //Send a WS event to all users
             foreach($this->repository->getGroupMemberIds($id) as $memberId){
 
-                event(new PrivateWebsocket($memberId, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'group.updated',
-                        'data' => [
-                            'updated_data' => $data
-                        ] 
-                    ]
-                ]));
+                event(new PrivateWebsocket($memberId, 'group.updated', ['group_id' => $id]));
             }
 
             return true;
@@ -271,5 +263,10 @@ class GroupService implements IGroupService {
 
             return $this->repository->mute($currentUserId, $groupId, $mutedUntil);
         }
+    }
+
+    public function getSidebarGroups(int $userId) : Collection {
+
+        return $this->repository->getSidebarGroups($userId);
     }
 }

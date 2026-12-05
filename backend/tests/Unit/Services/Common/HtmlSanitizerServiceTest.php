@@ -94,4 +94,66 @@ class HtmlSanitizerServiceTest extends TestCase
     {
         $this->assertSame('ab', $this->sanitizer->sanitizeInline('a<!-- <script> -->b'));
     }
+
+    // ── sanitizeRich ─────────────────────────────────────────────────────────
+
+    public function test_rich_keeps_block_formatting(): void
+    {
+        $html = '<p>Hi</p><ul><li>a</li></ul><blockquote><p>q</p></blockquote><pre class="language-php"><code class="language-php">x</code></pre>';
+
+        $this->assertSame($html, $this->sanitizer->sanitizeRich($html));
+    }
+
+    public function test_rich_links_open_in_new_tab_and_only_allow_safe_protocols(): void
+    {
+        $this->assertSame(
+            '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer nofollow">ok</a></p>',
+            $this->sanitizer->sanitizeRich('<p><a href="https://example.com" onclick="x()">ok</a></p>')
+        );
+
+        $this->assertSame(
+            '<a>bad</a>',
+            $this->sanitizer->sanitizeRich('<a href="javascript:alert(1)">bad</a>')
+        );
+    }
+
+    public function test_rich_keeps_custom_emoticons_and_own_files(): void
+    {
+        $this->assertSame(
+            '<img src="/file/preview/12" alt="" class="custom-emoticon">',
+            $this->sanitizer->sanitizeRich('<img src="/file/preview/12" class="custom-emoticon image_resized" onerror="x()">')
+        );
+    }
+
+    public function test_rich_removes_images_with_unsafe_sources(): void
+    {
+        $this->assertSame('<p>x</p>', $this->sanitizer->sanitizeRich('<p>x<img src="javascript:alert(1)"></p>'));
+        $this->assertSame('<p>x</p>', $this->sanitizer->sanitizeRich('<p>x<img src="data:image/svg+xml;base64,AAA"></p>'));
+    }
+
+    public function test_rich_keeps_tables_with_spans(): void
+    {
+        $this->assertSame(
+            '<figure><table><tbody><tr><td colspan="2">a</td></tr></tbody></table></figure>',
+            $this->sanitizer->sanitizeRich('<figure class="table"><table><tbody><tr><td colspan="2" style="width:10px">a</td></tr></tbody></table></figure>')
+        );
+    }
+
+    public function test_rich_filters_styles(): void
+    {
+        $this->assertSame(
+            '<p><span style="color: #ff0000; font-family: Georgia, serif">x</span></p>',
+            $this->sanitizer->sanitizeRich('<p><span style="color:#ff0000;font-family:Georgia, serif;position:fixed">x</span></p>')
+        );
+    }
+
+    public function test_rich_drops_forms_and_scripts(): void
+    {
+        $this->assertSame('<p>x</p>', $this->sanitizer->sanitizeRich('<p>x</p><form><input name="a"></form><script>alert(1)</script>'));
+    }
+
+    public function test_inline_does_not_allow_rich_tags(): void
+    {
+        $this->assertSame('x', $this->sanitizer->sanitizeInline('<p><a href="https://example.com">x</a></p>'));
+    }
 }

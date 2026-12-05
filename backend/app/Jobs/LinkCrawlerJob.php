@@ -36,14 +36,7 @@ class LinkCrawlerJob implements ShouldQueue
 
                 $this->updateMetadata($metadata);
 
-                broadcast(new PrivateWebsocket($this->message->author->id, [
-                    'error' => false,
-                    'data' => [
-                        'metadata' => $metadata,
-                        'type' => 'message.embed',
-                        'message' => $this->message,
-                    ]
-                ]));
+                broadcast(new PrivateWebsocket($this->message->author->id, 'message.embed', ['id' => $this->message->id, 'group_id' => $this->message->group_id]));
 
                 return;
             }
@@ -179,14 +172,7 @@ class LinkCrawlerJob implements ShouldQueue
 
                 foreach($this->message->group->members as $member){
                     
-                    broadcast(new PrivateWebsocket($member->id, [
-                        'error' => false,
-                        'data' => [
-                            'metadata' => $metadata,
-                            'type' => 'message.embed',
-                            'message' => $this->message,
-                        ]
-                    ]));
+                    broadcast(new PrivateWebsocket($member->id, 'message.embed', ['id' => $this->message->id, 'group_id' => $this->message->group_id]));
                 }   
             }
 

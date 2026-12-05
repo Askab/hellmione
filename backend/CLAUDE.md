@@ -3,7 +3,8 @@
 ## Stack
 
 - PHP ^8.2, Laravel 12 (see `composer.json`), MySQL, Redis (predis)
-- Laravel Sanctum (SPA cookie auth), Laravel Reverb (WebSockets), web push (`laravel-notification-channels/webpush`)
+- Laravel Sanctum (SPA cookie auth), Pusher via Laravel broadcasting (WebSockets; Reverb is installed
+  but unused), web push (`laravel-notification-channels/webpush`)
 - Laravel Octane on FrankenPHP in production (`Caddyfile`, `php.ini`) – avoid static/request state leaking between requests
 - Translations: `lang/` (laravel-lang), keys like `__('common/group.you-are-not-member')`
 - Tests: PHPUnit 11 (class-based, not Pest) + Mockery. Formatter: Laravel Pint.
@@ -46,7 +47,11 @@ Controller → Validator → Service → Repository → Eloquent model
 - Password rules: `Password::defaults()` (set in `AuthServiceProvider`: min 8, mixed case,
   number, symbol). Use it for every new password field; the SPA shows the same list.
 - Real-time: events in `app/Events` (`PrivateWebsocket`, `WebRTCSignalEvent`),
-  channel auth in `routes/channels.php`.
+  channel auth in `routes/channels.php`. Notify a user with
+  `new PrivateWebsocket($userId, 'message.new', ['id' => …, 'group_id' => …])` → `{ error, data: { type, data } }`
+  on `private-websocket.user.{id}`. Payloads carry ids and plain values only (the constructor rejects
+  models/collections): events reach every member, and Pusher drops events over ~10 KB.
+  Clients fetch full records from `/api` by id. The legacy Blade UI no longer updates live from them.
 
 ## Routing (`bootstrap/app.php`)
 
@@ -59,6 +64,10 @@ Routes are registered in the `using:` closure, so **`routes/web.php` is not load
   (`config('app.frontend_url')`, env `FRONTEND_URL`) – see `AuthServiceProvider::boot()`.
   Settings: `profile` (+ `avatar`, `cover`, `password`, `nameplate`), `profile-picture-borders`,
   `themes` (+ `{id}/activate`), `emojis` (+ `{id}/image`), `files/{id}`.
+  Chat: `groups` (+ `{id}`, `{id}/read`, `{id}/typing`), `groups/{id}/messages` (`?before={messageId}`,
+  id-based paging), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
+  The SPA sends plain text; `MessageService::sendText()` escapes it into the legacy `<p>` HTML.
+  Message HTML is sanitized on output with `IHtmlSanitizerService::sanitizeRich()`.
   Controllers live in `App\Http\Controllers\Api\<Domain>` and return `JsonResource`s
   (`app/Http/Resources`, no `data` wrapper – `JsonResource::withoutWrapping()`).
 - `routes/app/<domain>.php` – legacy app routes: `web`, `auth`, `throttle:100,1`, `Localization`.

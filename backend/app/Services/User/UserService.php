@@ -94,18 +94,7 @@ class UserService implements IUserService {
 
         if($result === true){
 
-            event(new PrivateWebsocket(
-                $userId,
-                [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'user.friendRequest',
-                        'data' => [
-                            'user' => $currentUser,
-                        ] 
-                    ]
-                ]
-            ));
+            event(new PrivateWebsocket($userId, 'user.friendRequest', ['user_id' => $currentUser->id, 'user_name' => $currentUser->name]));
         }
 
         return $result;
@@ -128,18 +117,7 @@ class UserService implements IUserService {
 
         if($result === true){
 
-            event(new PrivateWebsocket(
-                $receiverId,
-                [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'user.friendRequest',
-                        'data' => [
-                            'user' => $currentUser,
-                        ] 
-                    ]
-                ]
-            ));
+            event(new PrivateWebsocket($receiverId, 'user.friendRequest', ['user_id' => $currentUser->id, 'user_name' => $currentUser->name]));
         }
 
         return $result;
@@ -271,18 +249,10 @@ class UserService implements IUserService {
         
         if($this->repository->update($id, $data)){
 
-            $userObject = $this->repository->getById($id);
-
             //Send WS event to all user
             foreach($this->getAll() as $user){
 
-                event(new PrivateWebsocket($user->id, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'user.updated',
-                        'data' => $userObject
-                    ]
-                ]));
+                event(new PrivateWebsocket($user->id, 'user.updated', ['user_id' => $id]));
             }
 
             return true;
@@ -369,18 +339,7 @@ class UserService implements IUserService {
 
             foreach($this->getAll() as $user){
 
-                event(new PrivateWebsocket($user->id, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'user.statusUpdated',
-                        'data' => [
-                            'status_id' => $id,
-                            'status_name' => $currentUser->status->name,
-                            'status_file_id' => $currentUser->status->file_id,
-                            'user_id' => $currentUser->id
-                        ]
-                    ]
-                ]));
+                event(new PrivateWebsocket($user->id, 'user.statusUpdated', ['user_id' => $currentUser->id, 'status_id' => $id]));
             }
 
             return true;

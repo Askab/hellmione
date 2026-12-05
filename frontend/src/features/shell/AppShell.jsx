@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useParams } from 'react-router';
 import Avatar from '../../components/Avatar';
 import NameplateBanner from '../../components/NameplateBanner';
 import UserName from '../../components/UserName';
@@ -6,21 +6,24 @@ import {
   FileIcon,
   GearIcon,
   HeadphonesIcon,
-  MessagesIcon,
   MicIcon,
   PlusIcon,
   UserPlusIcon,
   UsersIcon,
 } from '../../components/icons';
+import GroupList from '../chat/GroupList';
 import { useProfile } from '../profile/useProfile';
+import SettingsModal from '../settings/SettingsModal';
 import './AppShell.css';
 
 const COMING_SOON = 'Coming soon';
 
-// Main layout. Groups, messages and members are placeholders until the chat is ported;
-// settings open as a modal route inside it (<Outlet />).
+// Main layout: header, conversation sidebar with the user bar, and the routed content
+// (<Outlet />: ChatHome or ChatView). Settings open as a dialog on top of the current page.
 export default function AppShell() {
   const { profile } = useProfile();
+  const { groupId, page } = useParams();
+  const basePath = groupId ? `/groups/${groupId}` : '';
 
   return (
     <div className="app-shell">
@@ -50,9 +53,9 @@ export default function AppShell() {
             </button>
           </div>
 
-          <div className="app-sidebar__list">
-            <p className="empty-hint">Your conversations will appear here.</p>
-          </div>
+          <nav className="app-sidebar__list" aria-label="Conversation list">
+            <GroupList />
+          </nav>
 
           <section className="user-bar" aria-label="Your account">
             {profile && (
@@ -71,40 +74,17 @@ export default function AppShell() {
               <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Headphones">
                 <HeadphonesIcon />
               </button>
-              <Link to="/settings/profile" className="square-button" aria-label="Settings" title="Settings">
+              <Link to={`${basePath}/settings/profile`} className="square-button" aria-label="Settings" title="Settings">
                 <GearIcon />
               </Link>
             </div>
           </section>
         </aside>
 
-        <main className="app-chat">
-          <div className="app-chat__empty">
-            <MessagesIcon size={56} />
-            <h1>Welcome to Hellmione{profile ? `, ${profile.name}` : ''}!</h1>
-            <p>Select a conversation to start chatting.</p>
-          </div>
-          <div className="app-chat__composer">
-            <input type="text" placeholder="Type or paste your content here!" disabled aria-label="Message" />
-          </div>
-        </main>
-
-        <aside className="app-members" aria-label="Members">
-          <h2 className="app-members__title">Members</h2>
-          {profile && (
-            <ul className="member-list">
-              <li className="member-list__item">
-                <Avatar user={profile} size={36} showStatus />
-                <NameplateBanner url={profile.nameplate_url} className="member-list__identity">
-                  <UserName user={profile} className="member-list__name" />
-                </NameplateBanner>
-              </li>
-            </ul>
-          )}
-        </aside>
+        <Outlet />
       </div>
 
-      <Outlet />
+      {page && <SettingsModal basePath={basePath} />}
     </div>
   );
 }

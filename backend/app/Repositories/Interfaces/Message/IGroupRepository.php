@@ -251,4 +251,10 @@ interface IGroupRepository extends ICommonRepository {
      * @return bool
      */
     public function mute(int $userId, int $groupId, \DateTime|null $mutedUntil) : bool;
+
+    /**
+     * The user's groups for the SPA sidebar: counts, pinned/muted columns and only
+     * the latest visible message (with author). Members are loaded for conversations only.
+     */
+    public function getSidebarGroups(int $userId) : Collection;
 }

@@ -7,7 +7,8 @@ import LoginPage from './features/auth/LoginPage';
 import RegisterPage from './features/auth/RegisterPage';
 import ResetPasswordPage from './features/auth/ResetPasswordPage';
 import VerifyEmailPage from './features/auth/VerifyEmailPage';
-import SettingsModal from './features/settings/SettingsModal';
+import ChatHome from './features/chat/ChatHome';
+import ChatView from './features/chat/ChatView';
 import AppProviders from './features/shell/AppProviders';
 import AppShell from './features/shell/AppShell';
 
@@ -31,9 +32,17 @@ export default function App() {
 
       <Route element={<RequireAuth />}>
         <Route element={<AppProviders />}>
+          {/* The settings dialog is a child route, so the page under it stays mounted */}
           <Route path="/" element={<AppShell />}>
+            <Route element={<ChatHome />}>
+              <Route index element={null} />
+              <Route path="settings/:page" element={null} />
+            </Route>
+            <Route path="groups/:groupId" element={<ChatView />}>
+              <Route path="settings/:page" element={null} />
+            </Route>
             <Route path="settings" element={<Navigate to="/settings/profile" replace />} />
-            <Route path="settings/:page" element={<SettingsModal />} />
+            <Route path="groups/:groupId/settings" element={<Navigate to="profile" replace />} />
           </Route>
         </Route>
       </Route>

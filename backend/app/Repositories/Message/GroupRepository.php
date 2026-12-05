@@ -655,4 +655,42 @@ class GroupRepository implements IGroupRepository {
             ->where('user_id', $userId)
             ->update(['muted_until' => $mutedUntil]);
     }
+
+    /**
+     * The user's groups for the SPA sidebar, with counts and only the latest message
+     * (respecting the user's last_deleted_at). Unlike getAllByUserId(), it never loads
+     * a group's whole history: the latest message id comes from a subquery and those
+     * messages are loaded in one query.
+     */
+    public function getSidebarGroups(int $userId) : Collection {
+
+        $groups = $this->getGroupPreparedBuilder(['additional' => ['userId' => $userId]])
+            ->selectSub(
+                Message::query()
+                    ->select('messages.id')
+                    ->whereColumn('messages.group_id', 'groups.id')
+                    ->where(function ($query) {
+                        $query->whereNull('groups_users_connections.last_deleted_at')
+                            ->orWhereColumn('messages.created_at', '>', 'groups_users_connections.last_deleted_at');
+                    })
+                    ->orderByDesc('messages.id')
+                    ->limit(1),
+                'latest_message_id'
+            )
+            ->with('profilePicture')
+            ->get();
+
+        $latest = Message::with('author')
+            ->whereIn('id', $groups->pluck('latest_message_id')->filter())
+            ->get()
+            ->keyBy('id');
+
+        $groups->each(fn (Group $group) => $group->setRelation('latestMessage', $latest->get($group->latest_message_id)));
+
+        // Only conversations need their members (to show the other user)
+        $groups->where('type', GroupTypeEnum::CONVERSATION->value)
+            ->load(['members.profilePicture.border', 'members.nameplate']);
+
+        return $groups;
+    }
 }

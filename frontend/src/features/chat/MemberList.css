@@ -1,0 +1,18 @@
+.member-list__avatar {
+  position: relative;
+  display: inline-grid;
+}
+
+.member-list__status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #12161b;
+  border-radius: 50%;
+}
+
+.member-list__item.is-offline {
+  opacity: 0.55;
+}

@@ -24,10 +24,12 @@ const PAGES = [
   { id: 'emoticons', label: 'Emoticons', Icon: SmileIcon, Component: EmoticonSettings },
 ];
 
-// Settings dialog, rendered over the app at /settings/:page.
-export default function SettingsModal() {
+// Settings dialog, rendered over the current page at {basePath}/settings/:page
+// (basePath is '' on the home page or /groups/:id in a conversation).
+export default function SettingsModal({ basePath = '' }) {
   const { page } = useParams();
   const navigate = useNavigate();
+  const close = () => navigate(basePath || '/');
   const { logout } = useAuth();
   const dialogRef = useRef(null);
 
@@ -39,13 +41,13 @@ export default function SettingsModal() {
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (event.key === 'Escape') navigate('/');
+      if (event.key === 'Escape') navigate(basePath || '/');
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
+  }, [navigate, basePath]);
 
-  if (!current) return <Navigate to="/settings/profile" replace />;
+  if (!current) return <Navigate to={`${basePath}/settings/profile`} replace />;
 
   const { Component } = current;
 
@@ -53,7 +55,7 @@ export default function SettingsModal() {
     <div
       className="settings-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) navigate('/');
+        if (event.target === event.currentTarget) close();
       }}
     >
       <div
@@ -70,7 +72,7 @@ export default function SettingsModal() {
           <button
             type="button"
             className="icon-button settings-modal__close"
-            onClick={() => navigate('/')}
+            onClick={close}
             aria-label="Close settings"
           >
             <CloseIcon />
@@ -80,7 +82,7 @@ export default function SettingsModal() {
         <div className="settings-modal__body">
           <nav className="settings-nav" aria-label="Settings sections">
             {PAGES.map(({ id, label, Icon }) => (
-              <NavLink key={id} to={`/settings/${id}`} className="settings-nav__link">
+              <NavLink key={id} to={`${basePath}/settings/${id}`} className="settings-nav__link">
                 <Icon />
                 <span>{label}</span>
               </NavLink>

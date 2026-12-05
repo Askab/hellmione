@@ -2,7 +2,7 @@
  
 Discord-inspired chat application, being split from a Laravel monolith into:
  
-- `backend/` – Laravel JSON API + Reverb (WebSockets). See `backend/CLAUDE.md`.
+- `backend/` – Laravel JSON API + Pusher (WebSockets via Laravel broadcasting). See `backend/CLAUDE.md`.
 - `frontend/` – React SPA (Vite). See `frontend/CLAUDE.md`.
  
 The old Blade/plain-JS frontend still lives in `backend/resources/` and `backend/public/`.
@@ -25,7 +25,7 @@ Laravel Sanctum **SPA (stateful, cookie-based) authentication**:
 - Login flow: `GET /sanctum/csrf-cookie` → `POST /login` → requests with `credentials: 'include'`.
 - Never use API tokens, JWT or `localStorage`/`sessionStorage` for auth in the SPA.
 - SPA and API must share the same top-level domain in production (same origin preferred).
-- Reverb private/presence channels authorize through the same session (`/broadcasting/auth`).
+- Private/presence channels (Pusher) authorize through the same session (`/broadcasting/auth`).
  
 ## Cross-cutting rules
  

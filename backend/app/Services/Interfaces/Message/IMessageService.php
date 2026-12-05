@@ -14,7 +14,7 @@ interface IMessageService {
 
     public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
 
-    public function getById(int $id) : Message;
+    public function getById(int $id) : Message|null;
 
     /**
      * Returns an array of MessageReaction records that belong to a given message.
@@ -77,4 +77,15 @@ interface IMessageService {
     public function deleteAttachment(array $data): bool;
 
     public function handleTyping(int $groupId) : bool;
+
+    // /api methods
+
+    /** Newest-first page (30) of messages visible to the user, older than $beforeId. */
+    public function getPageForUser(int $groupId, int $userId, int|null $beforeId = null) : Collection;
+
+    /** Sends plain text (escaped, line breaks kept) as the current user; broadcasts message.new. */
+    public function sendText(int $groupId, string $text, int|null $replyToId = null) : Message|null;
+
+    /** Replaces the text of the current user's own message; broadcasts message.edited. */
+    public function editText(int $id, string $text) : bool;
 }

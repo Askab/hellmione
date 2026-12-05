@@ -40,7 +40,7 @@ class MessageService implements IMessageService {
         return $this->repository->getAllPaginate($parameters, $searchData);
     }
 
-    public function getById(int $id) : Message {
+    public function getById(int $id) : Message|null {
         
         return $this->repository->getById($id);
     }
@@ -111,16 +111,7 @@ class MessageService implements IMessageService {
 
             foreach($groupMemberIds as $id) {
 
-                event(new PrivateWebsocket($id, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'message.seenAt',
-                        'data' => [
-                            'user' => $currentUser,
-                            'seen_at' => now()->format('Y-m-d H:i:s')
-                        ] 
-                    ]
-                ]));
+                event(new PrivateWebsocket($id, 'message.seenAt', ['group_id' => $groupId, 'user_id' => $currentUser->id, 'seen_at' => now()->toIso8601String()]));
             }
 
             return true;
@@ -165,27 +156,7 @@ class MessageService implements IMessageService {
                     continue;
                 }
 
-                /**
-                 * Check if message is a mention
-                 * Ugly as my shit in an old toilet, but it works
-                 */
-                if(isset($data['mentions']) === true && in_array($member->id, $data['mentions']) === true){
-
-                    $message->group->unread_mentions_count = 
-                        $this->groupService
-                        ->getUserMentionCount($data['group_id'], $member->id);
-                } else {
-
-                    $message->group->unread_mentions_count = 0;
-                }
-
-                event(new PrivateWebsocket($member->id, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'message.new',
-                        'data' => $message 
-                    ]
-                ]));
+                event(new PrivateWebsocket($member->id, 'message.new', ['id' => $message->id, 'group_id' => $message->group_id, 'user_id' => $message->user_id]));
 
                 /**
                  * Push notification
@@ -237,13 +208,7 @@ class MessageService implements IMessageService {
 
             foreach($groupMemberIds as $memberId){
 
-                event(new PrivateWebsocket($memberId, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'message.edited',
-                        'data' => $message 
-                    ]
-                ]));
+                event(new PrivateWebsocket($memberId, 'message.edited', ['id' => $message->id, 'group_id' => $message->group_id]));
             }
 
             return true;
@@ -271,13 +236,7 @@ class MessageService implements IMessageService {
 
             foreach($groupMemberIds as $memberId){
 
-                event(new PrivateWebsocket($memberId, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'message.deleted',
-                        'data' => $message
-                    ]
-                ]));
+                event(new PrivateWebsocket($memberId, 'message.deleted', ['id' => $message->id, 'group_id' => $message->group_id]));
             }
 
             return true;
@@ -308,13 +267,7 @@ class MessageService implements IMessageService {
 
             foreach($groupMemberIds as $memberId){
 
-                event(new PrivateWebsocket($memberId, [
-                    'error' => false,
-                    'data' => [
-                        'type' => 'message.attachmentDeleted',
-                        'data' => $data
-                    ]
-                ]));
+                event(new PrivateWebsocket($memberId, 'message.attachmentDeleted', ['id' => (int) $data['id'], 'file_id' => (int) $data['file_id'], 'group_id' => $message->group_id]));
             }
 
             return true;
@@ -341,19 +294,57 @@ class MessageService implements IMessageService {
 
         foreach($groupMemberIds as $id) {
 
-            event(new PrivateWebsocket($id, [
-                'error' => false,
-                'data' => [
-                    'type' => 'message.typing',
-                    'data' => [
-                        'group_id' => $groupId,
-                        'user' => $currentUser,
-                        'typing' => true
-                    ]
-                ]
-            ]));
+            event(new PrivateWebsocket($id, 'message.typing', ['group_id' => $groupId, 'user_id' => $currentUser->id, 'user_name' => $currentUser->name]));
         }
 
         return true;
+    }
+
+    // ── /api methods ─────────────────────────────────────────────────────────
+
+    public const PAGE_SIZE = 30;
+
+    public function getPageForUser(int $groupId, int $userId, int|null $beforeId = null) : Collection {
+
+        return $this->repository->getPageForUser($groupId, $userId, $beforeId, self::PAGE_SIZE);
+    }
+
+    public function sendText(int $groupId, string $text, int|null $replyToId = null) : Message|null {
+
+        $message = $this->sendMessage([
+            'group_id'    => $groupId,
+            'user_id'     => $this->userService->getCurrentUser()->id,
+            'message'     => $this->textToHtml($text),
+            'reply_to_id' => $replyToId,
+        ], includeCurrentUser: true);
+
+        return $message?->id ? $this->repository->getById($message->id) : null;
+    }
+
+    public function editText(int $id, string $text) : bool {
+
+        $message = $this->repository->getById($id);
+
+        if($message === null){
+            return false;
+        }
+
+        return $this->update($id, [
+            'message'  => $this->textToHtml($text),
+            'group_id' => $message->group_id,
+        ]);
+    }
+
+    /**
+     * Plain text from the SPA composer → the HTML format the legacy UI expects.
+     */
+    protected function textToHtml(string $text) : string {
+
+        $paragraphs = preg_split('/\R{2,}/', trim($text));
+
+        return implode('', array_map(
+            fn (string $paragraph) => '<p>' . preg_replace('/\R/', '<br>', e($paragraph)) . '</p>',
+            $paragraphs
+        ));
     }
 }

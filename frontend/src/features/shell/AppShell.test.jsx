@@ -1,56 +1,80 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { Route } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { fetchBorders } from '../../api/profile';
 import { renderWithProviders, testProfile } from '../../test/renderWithProviders';
+import ChatHome from '../chat/ChatHome';
 import AppShell from './AppShell';
 
+vi.mock('../../api/profile');
+
+const GROUPS = [
+  {
+    id: 5,
+    type: 'group',
+    name: 'Storage',
+    name_html: 'Storage',
+    title: null,
+    avatar_url: null,
+    member_count: 1,
+    unread_count: 2,
+    unread_mentions_count: 0,
+    last_message: { id: 1, author_name: 'Santy', text: 'Init...', created_at: '2026-01-01T00:00:00Z' },
+  },
+];
+
+function renderShell({ url = '/', profile, groups } = {}) {
+  return renderWithProviders(null, {
+    url,
+    profile,
+    groups,
+    routes: (
+      <Route path="/" element={<AppShell />}>
+        <Route element={<ChatHome />}>
+          <Route index element={null} />
+          <Route path="settings/:page" element={null} />
+        </Route>
+      </Route>
+    ),
+  });
+}
+
 describe('AppShell', () => {
-  it('shows the user bar with formatted name and title', () => {
-    renderWithProviders(<AppShell />);
+  it('shows the user bar with formatted name, title and nameplate', () => {
+    renderShell({ profile: { profile: { ...testProfile, nameplate_url: '/api/files/30' } } });
 
     const userBar = screen.getByRole('region', { name: /your account/i });
     expect(userBar).toHaveTextContent('Santy');
     expect(userBar).toHaveTextContent('Lowcost Dev');
     expect(userBar.querySelector('b')).toHaveTextContent('Santy');
+
+    const plate = userBar.querySelector('[data-testid="nameplate"]');
+    expect(plate).toHaveClass('nameplate--has-image');
+    expect(plate.style.getPropertyValue('--nameplate-image')).toBe('url("/api/files/30")');
   });
 
-  it('shows the nameplate behind the name in the user bar and member list', () => {
-    renderWithProviders(<AppShell />, {
-      profile: { profile: { ...testProfile, nameplate_url: '/api/files/30' } },
-    });
+  it('lists conversations with preview and unread badge', () => {
+    renderShell({ groups: { groups: GROUPS } });
 
-    const plates = screen.getAllByTestId('nameplate');
-    expect(plates).toHaveLength(2);
-    plates.forEach((plate) => {
-      expect(plate).toHaveClass('nameplate--has-image');
-      expect(plate.style.getPropertyValue('--nameplate-image')).toBe('url("/api/files/30")');
-    });
+    const link = screen.getByRole('link', { name: /storage/i });
+    expect(link).toHaveAttribute('href', '/groups/5');
+    expect(link).toHaveTextContent('Santy: Init...');
+    expect(screen.getByLabelText('2 unread')).toBeInTheDocument();
   });
 
-  it('renders no nameplate image when the user has none', () => {
-    renderWithProviders(<AppShell />);
-
-    screen.getAllByTestId('nameplate').forEach((plate) => {
-      expect(plate).not.toHaveClass('nameplate--has-image');
-    });
-  });
-
-  it('opens settings from the gear button', async () => {
-    renderWithProviders(<AppShell />);
+  it('opens settings over the current page from the gear button', async () => {
+    vi.mocked(fetchBorders).mockResolvedValue([]);
+    renderShell();
 
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
 
-    expect(screen.getByText('route:/settings/profile')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /welcome to hellmione, santy/i })).toBeInTheDocument();
   });
 
-  it('greets the user by name', () => {
-    renderWithProviders(<AppShell />);
-
-    expect(screen.getByRole('heading', { name: 'Welcome to Hellmione, Santy!' })).toBeInTheDocument();
-  });
-
-  it('renders without a loaded profile', () => {
-    renderWithProviders(<AppShell />, { profile: { profile: null } });
+  it('greets the user and handles a missing profile', () => {
+    renderShell({ profile: { profile: null } });
 
     expect(screen.getByRole('heading', { name: 'Welcome to Hellmione!' })).toBeInTheDocument();
   });

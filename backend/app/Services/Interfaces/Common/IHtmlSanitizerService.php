@@ -10,4 +10,11 @@ interface IHtmlSanitizerService {
      * removed: other tags are unwrapped, attributes and unsafe styles dropped.
      */
     public function sanitizeInline(string $html) : string;
+
+    /**
+     * Message content: paragraphs, lists, quotes, code, tables, links (http/https/mailto,
+     * opened in a new tab) and images (own files or http/https). Styles are limited to
+     * colors, font size and font family.
+     */
+    public function sanitizeRich(string $html) : string;
 }

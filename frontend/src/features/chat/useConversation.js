@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import * as chatApi from '../../api/chat';
+import { useAuth } from '../../auth/useAuth';
+import { useRealtimeEvent } from '../../realtime/useRealtimeEvent';
+import { conversationReducer, initialConversation } from './conversationReducer';
+
+const TYPING_VISIBLE_MS = 5000;
+const TYPING_SEND_INTERVAL_MS = 3000;
+
+// Loads a group with its messages and keeps them live via realtime events.
+export function useConversation(groupId) {
+  const { user } = useAuth();
+  const [state, dispatch] = useReducer(conversationReducer, initialConversation);
+  const lastTypingSent = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([chatApi.fetchGroup(groupId), chatApi.fetchMessages(groupId)])
+      .then(([group, messages]) => {
+        if (cancelled) return;
+        dispatch({ type: 'loaded', group, messages });
+        chatApi.markGroupRead(groupId).catch(() => {});
+      })
+      .catch(() => {
+        if (!cancelled) dispatch({ type: 'failed' });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId]);
+
+  // Expire typing indicators
+  useEffect(() => {
+    const timer = setInterval(() => dispatch({ type: 'typingExpired', now: Date.now() }), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isThisGroup = (data) => Number(data?.group_id) === Number(groupId);
+
+  // Events carry the legacy model; fetch our own representation by id
+  const refresh = useCallback((id) => {
+    chatApi
+      .fetchMessage(id)
+      .then((message) => dispatch({ type: 'upserted', message }))
+      .catch(() => {});
+  }, []);
+
+  useRealtimeEvent('message.new', (data) => {
+    if (!isThisGroup(data)) return;
+    refresh(data.id);
+    if (document.visibilityState === 'visible') chatApi.markGroupRead(groupId).catch(() => {});
+  });
+
+  useRealtimeEvent('message.edited', (data) => {
+    if (isThisGroup(data)) refresh(data.id);
+  });
+
+  useRealtimeEvent('message.deleted', (data) => {
+    if (isThisGroup(data)) dispatch({ type: 'removed', id: data.id });
+  });
+
+  useRealtimeEvent('message.typing', (data) => {
+    if (!isThisGroup(data) || !data.user_id || data.user_id === user?.id) return;
+    dispatch({ type: 'typing', userId: data.user_id, name: data.user_name, until: Date.now() + TYPING_VISIBLE_MS });
+  });
+
+  useRealtimeEvent('user.statusUpdated', (data) => {
+    dispatch({ type: 'memberStatus', userId: data.user_id, statusId: data.status_id });
+  });
+
+  const loadOlder = useCallback(async () => {
+    const oldest = state.messages[0];
+    if (!oldest || state.loadingOlder || !state.hasMore) return;
+
+    dispatch({ type: 'olderRequested' });
+    try {
+      dispatch({ type: 'olderLoaded', messages: await chatApi.fetchMessages(groupId, oldest.id) });
+    } catch {
+      dispatch({ type: 'olderFailed' });
+    }
+  }, [groupId, state.messages, state.loadingOlder, state.hasMore]);
+
+  const send = useCallback(
+    async (text, replyToId) => {
+      const message = await chatApi.sendMessage(groupId, text, replyToId);
+      dispatch({ type: 'upserted', message });
+      lastTypingSent.current = 0;
+      return message;
+    },
+    [groupId],
+  );
+
+  const edit = useCallback(async (id, text) => {
+    dispatch({ type: 'upserted', message: await chatApi.editMessage(id, text) });
+  }, []);
+
+  const remove = useCallback(async (id) => {
+    await chatApi.deleteMessage(id);
+    dispatch({ type: 'removed', id });
+  }, []);
+
+  // Throttled "typing" broadcast while the user writes
+  const notifyTyping = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTypingSent.current < TYPING_SEND_INTERVAL_MS) return;
+    lastTypingSent.current = now;
+    chatApi.sendTyping(groupId).catch(() => {});
+  }, [groupId]);
+
+  return { ...state, loadOlder, send, edit, remove, notifyTyping };
+}

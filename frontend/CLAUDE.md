@@ -34,13 +34,21 @@
   Links in backend emails open `/reset-password?token&email` and `/verify-email/:id/:hash?expires&signature`.
 - Uploads: `api.upload(path, { field: File })` (multipart). Check type/size first with
   `validateImageFile()` from `src/utils/files.js`; the backend validates again.
-- Real-time features use Laravel Echo with Reverb (to be added).
+- Real-time: `src/realtime/` – `RealtimeProvider` connects Laravel Echo (Pusher, config from
+  `GET /api/realtime/config`, channel auth through `api.post`) and re-emits the backend's
+  `{ type, data }` user events on an `EventBus`. Subscribe with `useRealtimeEvent('message.new', fn)`.
+  Event payloads only contain ids (e.g. `{ id, group_id }`): fetch the record from `/api`.
 
 ## App structure (logged in)
 
-- `features/shell/AppProviders` (route element) → `ProfileProvider` + `ThemeProvider`, then
-  `AppShell` (header, conversations, chat, members, user bar). Settings open as a modal route
-  `/settings/:page` (`features/settings/SettingsModal`: profile, password, style, emoticons).
+- `features/shell/AppProviders` (route element) → `RealtimeProvider`, `ProfileProvider`,
+  `ThemeProvider`, `GroupsProvider`, then `AppShell` (header, conversation list, user bar, `<Outlet />`).
+- Routes: `/` → `ChatHome`, `/groups/:groupId` → `ChatView` (chat + member list). Settings are a
+  child route `…/settings/:page` of either, rendered by `AppShell` as a dialog on top, so the open
+  conversation stays mounted (`features/settings/SettingsModal`: profile, password, style, emoticons).
+- Chat (`features/chat/`): `useGroups()` (sidebar list, reloaded on realtime events),
+  `useConversation(groupId)` (messages, paging, send/edit/delete, typing; state in the pure
+  `conversationReducer`). Render message HTML only via `sanitizeRichHtml()`.
 - `useProfile()` – full profile (`avatar_url`, `cover_url`, `nameplate_url`, `border`, `html_name`…);
   `useTheme()` – themes, active theme, `setPreviewData()` for live preview while editing.
 - Themes are applied as CSS custom properties on `<html>` (`--accent`, `--app-bg`, `--window-bg`, …,
@@ -67,8 +75,9 @@
 - Mock API modules with `vi.mock('../../api/auth')`, not `fetch` (except in `src/api/client.test.js`).
 - Render pages with `renderWithRouter(element, { path, url })` from `src/test/`; other routes render
   `route:<pathname>`, so navigation can be asserted. Provide auth with `<AuthContext value={…}>`.
-- Logged-in pages: `renderWithProviders(element, { auth, profile, theme })` gives auth, profile and
-  theme contexts with mock functions (returned for assertions); `makeFile(name, size, type)` for uploads.
+- Logged-in pages: `renderWithProviders(element, { auth, profile, theme, groups, routes })` gives
+  auth, realtime, profile, theme and groups contexts with mock functions (returned for assertions).
+  Fire realtime events with `realtime.bus.emit(type, data)`; `makeFile(name, size, type)` for uploads.
 - Query by role/label (`getByRole`, `getByLabelText`), interact with `userEvent`.
 - Cover the happy path and meaningful edge cases (validation errors, 429, network failure, missing params).
 

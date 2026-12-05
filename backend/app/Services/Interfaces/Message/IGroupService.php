@@ -197,4 +197,7 @@ interface IGroupService {
      * @return bool
      */
     public function mute(int $groupId, int $interval) : bool;
+
+    /** The user's groups for the SPA sidebar (latest message only, see the repository). */
+    public function getSidebarGroups(int $userId) : Collection;
 }

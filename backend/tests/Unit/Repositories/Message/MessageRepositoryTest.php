@@ -153,10 +153,9 @@ class MessageRepositoryTest extends TestCase
         $this->assertDatabaseHas('messages', ['id' => $message->id, 'message' => 'Edited']);
     }
 
-    public function test_update_throws_when_not_found(): void
+    public function test_update_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->update(999, ['message' => 'X']);
+        $this->assertFalse($this->repository->update(999, ['message' => 'X']));
     }
 
     public function test_delete_removes_message(): void
@@ -169,10 +168,9 @@ class MessageRepositoryTest extends TestCase
         $this->assertDatabaseMissing('messages', ['id' => $message->id]);
     }
 
-    public function test_delete_throws_when_not_found(): void
+    public function test_delete_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->delete(999);
+        $this->assertFalse($this->repository->delete(999));
     }
 
     public function test_delete_attachment_removes_message_file_connection(): void

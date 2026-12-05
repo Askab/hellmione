@@ -81,13 +81,7 @@ class MessageReactionService implements IMessageReactionService {
         
         foreach($groupMemberIds as $memberId){
 
-            event(new PrivateWebsocket($memberId, [
-                'error' => false,
-                'data' => [
-                    'type' => 'reaction.toggle',
-                    'data' => $data
-                ]
-            ]));
+            event(new PrivateWebsocket($memberId, 'reaction.toggle', array_intersect_key($data, array_flip(['message_id', 'group_id', 'user_id', 'emoji', 'status']))));
         }
     }
 }

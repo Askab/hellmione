@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\Customize\ProfilePictureBorderController;
 use App\Http\Controllers\Api\Customize\ThemeController;
 use App\Http\Controllers\Api\Emoji\CustomEmojiController;
 use App\Http\Controllers\Api\File\FileController;
+use App\Http\Controllers\Api\Message\GroupController;
+use App\Http\Controllers\Api\Message\MessageController;
+use App\Http\Controllers\Api\Realtime\RealtimeController;
 use App\Http\Controllers\Api\User\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +32,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/files/{id}', [FileController::class, 'show'])->whereNumber('id')->name('api.files.show');
+
+    Route::get('/realtime/config', [RealtimeController::class, 'config']);
+
+    // Chat
+    Route::middleware('throttle:240,1')->group(function () {
+        Route::get('/groups', [GroupController::class, 'index']);
+        Route::get('/groups/{id}', [GroupController::class, 'show'])->whereNumber('id');
+        Route::post('/groups/{id}/read', [GroupController::class, 'markRead'])->whereNumber('id');
+        Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1');
+
+        Route::get('/groups/{groupId}/messages', [MessageController::class, 'index'])->whereNumber('groupId');
+        Route::post('/groups/{groupId}/messages', [MessageController::class, 'store'])->whereNumber('groupId')->middleware('throttle:60,1');
+        Route::get('/messages/{id}', [MessageController::class, 'show'])->whereNumber('id');
+        Route::patch('/messages/{id}', [MessageController::class, 'update'])->whereNumber('id');
+        Route::delete('/messages/{id}', [MessageController::class, 'destroy'])->whereNumber('id');
+    });
 
     Route::middleware('throttle:60,1')->group(function () {
         // Profile (settings → Profile, Password)

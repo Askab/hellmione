@@ -49,6 +49,7 @@ class MessageServiceTest extends TestCase
     {
         $user = new User();
         $user->id = $id;
+        $user->name = "User {$id}";
         return $user;
     }
 

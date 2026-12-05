@@ -100,4 +100,29 @@ class MessageValidator implements IMessageValidator {
             'group_id'           => 'required|integer|min:1',
         ]);
     }
+
+    // ── /api validation (throws ValidationException) ─────────────────────────
+
+    public function validateApiText(Request $request, int $groupId, bool $withReply = true) : array {
+
+        $rules = [
+            'text' => ['required', 'string', 'max:4000', 'regex:/\S/'],
+        ];
+
+        if($withReply){
+            $rules['reply_to_id'] = [
+                'nullable', 'integer',
+                \Illuminate\Validation\Rule::exists('messages', 'id')->where('group_id', $groupId),
+            ];
+        }
+
+        return $this->helper->validateOrFail($request, $rules);
+    }
+
+    public function validateApiPage(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'before' => ['nullable', 'integer', 'min:1'],
+        ]);
+    }
 }

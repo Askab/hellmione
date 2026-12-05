@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers\Api\Message;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\MessageResource;
+use App\Models\Message;
+use App\Services\Interfaces\Message\IGroupService;
+use App\Services\Interfaces\Message\IMessageService;
+use App\Validators\Interfaces\Message\IMessageValidator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class MessageController extends Controller
+{
+    private const RELATIONS = ['author.profilePicture.border', 'author.nameplate', 'files', 'replyTo.author'];
+
+    public function __construct(
+        protected IMessageService $messageService,
+        protected IGroupService $groupService,
+        protected IMessageValidator $validator
+    ) {}
+
+    /**
+     * A page of messages, oldest first. `?before={id}` loads older messages.
+     */
+    public function index(Request $request, int $groupId): AnonymousResourceCollection
+    {
+        $this->ensureMember($request, $groupId);
+
+        $data = $this->validator->validateApiPage($request);
+
+        $messages = $this->messageService
+            ->getPageForUser($groupId, $request->user()->id, $data['before'] ?? null)
+            ->reverse()
+            ->values();
+
+        return MessageResource::collection($messages);
+    }
+
+    public function store(Request $request, int $groupId): JsonResponse
+    {
+        $this->ensureMember($request, $groupId);
+
+        $data = $this->validator->validateApiText($request, $groupId);
+
+        $message = $this->messageService->sendText($groupId, $data['text'], $data['reply_to_id'] ?? null);
+
+        abort_if($message === null, 500);
+
+        return (new MessageResource($message->load(self::RELATIONS)))->response()->setStatusCode(201);
+    }
+
+    public function show(Request $request, int $id): MessageResource
+    {
+        $message = $this->findVisible($request, $id);
+
+        return new MessageResource($message->load(self::RELATIONS));
+    }
+
+    public function update(Request $request, int $id): MessageResource
+    {
+        $message = $this->findOwn($request, $id);
+
+        $data = $this->validator->validateApiText($request, $message->group_id, withReply: false);
+
+        abort_unless($this->messageService->editText($id, $data['text']), 500);
+
+        return new MessageResource($this->messageService->getById($id)->load(self::RELATIONS));
+    }
+
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $this->findOwn($request, $id);
+
+        abort_unless($this->messageService->delete($id), 500);
+
+        return response()->json(null, 204);
+    }
+
+    private function ensureMember(Request $request, int $groupId): void
+    {
+        abort_unless($this->groupService->checkUserIsMember($groupId, $request->user()->id), 404);
+    }
+
+    private function findVisible(Request $request, int $id): Message
+    {
+        $message = $this->messageService->getById($id);
+
+        abort_if($message === null, 404);
+        $this->ensureMember($request, $message->group_id);
+
+        return $message;
+    }
+
+    /**
+     * The current user's own normal message (system messages can't be edited or deleted).
+     */
+    private function findOwn(Request $request, int $id): Message
+    {
+        $message = $this->findVisible($request, $id);
+
+        abort_unless($message->user_id === $request->user()->id && (int) $message->type === 1, 403);
+
+        return $message;
+    }
+}

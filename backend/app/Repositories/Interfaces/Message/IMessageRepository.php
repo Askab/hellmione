@@ -26,7 +26,7 @@ interface IMessageRepository extends ICommonRepository {
      * @param int $id
      * @return Message
      */
-    public function getById(int $id) : Message;
+    public function getById(int $id) : Message|null;
 
     /**
      * Returns a collection of Message records that belong to a given group and have a larger id than a given last message id.
@@ -112,4 +112,9 @@ interface IMessageRepository extends ICommonRepository {
      * @return bool
      */
     public function deleteAttachment(array $data): bool;
+
+    /**
+     * Newest-first page of a group's messages visible to the user, older than $beforeId.
+     */
+    public function getPageForUser(int $groupId, int $userId, int|null $beforeId, int $limit) : Collection;
 }

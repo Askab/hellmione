@@ -19,4 +19,12 @@ interface IMessageValidator extends ICommonValidator {
     public function validateSeenNow(Request $request) : array;
 
     public function validateTyping(Request $request) : array;
+
+    // /api validation: return validated data or throw ValidationException
+
+    /** `text` (+ optional `reply_to_id` from the same group) */
+    public function validateApiText(Request $request, int $groupId, bool $withReply = true) : array;
+
+    /** `before` message id for paging */
+    public function validateApiPage(Request $request) : array;
 }

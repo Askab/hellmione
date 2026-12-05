@@ -43,13 +43,7 @@ class ClearExpiredMutes extends Command
 
         foreach ($expiredMutes as $mute) {
 
-            broadcast(new PrivateWebsocket($mute->user_id, [
-                'error' => false,
-                'data' => [
-                    'groupId' => $mute->group_id,
-                    'type' => 'group.unmute',
-                ]
-            ]))->toOthers();
+            broadcast(new PrivateWebsocket($mute->user_id, 'group.unmute', ['group_id' => (int) $mute->group_id]))->toOthers();
         }
     }
 }

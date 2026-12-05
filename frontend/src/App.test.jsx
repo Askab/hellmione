@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchAuthConfig } from './api/auth';
+import { fetchGroups } from './api/chat';
 import { fetchBorders, fetchProfile } from './api/profile';
 import { fetchThemes } from './api/themes';
 import App from './App';
@@ -10,6 +11,12 @@ import { AuthContext } from './auth/AuthContext';
 vi.mock('./api/auth');
 vi.mock('./api/profile');
 vi.mock('./api/themes');
+vi.mock('./api/chat');
+vi.mock('./api/client', async (importOriginal) => ({
+  ...(await importOriginal()),
+  // RealtimeProvider asks for the websocket config; no websocket in tests
+  api: { get: vi.fn().mockRejectedValue(new Error('offline')) },
+}));
 
 function renderApp(url, auth) {
   return render(
@@ -29,6 +36,7 @@ describe('App routing', () => {
     vi.mocked(fetchProfile).mockResolvedValue({ ...user, html_name: null, avatar_url: null, nameplate_url: null });
     vi.mocked(fetchThemes).mockResolvedValue({ themes: [], active_theme_id: null });
     vi.mocked(fetchBorders).mockResolvedValue([]);
+    vi.mocked(fetchGroups).mockResolvedValue([]);
   });
 
   it('renders nothing while the session check is running', () => {

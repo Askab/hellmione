@@ -65,7 +65,7 @@ class MessageRepository implements IMessageRepository {
 	 * @param int $id
 	 * @return Message
 	 */
-    public function getById(int $id) : Message {
+    public function getById(int $id) : Message|null {
 
         return Message::find($id);
     }
@@ -349,5 +349,35 @@ class MessageRepository implements IMessageRepository {
         }
 
         return $message->files()->count();
+    }
+
+    /**
+     * One page of a group's messages for the given member, newest first, older than
+     * `$beforeId` (id-based paging, so equal timestamps can't repeat or skip messages).
+     * Messages the member deleted for themselves (`last_deleted_at`) are excluded.
+     */
+    public function getPageForUser(int $groupId, int $userId, int|null $beforeId, int $limit) : Collection {
+
+        return Message::query()
+            ->join('groups_users_connections as guc', function ($join) use ($userId) {
+                $join->on('messages.group_id', '=', 'guc.group_id')
+                    ->where('guc.user_id', $userId);
+            })
+            ->where('messages.group_id', $groupId)
+            ->when($beforeId !== null, fn ($query) => $query->where('messages.id', '<', $beforeId))
+            ->where(function ($query) {
+                $query->whereNull('guc.last_deleted_at')
+                    ->orWhereColumn('messages.created_at', '>', 'guc.last_deleted_at');
+            })
+            ->orderByDesc('messages.id')
+            ->select('messages.*')
+            ->take($limit)
+            ->with([
+                'author.profilePicture.border',
+                'author.nameplate',
+                'files',
+                'replyTo.author',
+            ])
+            ->get();
     }
 }

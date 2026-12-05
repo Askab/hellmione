@@ -58,6 +58,7 @@ class UserServiceTest extends TestCase
         /** @var User&\Mockery\MockInterface $user */
         $user = Mockery::mock(User::class)->makePartial();
         $user->id = $id;
+        $user->name = "User {$id}";
         $user->shouldReceive('load')->andReturn($user);
         return $user;
     }

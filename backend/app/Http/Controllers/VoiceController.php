@@ -99,16 +99,7 @@ class VoiceController extends Controller
 
         foreach($memberIds as $memberId) {
 
-            broadcast(new PrivateWebsocket($memberId, [
-                'error' => false,
-                    'data' => [
-                        'type' => 'voice.' . $type,
-                        'data' => [
-                            'group_id' => $groupId,
-                            'user_id' => $userId
-                        ]
-                    ]
-            ]));
+            broadcast(new PrivateWebsocket($memberId, 'voice.'.$type, ['group_id' => (int) $groupId, 'user_id' => (int) $userId]));
         }
     }
 }

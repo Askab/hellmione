@@ -2,7 +2,10 @@ import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../auth/AuthContext';
+import { GroupsContext } from '../features/chat/GroupsContext';
 import { ProfileContext } from '../features/profile/ProfileContext';
+import { RealtimeContext } from '../realtime/RealtimeContext';
+import { EventBus } from '../realtime/EventBus';
 import { ThemeContext } from '../features/theme/ThemeContext';
 import RouteMarker from './RouteMarker';
 
@@ -22,7 +25,10 @@ export const testProfile = {
 
 // Renders `element` at `path` with auth, profile and theme contexts.
 // Override any context value; returns the contexts so tests can assert calls.
-export function renderWithProviders(element, { path = '/', url = path, auth = {}, profile = {}, theme = {} } = {}) {
+export function renderWithProviders(
+  element,
+  { path = '/', url = path, auth = {}, profile = {}, theme = {}, groups = {}, routes = null } = {},
+) {
   const authValue = { user: { id: 1, name: 'Santy' }, status: 'ready', login: vi.fn(), logout: vi.fn(), ...auth };
   const profileValue = {
     profile: { ...testProfile },
@@ -46,22 +52,43 @@ export function renderWithProviders(element, { path = '/', url = path, auth = {}
     ...theme,
   };
 
+  const groupsValue = {
+    groups: [],
+    status: 'ready',
+    reload: vi.fn(),
+    markReadLocally: vi.fn(),
+    ...groups,
+  };
+  // Emit realtime events in tests with `realtime.bus.emit(type, data)`
+  const realtimeValue = { bus: new EventBus(), echo: null, status: 'connected' };
+
   const result = render(
     <AuthContext value={authValue}>
-      <ProfileContext value={profileValue}>
-        <ThemeContext value={themeValue}>
-          <MemoryRouter initialEntries={[url]}>
-            <Routes>
-              <Route path={path} element={element} />
-              <Route path="*" element={<RouteMarker />} />
-            </Routes>
-          </MemoryRouter>
-        </ThemeContext>
-      </ProfileContext>
+      <RealtimeContext value={realtimeValue}>
+        <ProfileContext value={profileValue}>
+          <ThemeContext value={themeValue}>
+            <GroupsContext value={groupsValue}>
+              <MemoryRouter initialEntries={[url]}>
+                <Routes>
+                  {routes ?? <Route path={path} element={element} />}
+                  <Route path="*" element={<RouteMarker />} />
+                </Routes>
+              </MemoryRouter>
+            </GroupsContext>
+          </ThemeContext>
+        </ProfileContext>
+      </RealtimeContext>
     </AuthContext>,
   );
 
-  return { ...result, auth: authValue, profile: profileValue, theme: themeValue };
+  return {
+    ...result,
+    auth: authValue,
+    profile: profileValue,
+    theme: themeValue,
+    groups: groupsValue,
+    realtime: realtimeValue,
+  };
 }
 
 // A File with a given size (jsdom files are tiny otherwise)
