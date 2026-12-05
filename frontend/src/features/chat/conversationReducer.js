@@ -91,8 +91,11 @@ export function conversationReducer(state, action) {
 }
 
 // "Leon is typing…", "Leon and Santy are typing…", "Several people are typing…"
-export function typingText(typing) {
-  const names = Object.values(typing).map((entry) => entry.name);
+// `exceptUserId`: leave out myself (my own typing shows in the member list only)
+export function typingText(typing, exceptUserId) {
+  const names = Object.entries(typing)
+    .filter(([userId]) => Number(userId) !== exceptUserId)
+    .map(([, entry]) => entry.name);
   if (names.length === 0) return '';
   if (names.length === 1) return `${names[0]} is typing…`;
   if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;

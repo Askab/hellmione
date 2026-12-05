@@ -73,4 +73,9 @@ describe('typingText', () => {
     expect(typingText({ 1: { name: 'Leon' }, 2: { name: 'Ada' } })).toBe('Leon and Ada are typing…');
     expect(typingText({ 1: { name: 'A' }, 2: { name: 'B' }, 3: { name: 'C' } })).toBe('Several people are typing…');
   });
+
+  it('leaves out the current user', () => {
+    expect(typingText({ 1: { name: 'Me' } }, 1)).toBe('');
+    expect(typingText({ 1: { name: 'Me' }, 2: { name: 'Leon' } }, 1)).toBe('Leon is typing…');
+  });
 });

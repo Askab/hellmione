@@ -120,10 +120,12 @@ export function useConversation(groupId) {
   // Throttled "typing" broadcast while the user writes
   const notifyTyping = useCallback(() => {
     const now = Date.now();
+    // Show my own typing right away (member list); the broadcast below is throttled
+    if (user) dispatch({ type: 'typing', userId: user.id, name: user.name, until: now + TYPING_VISIBLE_MS });
     if (now - lastTypingSent.current < TYPING_SEND_INTERVAL_MS) return;
     lastTypingSent.current = now;
     chatApi.sendTyping(groupId).catch(() => {});
-  }, [groupId]);
+  }, [groupId, user]);
 
   return { ...state, loadOlder, send, edit, remove, react, setPinned, notifyTyping };
 }

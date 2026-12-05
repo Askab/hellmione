@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
+import { useAuth } from '../../auth/useAuth';
 import Avatar from '../../components/Avatar';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import Composer from './Composer';
@@ -22,6 +23,7 @@ export default function ChatView() {
 
 function Conversation({ groupId }) {
   const conversation = useConversation(groupId);
+  const { user } = useAuth();
   const { markReadLocally } = useGroups();
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -126,7 +128,7 @@ function Conversation({ groupId }) {
     );
   }
 
-  const typingLine = typingText(typing);
+  const typingLine = typingText(typing, user?.id);
 
   return (
     <>
@@ -174,7 +176,7 @@ function Conversation({ groupId }) {
         />
       </main>
 
-      <MemberList members={group.members} />
+      <MemberList members={group.members} typingUserIds={Object.keys(typing).map(Number)} />
 
       {menu && (
         <MessageContextMenu

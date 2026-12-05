@@ -368,6 +368,42 @@ describe('ChatView', () => {
     expect(screen.getByText('Leon is typing…')).toBeInTheDocument();
   });
 
+  // The member list row of a member (avatar + name)
+  const memberRow = (name) =>
+    within(screen.getByRole('complementary', { name: 'Members' })).getByText(name).closest('li');
+
+  it('shows "…" in the member list for members who are typing', async () => {
+    const { realtime } = renderChat();
+    await screen.findByText('Megyek');
+    expect(within(memberRow('Leon')).queryByLabelText('typing')).not.toBeInTheDocument();
+
+    act(() => realtime.bus.emit('message.typing', { group_id: 5, user_id: 2, user_name: 'Leon' }));
+
+    expect(within(memberRow('Leon')).getByLabelText('typing')).toBeInTheDocument();
+    expect(within(memberRow('Santy')).queryByLabelText('typing')).not.toBeInTheDocument();
+  });
+
+  it('shows my own typing in the member list but not in the typing line', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi');
+
+    expect(within(memberRow('Santy')).getByLabelText('typing')).toBeInTheDocument();
+    expect(screen.queryByText(/is typing/)).not.toBeInTheDocument();
+  });
+
+  it('removes my typing dots when the message is sent', async () => {
+    vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>hi</p>'));
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi{Enter}');
+
+    await screen.findByText('hi');
+    expect(within(memberRow('Santy')).queryByLabelText('typing')).not.toBeInTheDocument();
+  });
+
   it('updates member status live', async () => {
     const { realtime } = renderChat();
     await screen.findByText('Megyek');

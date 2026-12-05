@@ -4,7 +4,8 @@ import UserName from '../../components/UserName';
 import { statusOf } from './statuses';
 import './MemberList.css';
 
-export default function MemberList({ members }) {
+// `typingUserIds`: members currently typing in this conversation (shown as "…")
+export default function MemberList({ members, typingUserIds = [] }) {
   const available = members.filter((member) => statusOf(member.status_id).online).length;
 
   return (
@@ -31,6 +32,13 @@ export default function MemberList({ members }) {
                   <UserName user={member} className="member-list__name" />
                   <span className="sr-only">({status.label})</span>
                 </span>
+                {typingUserIds.includes(member.id) && (
+                  <span className="typing-dots" role="img" aria-label="typing">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                )}
               </NameplateBanner>
             </li>
           );
