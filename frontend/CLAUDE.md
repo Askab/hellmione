@@ -27,4 +27,9 @@
 - One component per file, PascalCase file names (`MessageList.jsx`).
 - Keep `src/` organized by feature (e.g. `src/features/messages/`), shared UI in `src/components/`.
 - The legacy UI in `backend/resources/` is the reference for behavior and look when porting a feature.
+
+## Design
+- Mockups are in `design/` (one PNG per screen). Before building or changing a page,
+  open the matching mockup and follow it.
+- Colors, fonts and spacing: see `design/README.md`.
  
