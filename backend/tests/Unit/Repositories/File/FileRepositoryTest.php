@@ -95,10 +95,9 @@ class FileRepositoryTest extends TestCase
         $this->assertDatabaseHas('files', ['id' => $file->id, 'name' => 'new.png']);
     }
 
-    public function test_update_throws_when_not_found(): void
+    public function test_update_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->update(999, ['name' => 'new.png']);
+        $this->assertFalse($this->repository->update(999, ['name' => 'new.png']));
     }
 
     public function test_delete_removes_record(): void
@@ -111,9 +110,8 @@ class FileRepositoryTest extends TestCase
         $this->assertDatabaseMissing('files', ['id' => $file->id]);
     }
 
-    public function test_delete_throws_when_not_found(): void
+    public function test_delete_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->delete(999);
+        $this->assertFalse($this->repository->delete(999));
     }
 }

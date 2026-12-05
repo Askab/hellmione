@@ -25,4 +25,12 @@ interface IUserValidator extends ICommonValidator {
     public function validateRemoveFriend(Request $request) : array;
 
     public function validateGetProfile(Request $request) : array;
+
+    // /api validation: return validated data or throw ValidationException
+
+    public function validateProfile(Request $request) : array;
+
+    public function validatePasswordChange(Request $request) : array;
+
+    public function validateImageUpload(Request $request) : array;
 }

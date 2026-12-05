@@ -18,3 +18,41 @@ export async function fetchCurrentUser() {
     throw error;
   }
 }
+
+// Public auth settings: { registration_enabled: boolean }
+export function fetchAuthConfig() {
+  return api.get('/api/auth/config');
+}
+
+export async function register({ name, email, password, passwordConfirmation }) {
+  await ensureCsrfCookie();
+  return api.post('/api/register', {
+    name,
+    email,
+    password,
+    password_confirmation: passwordConfirmation,
+  });
+}
+
+export async function forgotPassword(email) {
+  await ensureCsrfCookie();
+  return api.post('/api/forgot-password', { email });
+}
+
+export async function resetPassword({ token, email, password, passwordConfirmation }) {
+  await ensureCsrfCookie();
+  return api.post('/api/reset-password', {
+    token,
+    email,
+    password,
+    password_confirmation: passwordConfirmation,
+  });
+}
+
+// `search` is the signed query string from the email link (`?expires=…&signature=…`).
+export async function verifyEmail(id, hash, search) {
+  await ensureCsrfCookie();
+  return api.post(
+    `/api/email/verify/${encodeURIComponent(id)}/${encodeURIComponent(hash)}${search}`,
+  );
+}

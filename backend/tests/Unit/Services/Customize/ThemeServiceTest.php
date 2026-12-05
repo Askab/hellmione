@@ -186,4 +186,164 @@ class ThemeServiceTest extends TestCase
 
         $this->assertFalse($this->service->delete(5));
     }
+
+    // ── /api methods ─────────────────────────────────────────────────────────
+
+    private function theme(int $id, bool $system = false): Theme
+    {
+        return (new Theme())->forceFill(['id' => $id, 'name' => "Theme {$id}", 'data' => '{}', 'is_system' => $system]);
+    }
+
+    private function themeData(): array
+    {
+        return [
+            'body' => ['animationClass' => 'theme-flow', 'gradient' => ['colors' => ['#111111', '#222222'], 'angle' => 45]],
+            'accent-color' => '#45cc2d',
+            'bg-main-window' => '#2c2d32',
+            'bg-main-message-container' => '#2c2d32',
+            'opacity-window' => 0.7,
+            'group-name-color' => '#b5e61d',
+            'group-title-color' => '#b5e61d',
+            'my-message-color' => '#55af56',
+            'other-message-color' => '#f0f0f0',
+            'title-brackets-color' => '#499144',
+        ];
+    }
+
+    public function test_get_available_for_user_merges_system_and_own_themes_without_duplicates(): void
+    {
+        $this->repository->shouldReceive('getSystemThemes')->andReturn(new Collection([$this->theme(1, true)]));
+        $this->repository->shouldReceive('getUserThemes')->with(5)->andReturn(new Collection([$this->theme(1, true), $this->theme(7)]));
+
+        $this->assertSame([1, 7], $this->service->getAvailableForUser(5)->pluck('id')->all());
+    }
+
+    public function test_get_active_for_user_returns_connected_active_theme(): void
+    {
+        $theme = $this->theme(7);
+        $this->repository->shouldReceive('getActiveThemeId')->with(5)->andReturn(7);
+        $this->repository->shouldReceive('getById')->with(7)->andReturn($theme);
+
+        $this->assertSame($theme, $this->service->getActiveForUser(5));
+    }
+
+    public function test_get_active_for_user_falls_back_to_first_system_theme(): void
+    {
+        $default = $this->theme(1, true);
+        $this->repository->shouldReceive('getActiveThemeId')->andReturn(null);
+        $this->repository->shouldReceive('getSystemThemes')->andReturn(new Collection([$default, $this->theme(2, true)]));
+
+        $this->assertSame($default, $this->service->getActiveForUser(5));
+    }
+
+    public function test_activate_for_user_allows_system_theme_without_connection(): void
+    {
+        $this->repository->shouldReceive('getById')->with(1)->andReturn($this->theme(1, true));
+        $this->repository->shouldReceive('activateForUser')->once()->with(5, 1)->andReturn(true);
+
+        $this->assertTrue($this->service->activateForUser(5, 1));
+    }
+
+    public function test_activate_for_user_refuses_another_users_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->with(9)->andReturn($this->theme(9));
+        $this->repository->shouldReceive('isConnected')->with(5, 9)->andReturn(false);
+        $this->repository->shouldNotReceive('activateForUser');
+
+        $this->assertFalse($this->service->activateForUser(5, 9));
+    }
+
+    public function test_activate_for_user_refuses_unknown_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->andReturn(null);
+        $this->repository->shouldNotReceive('activateForUser');
+
+        $this->assertFalse($this->service->activateForUser(5, 404));
+    }
+
+    public function test_is_editable_by_user_only_for_own_non_system_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->with(1)->andReturn($this->theme(1, true));
+        $this->repository->shouldReceive('getById')->with(7)->andReturn($this->theme(7));
+        $this->repository->shouldReceive('getById')->with(9)->andReturn($this->theme(9));
+        $this->repository->shouldReceive('isConnected')->with(5, 1)->andReturn(true);
+        $this->repository->shouldReceive('isConnected')->with(5, 7)->andReturn(true);
+        $this->repository->shouldReceive('isConnected')->with(5, 9)->andReturn(false);
+
+        $this->assertFalse($this->service->isEditableByUser(5, 1));
+        $this->assertTrue($this->service->isEditableByUser(5, 7));
+        $this->assertFalse($this->service->isEditableByUser(5, 9));
+    }
+
+    public function test_create_for_user_stores_legacy_compatible_json(): void
+    {
+        $created = $this->theme(10);
+        $this->repository->shouldReceive('create')
+            ->once()
+            ->with(Mockery::on(function (array $data) {
+                $json = json_decode($data['data'], true);
+
+                return $data['name'] === 'Neon'
+                    && $data['user_id'] === 5
+                    && $json['is-system'] === false
+                    && $json['data']['bg-main-gradient'] === '#111111, #222222'
+                    && $json['data']['bg-main'] === '#111111'
+                    && $json['data']['bg-main-gradient-angle'] === 45
+                    && $json['data']['body']['animationClass'] === 'theme-flow';
+            }))
+            ->andReturn($created);
+
+        $this->assertSame($created, $this->service->createForUser(5, 'Neon', $this->themeData()));
+    }
+
+    public function test_update_for_user_refuses_system_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->with(1)->andReturn($this->theme(1, true));
+        $this->repository->shouldNotReceive('updateContent');
+
+        $this->assertFalse($this->service->updateForUser(5, 1, 'Hacked', $this->themeData()));
+    }
+
+    public function test_update_for_user_updates_and_activates_own_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->with(7)->andReturn($this->theme(7));
+        $this->repository->shouldReceive('isConnected')->with(5, 7)->andReturn(true);
+        $this->repository->shouldReceive('updateContent')->once()->with(7, 'Neon', Mockery::type('string'))->andReturn(true);
+        $this->repository->shouldReceive('activateForUser')->once()->with(5, 7)->andReturn(true);
+
+        $this->assertTrue($this->service->updateForUser(5, 7, 'Neon', $this->themeData()));
+    }
+
+    public function test_delete_for_user_falls_back_to_system_theme_when_active_theme_deleted(): void
+    {
+        $this->repository->shouldReceive('getById')->with(7)->andReturn($this->theme(7));
+        $this->repository->shouldReceive('isConnected')->with(5, 7)->andReturn(true);
+        $this->repository->shouldReceive('getActiveThemeId')->with(5)->andReturn(7);
+        $this->repository->shouldReceive('deleteWithConnections')->once()->with(7)->andReturn(true);
+        $this->repository->shouldReceive('getSystemThemes')->andReturn(new Collection([$this->theme(1, true)]));
+        $this->repository->shouldReceive('activateForUser')->once()->with(5, 1)->andReturn(true);
+
+        $this->assertTrue($this->service->deleteForUser(5, 7));
+    }
+
+    public function test_delete_for_user_keeps_active_theme_when_inactive_theme_deleted(): void
+    {
+        $this->repository->shouldReceive('getById')->with(7)->andReturn($this->theme(7));
+        $this->repository->shouldReceive('isConnected')->andReturn(true);
+        $this->repository->shouldReceive('getActiveThemeId')->andReturn(1);
+        $this->repository->shouldReceive('deleteWithConnections')->andReturn(true);
+        $this->repository->shouldReceive('getSystemThemes')->andReturn(new Collection([$this->theme(1, true)]));
+        $this->repository->shouldNotReceive('activateForUser');
+
+        $this->assertTrue($this->service->deleteForUser(5, 7));
+    }
+
+    public function test_delete_for_user_refuses_another_users_theme(): void
+    {
+        $this->repository->shouldReceive('getById')->with(9)->andReturn($this->theme(9));
+        $this->repository->shouldReceive('isConnected')->with(5, 9)->andReturn(false);
+        $this->repository->shouldNotReceive('deleteWithConnections');
+
+        $this->assertFalse($this->service->deleteForUser(5, 9));
+    }
 }

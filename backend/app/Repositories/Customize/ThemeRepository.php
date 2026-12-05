@@ -94,7 +94,7 @@ class ThemeRepository implements IThemeRepository {
 	 * @param int $id
 	 * @return Theme
 	 */
-    public function getById(int $id) : Theme {
+    public function getById(int $id) : Theme|null {
 
         return Theme::find($id);
     }
@@ -231,5 +231,71 @@ class ThemeRepository implements IThemeRepository {
         }
 
         return false;
+    }
+
+    // ── Used by the /api ThemeService methods ────────────────────────────────
+
+    public function getSystemThemes() : Collection {
+
+        return Theme::where('is_system', true)->orderBy('id')->get();
+    }
+
+    public function getUserThemes(int $userId) : Collection {
+
+        return Theme::whereIn(
+            'id',
+            UsersThemesConnection::where('user_id', $userId)->select('theme_id')
+        )->orderBy('id')->get();
+    }
+
+    public function getActiveThemeId(int $userId) : int|null {
+
+        return UsersThemesConnection::where('user_id', $userId)
+            ->where('is_active', true)
+            ->value('theme_id');
+    }
+
+    public function isConnected(int $userId, int $themeId) : bool {
+
+        return UsersThemesConnection::where('user_id', $userId)
+            ->where('theme_id', $themeId)
+            ->exists();
+    }
+
+    /**
+     * Makes the theme the user's only active one, creating the connection if missing
+     * (e.g. a system theme the user never had).
+     */
+    public function activateForUser(int $userId, int $themeId) : bool {
+
+        UsersThemesConnection::where('user_id', $userId)
+            ->where('theme_id', '!=', $themeId)
+            ->update(['is_active' => false]);
+
+        return UsersThemesConnection::updateOrCreate(
+            ['user_id' => $userId, 'theme_id' => $themeId],
+            ['is_active' => true]
+        ) !== null;
+    }
+
+    public function updateContent(int $id, string $name, string $data) : bool {
+
+        return Theme::whereKey($id)->update(['name' => $name, 'data' => $data]) > 0;
+    }
+
+    /**
+     * Deletes a non-system theme and all its user connections.
+     */
+    public function deleteWithConnections(int $id) : bool {
+
+        $entity = $this->getById($id);
+
+        if($entity === null || $entity->is_system){
+            return false;
+        }
+
+        UsersThemesConnection::where('theme_id', $id)->delete();
+
+        return (bool) $entity->delete();
     }
 }

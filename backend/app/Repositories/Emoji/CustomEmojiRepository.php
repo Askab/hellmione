@@ -62,7 +62,7 @@ class CustomEmojiRepository implements ICustomEmojiRepository {
 	 * @param int $id
 	 * @return CustomEmoji
 	 */
-    public function getById(int $id) : CustomEmoji {
+    public function getById(int $id) : CustomEmoji|null {
 
         return CustomEmoji::find($id);
     }

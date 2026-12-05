@@ -32,7 +32,7 @@ class FileService implements IFileService {
         return $this->repository->getAllPaginate($parameters, $searchData);
     }
 
-    public function getById(int $id) : File {
+    public function getById(int $id) : File|null {
         
         return $this->repository->getById($id);
     }
@@ -89,6 +89,25 @@ class FileService implements IFileService {
         }
     }
 
+    public function upload(UploadedFile $file) : File|null {
+
+        $stored = $this->store($file);
+
+        if($stored['error']){
+
+            return null;
+        }
+
+        return $this->create([
+            'uploader_id' => $this->userService->getCurrentUser()->id,
+            'name'        => $stored['data']['filename'],
+            'ext'         => $stored['data']['extension'],
+            'size'        => $stored['data']['size'],
+            'created_at'  => now(),
+            'updated_at'  => now()
+        ]);
+    }
+
     public function update(int $id, array $data) : bool {
         
         if($this->repository->update($id, $data)){
@@ -102,6 +121,11 @@ class FileService implements IFileService {
     public function delete(int $id) : bool {
 
         $file = $this->getById($id);
+
+        if($file === null){
+
+            return false;
+        }
 
         $path = $this->getFullFilePathForReading($file);
 

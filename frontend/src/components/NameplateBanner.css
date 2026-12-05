@@ -1,0 +1,29 @@
+.nameplate {
+  position: relative;
+  min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.nameplate--has-image {
+  background-image: var(--nameplate-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Darken the left side so the name stays readable on any image */
+.nameplate--has-image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 13, 16, 0.85) 0%, rgba(10, 13, 16, 0.45) 55%, rgba(10, 13, 16, 0.1) 100%);
+}
+
+.nameplate__content {
+  position: relative;
+  min-width: 0;
+}
+
+.nameplate--has-image .nameplate__content {
+  padding: 4px 10px;
+}

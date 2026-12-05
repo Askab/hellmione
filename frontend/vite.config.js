@@ -15,4 +15,11 @@ export default defineConfig({
       '/broadcasting': 'http://localhost:8000',
     },
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.js'],
+    // Lets Testing Library register its automatic cleanup after each test
+    globals: true,
+    restoreMocks: true,
+  },
 })

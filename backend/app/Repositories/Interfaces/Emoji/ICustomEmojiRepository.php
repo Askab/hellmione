@@ -24,7 +24,7 @@ interface ICustomEmojiRepository extends ICommonRepository {
      * @param int $id
      * @return CustomEmoji
      */
-    public function getById(int $id) : CustomEmoji;
+    public function getById(int $id) : CustomEmoji|null;
 	
 	/**
      * Creates a new CustomEmoji record

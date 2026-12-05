@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend (React SPA) URL
+    |--------------------------------------------------------------------------
+    |
+    | Used to build links in emails (password reset, email verification)
+    | that must open the SPA instead of the legacy Blade pages.
+    |
+    */
+
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

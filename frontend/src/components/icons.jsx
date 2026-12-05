@@ -69,6 +69,55 @@ export function LayersIcon(props) {
   );
 }
 
+export function SendIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" {...strokeProps} {...props}>
+      <path d="M21 3 10 14" />
+      <path d="m21 3-7 18-4-7-7-4 18-7Z" />
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" {...strokeProps} {...props}>
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
+
+export function UserIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" {...strokeProps} {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21v-1a7 7 0 0 1 14 0v1" />
+    </svg>
+  );
+}
+
+export function UserPlusIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" {...strokeProps} {...props}>
+      <circle cx="10" cy="8" r="4" />
+      <path d="M3 21v-1a7 7 0 0 1 11-5.7" />
+      <path d="M19 15v6" />
+      <path d="M16 18h6" />
+    </svg>
+  );
+}
+
+export function KeyIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" {...strokeProps} {...props}>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m10.8 12.2 9.2-9.2" />
+      <path d="m17 6 3 3" />
+      <path d="m14 9 2 2" />
+    </svg>
+  );
+}
+
 // Chat bubble with three people – the Hellmione logo mark
 export function LogoIcon(props) {
   return (
@@ -88,3 +137,134 @@ export function LogoIcon(props) {
     </svg>
   );
 }
+
+// ── App shell and settings icons ────────────────────────────────────────────
+
+function Icon({ size = 24, children, ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} {...strokeProps} {...props}>
+      {children}
+    </svg>
+  );
+}
+
+export const CheckCircleIcon = (props) => (
+  <Icon {...props}><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></Icon>
+);
+export const CircleIcon = (props) => (
+  <Icon {...props}><circle cx="12" cy="12" r="9" /></Icon>
+);
+export const InfoIcon = (props) => (
+  <Icon {...props}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5h.01" /></Icon>
+);
+export const GearIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  </Icon>
+);
+export const CloseIcon = (props) => (
+  <Icon {...props}><path d="M6 6l12 12" /><path d="M18 6 6 18" /></Icon>
+);
+export const PencilIcon = (props) => (
+  <Icon {...props}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></Icon>
+);
+export const ImageIcon = (props) => (
+  <Icon {...props}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></Icon>
+);
+export const UploadCloudIcon = (props) => (
+  <Icon {...props}><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-1 7.9" /><path d="M12 12v8" /><path d="m9 15 3-3 3 3" /></Icon>
+);
+export const TrashIcon = (props) => (
+  <Icon {...props}><path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M6 7l1 13h10l1-13" /><path d="M9 7V4h6v3" /></Icon>
+);
+export const BrushIcon = (props) => (
+  <Icon {...props}><path d="M18.4 3.6a2 2 0 0 1 2.8 2.8L12 15.6 8.4 12Z" /><path d="M8 13.5c-2 0-3.5 1.5-3.5 3.5 0 1.5-1 2.5-2 3 3 1 7.5.5 8.5-3" /></Icon>
+);
+export const SmileIcon = (props) => (
+  <Icon {...props}><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" /><path d="M9 9.5h.01" /><path d="M15 9.5h.01" /></Icon>
+);
+export const LogoutIcon = (props) => (
+  <Icon {...props}><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M9 12h12" /><path d="m17 8 4 4-4 4" /></Icon>
+);
+export const SaveIcon = (props) => (
+  <Icon {...props}><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z" /><path d="M8 3v5h7V3" /><rect x="7" y="13" width="10" height="6" rx="1" /></Icon>
+);
+export const PlusIcon = (props) => (
+  <Icon {...props}><path d="M12 5v14" /><path d="M5 12h14" /></Icon>
+);
+export const SearchIcon = (props) => (
+  <Icon {...props}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icon>
+);
+export const SortIcon = (props) => (
+  <Icon {...props}><path d="M7 4v16" /><path d="m3 8 4-4 4 4" /><path d="M17 20V4" /><path d="m13 16 4 4 4-4" /></Icon>
+);
+export const GridIcon = (props) => (
+  <Icon {...props}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></Icon>
+);
+export const ListIcon = (props) => (
+  <Icon {...props}><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></Icon>
+);
+export const MonitorIcon = (props) => (
+  <Icon {...props}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /><path d="M12 16v4" /></Icon>
+);
+export const AngleIcon = (props) => (
+  <Icon {...props}><path d="M4 20h16" /><path d="M4 20 16 6" /><path d="M10 20a6 6 0 0 0-2-4.5" /></Icon>
+);
+export const SparklesIcon = (props) => (
+  <Icon {...props}><path d="M12 3v4" /><path d="M12 17v4" /><path d="M3 12h4" /><path d="M17 12h4" /><path d="m6 6 2 2" /><path d="m16 16 2 2" /><path d="m6 18 2-2" /><path d="m16 8 2-2" /></Icon>
+);
+export const MessagesIcon = (props) => (
+  <Icon {...props}><path d="M4 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /><path d="M7 9.5h6" /><path d="M7 12.5h4" /></Icon>
+);
+export const WindowIcon = (props) => (
+  <Icon {...props}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></Icon>
+);
+export const UsersIcon = (props) => (
+  <Icon {...props}><circle cx="9" cy="8" r="3.5" /><path d="M3 20v-1a6 6 0 0 1 12 0v1" /><circle cx="17" cy="9" r="2.5" /><path d="M17 14a4.5 4.5 0 0 1 4 4.5V20" /></Icon>
+);
+export const HashIcon = (props) => (
+  <Icon {...props}><path d="M5 9h15" /><path d="M4 15h15" /><path d="M10 3 8 21" /><path d="M16 3l-2 18" /></Icon>
+);
+export const BracketsIcon = (props) => (
+  <Icon {...props}><path d="M8 4H5v16h3" /><path d="M16 4h3v16h-3" /></Icon>
+);
+export const TagIcon = (props) => (
+  <Icon {...props}><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z" /><circle cx="7.5" cy="7.5" r="1.5" /></Icon>
+);
+export const PaletteIcon = (props) => (
+  <Icon {...props}><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4-4-7-9-7Z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></Icon>
+);
+export const FileIcon = (props) => (
+  <Icon {...props}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6" /><path d="M9 14h6" /></Icon>
+);
+export const ChevronDownIcon = (props) => (
+  <Icon {...props}><path d="m6 9 6 6 6-6" /></Icon>
+);
+export const CameraIcon = (props) => (
+  <Icon {...props}><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13.5" r="3.5" /></Icon>
+);
+export const MessageCircleIcon = (props) => (
+  <Icon {...props}><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z" /><path d="M8 12h.01" /><path d="M12 12h.01" /><path d="M16 12h.01" /></Icon>
+);
+export const TextFormatIcon = (props) => (
+  <Icon {...props}><path d="M4 18 9 5l5 13" /><path d="M6 13.5h6" /><path d="M16 10h5" /><path d="M18.5 7.5v5" /></Icon>
+);
+export const RingIcon = (props) => (
+  <Icon {...props}><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /><circle cx="12" cy="12" r="4" /></Icon>
+);
+export const MicIcon = (props) => (
+  <Icon {...props}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></Icon>
+);
+export const HeadphonesIcon = (props) => (
+  <Icon {...props}><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="5" height="7" rx="2" /><rect x="16" y="14" width="5" height="7" rx="2" /></Icon>
+);
+export const UndoIcon = (props) => (
+  <Icon {...props}><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></Icon>
+);
+export const RedoIcon = (props) => (
+  <Icon {...props}><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></Icon>
+);
+export const ShieldLockIcon = (props) => (
+  <Icon {...props}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z" /><rect x="9" y="11" width="6" height="5" rx="1" /><path d="M10 11V9.5a2 2 0 0 1 4 0V11" /></Icon>
+);

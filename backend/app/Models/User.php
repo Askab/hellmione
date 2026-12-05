@@ -107,6 +107,11 @@ class User extends Authenticatable
         return $this->morphOne(ProfilePicture::class, 'profile_pictureable');
     }
 
+    public function nameplate(): HasOne {
+
+        return $this->hasOne(Nameplate::class);
+    }
+
     public function coverPicture(): MorphOne {
 
         return $this->morphOne(CoverPicture::class, 'cover_pictureable');

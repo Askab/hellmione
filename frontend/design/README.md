@@ -8,7 +8,13 @@ If a mockup and this document disagree, this document wins for exact values.
 | File        | Screen   | Status        |
 |-------------|----------|---------------|
 | `login.png` | Login    | done (React)  |
-| …           | …        | planned       |
+| – (no mockup) | Register, reset password, email verification | done (React), styled like forgot password |
+| `forgot-your-password.png` | Forgot password | done (React) |
+| `chat-main-with-settings.png` | Main chat view | layout done (React), chat content planned |
+| `settings-profile.png` | Settings – profile | done (React) |
+| `settings-password-change.png` | Settings – password change | done (React) |
+| `settings-style.png` | Settings – style | done (React) |
+| `settings-emoticons.png` | Settings – emoticons | done (React) |
  
 ## Colors
  

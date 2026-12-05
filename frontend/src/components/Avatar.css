@@ -1,0 +1,45 @@
+.avatar {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+}
+
+.avatar__image,
+.avatar__fallback {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar__fallback {
+  display: grid;
+  place-items: center;
+  background: #1d2426;
+  color: var(--accent, #2ee62e);
+  font-weight: 700;
+  font-size: calc(var(--avatar-size) * 0.42);
+}
+
+/* Decorative border image drawn slightly larger than the picture */
+.avatar__border {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  pointer-events: none;
+}
+
+.avatar__status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28%;
+  height: 28%;
+  border: 2px solid #12161b;
+  border-radius: 50%;
+  background: #2ee62e;
+}

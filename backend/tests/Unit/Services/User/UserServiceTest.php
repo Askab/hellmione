@@ -304,21 +304,40 @@ class UserServiceTest extends TestCase
     public function test_verify_returns_false_when_email_already_verified(): void
     {
         $user = Mockery::mock(User::class)->makePartial();
+        $user->email = 'john@test.com';
         $user->shouldReceive('hasVerifiedEmail')->andReturn(true);
         $this->repository->shouldReceive('getById')->with(1)->andReturn($user);
 
-        $this->assertFalse($this->service->verify(1, 'some_hash'));
+        $this->assertFalse($this->service->verify(1, sha1('john@test.com')));
     }
 
-    public function test_verify_marks_email_as_verified_when_not_yet_verified(): void
+    public function test_verify_marks_email_as_verified_when_hash_matches(): void
     {
         $user = Mockery::mock(User::class)->makePartial();
+        $user->email = 'john@test.com';
         $user->shouldReceive('hasVerifiedEmail')->andReturn(false);
-        $user->shouldReceive('markEmailAsVerified')->andReturn(true);
+        $user->shouldReceive('markEmailAsVerified')->once()->andReturn(true);
         $user->shouldReceive('save')->andReturn(true);
         $this->repository->shouldReceive('getById')->with(1)->andReturn($user);
 
-        $this->assertTrue($this->service->verify(1, 'valid_hash'));
+        $this->assertTrue($this->service->verify(1, sha1('john@test.com')));
+    }
+
+    public function test_verify_returns_false_when_hash_does_not_match(): void
+    {
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->email = 'john@test.com';
+        $user->shouldNotReceive('markEmailAsVerified');
+        $this->repository->shouldReceive('getById')->with(1)->andReturn($user);
+
+        $this->assertFalse($this->service->verify(1, sha1('someone-else@test.com')));
+    }
+
+    public function test_verify_returns_false_when_user_not_found(): void
+    {
+        $this->repository->shouldReceive('getById')->with(99)->andReturn(null);
+
+        $this->assertFalse($this->service->verify(99, sha1('john@test.com')));
     }
 
     // ── updateSilent / delete ────────────────────────────────────────────────

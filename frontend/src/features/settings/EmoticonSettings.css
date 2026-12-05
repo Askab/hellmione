@@ -1,0 +1,236 @@
+.emoticon-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  padding: 24px 40px;
+  border: 2px dashed var(--accent, #2ee62e);
+  border-radius: 12px;
+  background: rgba(46, 230, 46, 0.04);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.emoticon-dropzone > svg {
+  flex-shrink: 0;
+  color: var(--accent, #2ee62e);
+}
+
+.emoticon-dropzone > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.emoticon-dropzone strong {
+  font-size: 19px;
+}
+
+.emoticon-dropzone.is-dragging,
+.emoticon-dropzone:hover {
+  background: rgba(46, 230, 46, 0.1);
+}
+
+.emoticon-new {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+  border: 2px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 12px;
+}
+
+.emoticon-new__preview {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.emoticon-new__field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.emoticon-new__help {
+  margin: 6px 0 0;
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+}
+
+.emoticon-new__actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Toolbar */
+.emoticon-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px auto;
+  gap: 16px;
+}
+
+.emoticon-search,
+.emoticon-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 10px;
+  background: rgba(10, 13, 16, 0.5);
+}
+
+.emoticon-search svg,
+.emoticon-sort svg {
+  flex-shrink: 0;
+  color: var(--accent, #2ee62e);
+}
+
+.emoticon-search input,
+.emoticon-sort select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background-color: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+}
+
+.emoticon-sort select option {
+  background: #161c1d;
+}
+
+.emoticon-view {
+  display: flex;
+  gap: 8px;
+}
+
+.emoticon-view .btn {
+  width: 52px;
+  min-height: 46px;
+}
+
+.emoticon-view .btn[aria-pressed='true'] {
+  border-color: var(--accent, #2ee62e);
+  background: color-mix(in srgb, var(--accent, #2ee62e) 18%, transparent);
+  color: var(--accent, #2ee62e);
+}
+
+/* Cards */
+.emoticon-list {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emoticon-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.emoticon-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 16px;
+  border: 1.5px solid rgba(154, 163, 171, 0.3);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.emoticon-card__image {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.emoticon-card__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 19px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emoticon-card__actions {
+  display: flex;
+  gap: 14px;
+}
+
+.emoticon-card__actions .btn {
+  width: 56px;
+}
+
+.emoticon-list--list {
+  gap: 10px;
+}
+
+.emoticon-list--list .emoticon-card {
+  flex-direction: row;
+  padding: 10px 16px;
+}
+
+.emoticon-list--list .emoticon-card__image {
+  width: 44px;
+  height: 44px;
+}
+
+.emoticon-list--list .emoticon-card__name {
+  flex: 1;
+  font-size: 17px;
+}
+
+.emoticon-empty {
+  margin: 12px 0;
+  color: var(--muted, #9aa3ab);
+  text-align: center;
+}
+
+.emoticon-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(154, 163, 171, 0.25);
+}
+
+.emoticon-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emoticon-footer svg {
+  color: var(--accent, #2ee62e);
+}
+
+.emoticon-footer code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(46, 230, 46, 0.12);
+  color: var(--accent, #2ee62e);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .emoticon-toolbar,
+  .emoticon-new {
+    grid-template-columns: 1fr;
+  }
+
+  .emoticon-dropzone {
+    padding: 18px;
+  }
+}

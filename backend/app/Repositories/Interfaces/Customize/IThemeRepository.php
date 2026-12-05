@@ -44,7 +44,7 @@ interface IThemeRepository extends ICommonRepository {
      * @param int $id
      * @return Theme
      */
-    public function getById(int $id) : Theme;
+    public function getById(int $id) : Theme|null;
 	
 	/**
      * Creates a new Theme record
@@ -74,4 +74,18 @@ interface IThemeRepository extends ICommonRepository {
     public function delete(int $id): bool;
 
     public function deleteByUserId(int $id, int $userId) : bool;
+
+    public function getSystemThemes() : Collection;
+
+    public function getUserThemes(int $userId) : Collection;
+
+    public function getActiveThemeId(int $userId) : int|null;
+
+    public function isConnected(int $userId, int $themeId) : bool;
+
+    public function activateForUser(int $userId, int $themeId) : bool;
+
+    public function updateContent(int $id, string $name, string $data) : bool;
+
+    public function deleteWithConnections(int $id) : bool;
 }

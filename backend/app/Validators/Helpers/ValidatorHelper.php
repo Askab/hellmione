@@ -24,4 +24,9 @@ class ValidatorHelper implements IValidatorHelper {
             'data'  => $validator->validated()
         ];
     }
+
+    public function validateOrFail(Request $request, array $rules) : array {
+
+        return Validator::make($request->all(), $rules)->validate();
+    }
 }

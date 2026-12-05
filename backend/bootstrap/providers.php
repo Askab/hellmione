@@ -15,6 +15,7 @@ return [
     App\Providers\HelperServiceProvider::class,
     App\Providers\MessageReactionServiceProvider::class,
     App\Providers\MessageServiceProvider::class,
+    App\Providers\NameplateServiceProvider::class,
     App\Providers\ProfilePictureBorderServiceProvider::class,
     App\Providers\ProfilePictureServiceProvider::class,
     App\Providers\SettingsServiceProvider::class,

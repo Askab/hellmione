@@ -14,11 +14,17 @@ interface IFileService {
 
     public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
 
-    public function getById(int $id) : File;
+    public function getById(int $id) : File|null;
 
     public function create(array $data) : File | null;
 
     public function store(UploadedFile $file, string $customPath = ''): array;
+
+    /**
+     * Stores an uploaded file for the current user and creates its File record.
+     * Returns null if the file could not be moved or saved.
+     */
+    public function upload(UploadedFile $file) : File|null;
 
     public function update(int $id, array $data) : bool;
 

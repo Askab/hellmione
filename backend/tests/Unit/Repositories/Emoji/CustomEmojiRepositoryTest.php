@@ -88,10 +88,9 @@ class CustomEmojiRepositoryTest extends TestCase
         $this->assertDatabaseHas('custom_emojis', ['id' => $emoji->id, 'name' => 'new_name']);
     }
 
-    public function test_update_throws_when_not_found(): void
+    public function test_update_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->update(999, ['name' => 'new_name']);
+        $this->assertFalse($this->repository->update(999, ['name' => 'new_name']));
     }
 
     public function test_delete_removes_record(): void
@@ -104,9 +103,8 @@ class CustomEmojiRepositoryTest extends TestCase
         $this->assertDatabaseMissing('custom_emojis', ['id' => $emoji->id]);
     }
 
-    public function test_delete_throws_when_not_found(): void
+    public function test_delete_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->delete(999);
+        $this->assertFalse($this->repository->delete(999));
     }
 }

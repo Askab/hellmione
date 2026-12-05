@@ -24,7 +24,7 @@ interface IFileRepository extends ICommonRepository {
      * @param int $id
      * @return File
      */
-    public function getById(int $id) : File;
+    public function getById(int $id) : File|null;
 	
 	/**
      * Creates a new File record

@@ -14,4 +14,11 @@ class Theme extends Model
         'created_at',
         'updated_at'
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_system' => 'boolean',
+        ];
+    }
 }

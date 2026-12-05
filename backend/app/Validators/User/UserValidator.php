@@ -112,4 +112,49 @@ class UserValidator implements IUserValidator {
             'user_id'           => 'required|integer|min:1',
         ]);
     }
+
+    // ── /api validation (throws ValidationException) ─────────────────────────
+
+    public function validateProfile(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'name' => [
+                'required', 'string', 'max:500',
+                // The formatted (HTML) name must still contain visible text
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $text = trim(html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+                    if($text === ''){
+                        $fail(__('validation.required', ['attribute' => $attribute]));
+                    } elseif(mb_strlen($text) > 100){
+                        $fail(__('validation.max.string', ['attribute' => $attribute, 'max' => 100]));
+                    }
+                },
+            ],
+            'title'                     => ['nullable', 'string', 'max:100'],
+            'status_text'               => ['nullable', 'string', 'max:300'],
+            'profile_picture_border_id' => [
+                'nullable', 'integer', 'min:0',
+                \Illuminate\Validation\Rule::when(
+                    fn ($input) => (int) ($input['profile_picture_border_id'] ?? 0) > 0,
+                    ['exists:profile_picture_borders,id']
+                ),
+            ],
+        ]);
+    }
+
+    public function validatePasswordChange(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'current_password' => ['required', 'string', 'max:150'],
+            'password'         => ['required', 'string', 'max:150', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
+        ]);
+    }
+
+    public function validateImageUpload(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'image' => ['required', 'file', 'mimes:png,jpg,jpeg,gif,webp', 'max:10240'],
+        ]);
+    }
 }

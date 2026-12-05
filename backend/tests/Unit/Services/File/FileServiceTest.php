@@ -171,4 +171,79 @@ class FileServiceTest extends TestCase
         $this->assertTrue($result['error']);
         $this->assertArrayHasKey('message', $result['data']);
     }
+
+    // ── upload ───────────────────────────────────────────────────────────────
+
+    private function partialService(): FileService
+    {
+        return Mockery::mock(FileService::class, [$this->repository, $this->configService, $this->userService])
+            ->makePartial();
+    }
+
+    private function currentUser(int $id): \App\Models\User
+    {
+        return (new \App\Models\User())->forceFill(['id' => $id]);
+    }
+
+    public function test_upload_stores_file_and_creates_record_for_current_user(): void
+    {
+        $service = $this->partialService();
+        $uploadedFile = Mockery::mock(UploadedFile::class);
+        $service->shouldReceive('store')->once()->with($uploadedFile)->andReturn([
+            'error' => false,
+            'data' => ['filename' => 'plate_123.png', 'extension' => 'png', 'size' => 12.5],
+        ]);
+        $this->userService->shouldReceive('getCurrentUser')->andReturn($this->currentUser(7));
+
+        $file = new File();
+        $this->repository->shouldReceive('create')
+            ->once()
+            ->with(Mockery::on(fn (array $data) => $data['uploader_id'] === 7
+                && $data['name'] === 'plate_123.png'
+                && $data['ext'] === 'png'
+                && $data['size'] === 12.5))
+            ->andReturn($file);
+
+        $this->assertSame($file, $service->upload($uploadedFile));
+    }
+
+    public function test_upload_returns_null_and_creates_nothing_when_store_fails(): void
+    {
+        $service = $this->partialService();
+        $service->shouldReceive('store')->once()->andReturn([
+            'error' => true,
+            'data' => ['message' => 'File upload error!'],
+        ]);
+        $this->repository->shouldNotReceive('create');
+
+        $this->assertNull($service->upload(Mockery::mock(UploadedFile::class)));
+    }
+
+    public function test_upload_returns_null_when_record_cannot_be_created(): void
+    {
+        $service = $this->partialService();
+        $service->shouldReceive('store')->andReturn([
+            'error' => false,
+            'data' => ['filename' => 'a.png', 'extension' => 'png', 'size' => 1],
+        ]);
+        $this->userService->shouldReceive('getCurrentUser')->andReturn($this->currentUser(7));
+        $this->repository->shouldReceive('create')->andReturn(null);
+
+        $this->assertNull($service->upload(Mockery::mock(UploadedFile::class)));
+    }
+
+    public function test_delete_returns_false_when_file_record_does_not_exist(): void
+    {
+        $this->repository->shouldReceive('getById')->with(404)->andReturn(null);
+        $this->repository->shouldNotReceive('delete');
+
+        $this->assertFalse($this->service->delete(404));
+    }
+
+    public function test_get_by_id_returns_null_for_missing_file(): void
+    {
+        $this->repository->shouldReceive('getById')->with(404)->andReturn(null);
+
+        $this->assertNull($this->service->getById(404));
+    }
 }

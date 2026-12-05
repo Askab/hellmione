@@ -46,7 +46,7 @@ class ThemeService implements IThemeService {
         return $this->repository->getAllPaginate($parameters, $searchData);
     }
 
-    public function getById(int $id) : Theme {
+    public function getById(int $id) : Theme|null {
         
         return $this->repository->getById($id);
     }
@@ -99,5 +99,117 @@ class ThemeService implements IThemeService {
         }
 
         return false;
+    }
+
+    // ── /api methods (explicit user id, ownership checked) ───────────────────
+
+    public function getAvailableForUser(int $userId) : Collection {
+
+        return $this->repository->getSystemThemes()
+            ->concat($this->repository->getUserThemes($userId))
+            ->unique('id')
+            ->values();
+    }
+
+    public function getActiveForUser(int $userId) : Theme|null {
+
+        $activeId = $this->repository->getActiveThemeId($userId);
+        $active = $activeId !== null ? $this->repository->getById($activeId) : null;
+
+        // New users have no connection yet: fall back to the first system theme
+        return $active ?? $this->repository->getSystemThemes()->first();
+    }
+
+    public function activateForUser(int $userId, int $themeId) : bool {
+
+        $theme = $this->repository->getById($themeId);
+
+        if($theme === null || (! $theme->is_system && ! $this->repository->isConnected($userId, $themeId))){
+            return false;
+        }
+
+        return $this->repository->activateForUser($userId, $themeId);
+    }
+
+    public function isEditableByUser(int $userId, int $themeId) : bool {
+
+        $theme = $this->repository->getById($themeId);
+
+        return $theme !== null
+            && ! $theme->is_system
+            && $this->repository->isConnected($userId, $themeId);
+    }
+
+    public function createForUser(int $userId, string $name, array $data) : Theme|null {
+
+        return $this->repository->create([
+            'name'    => $name,
+            'data'    => $this->encodeThemeData($name, $data),
+            'user_id' => $userId,
+        ]);
+    }
+
+    public function updateForUser(int $userId, int $themeId, string $name, array $data) : bool {
+
+        if(! $this->isEditableByUser($userId, $themeId)){
+            return false;
+        }
+
+        return $this->repository->updateContent($themeId, $name, $this->encodeThemeData($name, $data))
+            && $this->repository->activateForUser($userId, $themeId);
+    }
+
+    public function deleteForUser(int $userId, int $themeId) : bool {
+
+        if(! $this->isEditableByUser($userId, $themeId)){
+            return false;
+        }
+
+        $wasActive = $this->repository->getActiveThemeId($userId) === $themeId;
+
+        if(! $this->repository->deleteWithConnections($themeId)){
+            return false;
+        }
+
+        $fallback = $this->repository->getSystemThemes()->first();
+
+        if($wasActive && $fallback !== null){
+            $this->repository->activateForUser($userId, $fallback->id);
+        }
+
+        return true;
+    }
+
+    /**
+     * Theme settings as stored in `themes.data` (the format the legacy UI reads):
+     * { name, is-system, data: { body: {...}, accent-color, ... } }
+     */
+    protected function encodeThemeData(string $name, array $data) : string {
+
+        $colors = array_values($data['body']['gradient']['colors']);
+        $angle = (int) $data['body']['gradient']['angle'];
+
+        return json_encode([
+            'name'      => $name,
+            'is-system' => false,
+            'data'      => [
+                'body' => [
+                    'animationClass' => $data['body']['animationClass'] ?? '',
+                    'gradient'       => ['colors' => $colors, 'angle' => $angle],
+                ],
+                'accent-color'              => $data['accent-color'],
+                'bg-main'                   => $colors[0],
+                'bg-main-gradient'          => implode(', ', $colors),
+                'bg-main-gradient-angle'    => $angle,
+                'bg-main-window'            => $data['bg-main-window'],
+                'bg-main-message-container' => $data['bg-main-message-container'],
+                'opacity-window'            => (float) ($data['opacity-window'] ?? 1),
+                'group-name-color'          => $data['group-name-color'],
+                'group-title-color'         => $data['group-title-color'],
+                'my-message-color'          => $data['my-message-color'],
+                'other-message-color'       => $data['other-message-color'],
+                'title-brackets-color'      => $data['title-brackets-color'],
+            ],
+        ]);
     }
 }

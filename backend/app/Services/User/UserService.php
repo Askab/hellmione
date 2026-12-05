@@ -246,6 +246,11 @@ class UserService implements IUserService {
         
         $user = $this->repository->getById($id);
 
+        if($user === null || ! hash_equals(sha1($user->getEmailForVerification()), $hash)){
+
+            return false;
+        }
+
         if($user->hasVerifiedEmail()){
 
             return false;
@@ -262,7 +267,7 @@ class UserService implements IUserService {
         $this->handlePictures($id, $data);
 
         $data['html_name'] = $data['name'];
-        $data['name'] = strip_tags(trim($data['name']));
+        $data['name'] = html_entity_decode(strip_tags(trim($data['name'])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         
         if($this->repository->update($id, $data)){
 

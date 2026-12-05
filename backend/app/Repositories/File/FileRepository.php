@@ -62,7 +62,7 @@ class FileRepository implements IFileRepository {
 	 * @param int $id
 	 * @return File
 	 */
-    public function getById(int $id) : File {
+    public function getById(int $id) : File|null {
 
         return File::find($id);
     }

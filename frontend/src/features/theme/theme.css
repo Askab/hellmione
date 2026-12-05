@@ -1,0 +1,38 @@
+/* Theme background animations (selected in Settings → Style) */
+
+html[data-theme-animation='theme-flow'] .app-shell {
+  background-size: 300% 300%;
+  animation: theme-flow 18s ease infinite;
+}
+
+html[data-theme-animation='theme-aurora'] .app-shell {
+  background-size: 400% 400%;
+  animation: theme-aurora 30s ease-in-out infinite;
+}
+
+html[data-theme-animation='theme-glitch'] .app-shell {
+  animation: theme-glitch 6s steps(1) infinite;
+}
+
+@keyframes theme-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes theme-aurora {
+  0%, 100% { background-position: 0% 0%; filter: hue-rotate(0deg); }
+  50% { background-position: 100% 100%; filter: hue-rotate(25deg); }
+}
+
+@keyframes theme-glitch {
+  0%, 92%, 100% { filter: none; }
+  93% { filter: hue-rotate(90deg) saturate(1.6); }
+  95% { filter: invert(0.08); }
+  97% { filter: hue-rotate(-60deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme-animation] .app-shell {
+    animation: none !important;
+  }
+}

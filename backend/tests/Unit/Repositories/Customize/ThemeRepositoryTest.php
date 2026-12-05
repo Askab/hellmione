@@ -159,10 +159,9 @@ class ThemeRepositoryTest extends TestCase
         $this->repository->update($theme->id, ['name' => 'New Name', 'user_id' => $user->id, 'data' => '{}']);
     }
 
-    public function test_update_throws_when_not_found(): void
+    public function test_update_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->update(999, ['name' => 'X', 'user_id' => 1, 'data' => '{}']);
+        $this->assertFalse($this->repository->update(999, ['name' => 'X', 'user_id' => 1, 'data' => '{}']));
     }
 
     public function test_set_active_makes_given_theme_active_and_others_inactive(): void
@@ -190,10 +189,9 @@ class ThemeRepositoryTest extends TestCase
         $this->assertDatabaseMissing('themes', ['id' => $theme->id]);
     }
 
-    public function test_delete_throws_when_not_found(): void
+    public function test_delete_returns_false_when_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->delete(999);
+        $this->assertFalse($this->repository->delete(999));
     }
 
     public function test_delete_by_user_id_returns_false_for_system_theme(): void
@@ -228,9 +226,110 @@ class ThemeRepositoryTest extends TestCase
         $this->assertDatabaseMissing('users_themes_connections', ['theme_id' => $userTheme->id, 'user_id' => $user->id]);
     }
 
-    public function test_delete_by_user_id_throws_when_theme_not_found(): void
+    public function test_delete_by_user_id_returns_false_when_theme_not_found(): void
     {
-        $this->expectException(\TypeError::class);
-        $this->repository->deleteByUserId(999, 1);
+        $this->assertFalse($this->repository->deleteByUserId(999, 1));
+    }
+
+    // ── /api methods ─────────────────────────────────────────────────────────
+
+    private function makeSystemTheme(string $name = 'Default'): Theme
+    {
+        return Theme::forceCreate(['name' => $name, 'data' => '{}', 'is_system' => true]);
+    }
+
+    private function connect(User $user, Theme $theme, bool $active = false): void
+    {
+        UsersThemesConnection::create(['user_id' => $user->id, 'theme_id' => $theme->id, 'is_active' => $active]);
+    }
+
+    public function test_get_system_themes_returns_only_system_themes(): void
+    {
+        $system = $this->makeSystemTheme();
+        $this->makeTheme(['name' => 'Mine']);
+
+        $this->assertSame([$system->id], $this->repository->getSystemThemes()->pluck('id')->all());
+    }
+
+    public function test_get_user_themes_returns_only_connected_themes(): void
+    {
+        $user = $this->makeUser();
+        $mine = $this->makeTheme(['name' => 'Mine']);
+        $this->makeTheme(['name' => 'Someone else']);
+        $this->connect($user, $mine);
+
+        $this->assertSame([$mine->id], $this->repository->getUserThemes($user->id)->pluck('id')->all());
+    }
+
+    public function test_get_active_theme_id_returns_null_without_active_connection(): void
+    {
+        $user = $this->makeUser();
+        $this->connect($user, $this->makeTheme());
+
+        $this->assertNull($this->repository->getActiveThemeId($user->id));
+    }
+
+    public function test_activate_for_user_creates_missing_connection_and_deactivates_others(): void
+    {
+        $user = $this->makeUser();
+        $old = $this->makeTheme(['name' => 'Old']);
+        $this->connect($user, $old, active: true);
+        $system = $this->makeSystemTheme();
+
+        $this->assertTrue($this->repository->activateForUser($user->id, $system->id));
+
+        $this->assertSame($system->id, $this->repository->getActiveThemeId($user->id));
+        $this->assertSame(1, UsersThemesConnection::where('user_id', $user->id)->where('is_active', true)->count());
+    }
+
+    public function test_activate_for_user_does_not_touch_other_users(): void
+    {
+        $user = $this->makeUser();
+        $other = $this->makeUser();
+        $theme = $this->makeTheme();
+        $this->connect($other, $theme, active: true);
+
+        $this->repository->activateForUser($user->id, $this->makeSystemTheme()->id);
+
+        $this->assertSame($theme->id, $this->repository->getActiveThemeId($other->id));
+    }
+
+    public function test_is_connected(): void
+    {
+        $user = $this->makeUser();
+        $theme = $this->makeTheme();
+
+        $this->assertFalse($this->repository->isConnected($user->id, $theme->id));
+        $this->connect($user, $theme);
+        $this->assertTrue($this->repository->isConnected($user->id, $theme->id));
+    }
+
+    public function test_update_content_changes_name_and_data(): void
+    {
+        $theme = $this->makeTheme();
+
+        $this->assertTrue($this->repository->updateContent($theme->id, 'Renamed', '{"a":1}'));
+
+        $this->assertDatabaseHas('themes', ['id' => $theme->id, 'name' => 'Renamed', 'data' => '{"a":1}']);
+    }
+
+    public function test_delete_with_connections_removes_theme_and_all_connections(): void
+    {
+        $user = $this->makeUser();
+        $theme = $this->makeTheme();
+        $this->connect($user, $theme, active: true);
+
+        $this->assertTrue($this->repository->deleteWithConnections($theme->id));
+
+        $this->assertDatabaseMissing('themes', ['id' => $theme->id]);
+        $this->assertDatabaseMissing('users_themes_connections', ['theme_id' => $theme->id]);
+    }
+
+    public function test_delete_with_connections_refuses_system_theme(): void
+    {
+        $system = $this->makeSystemTheme();
+
+        $this->assertFalse($this->repository->deleteWithConnections($system->id));
+        $this->assertDatabaseHas('themes', ['id' => $system->id]);
     }
 }

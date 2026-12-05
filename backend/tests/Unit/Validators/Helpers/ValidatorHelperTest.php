@@ -4,6 +4,7 @@ namespace Tests\Unit\Validators\Helpers;
 
 use App\Validators\Helpers\ValidatorHelper;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ValidatorHelperTest extends TestCase
@@ -125,5 +126,24 @@ class ValidatorHelperTest extends TestCase
         ]);
 
         $this->assertTrue($result['error']);
+    }
+
+    public function test_validate_or_fail_returns_only_validated_data(): void
+    {
+        $request = Request::create('/', 'POST', ['name' => 'John', 'extra' => 'ignored']);
+
+        $this->assertSame(['name' => 'John'], $this->helper->validateOrFail($request, ['name' => 'required|string']));
+    }
+
+    public function test_validate_or_fail_throws_with_field_keyed_errors(): void
+    {
+        $request = Request::create('/', 'POST', []);
+
+        try {
+            $this->helper->validateOrFail($request, ['name' => 'required']);
+            $this->fail('ValidationException was not thrown');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('name', $e->errors());
+        }
     }
 }

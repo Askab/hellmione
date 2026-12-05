@@ -3,30 +3,74 @@
 ## Stack
  
 - React 19, Vite 8, plain JavaScript (`.jsx`, no TypeScript)
-- Linter: Oxlint (`.oxlintrc.json`). No test runner yet.
+- Routing: React Router (`react-router`, `BrowserRouter` in `main.jsx`, routes in `App.jsx`)
+- Linter: Oxlint (`.oxlintrc.json`). Tests: Vitest + React Testing Library (jsdom).
  
 ## Commands (run in `frontend/`)
  
 - Dev server: `npm run dev` (http://localhost:5173)
 - Lint: `npm run lint`
 - Build: `npm run build`
+- Tests: `npm run test` (watch: `npm run test:watch`). Always use these scripts, not `npx vitest`:
+  `scripts/vitest.mjs` fixes a Windows drive-letter casing bug (`h:\` vs `H:\`) that breaks every test file.
  
 ## Talking to the backend
  
 - Auth is Sanctum SPA cookie auth – see root `CLAUDE.md`. Never store tokens
   or user secrets in `localStorage` / `sessionStorage`.
-- All API requests go through one shared client module (create it in `src/api/`
-  if it doesn't exist yet) that sends `credentials: 'include'`, the `X-XSRF-TOKEN`
-  header and `Accept: application/json`.
-- On `401` redirect to login; on `419` refetch `/sanctum/csrf-cookie` and retry once.
+- All API requests go through `src/api/client.js` (`api.get/post/put/patch/delete`).
+  It sends `credentials: 'include'`, `X-XSRF-TOKEN` and `Accept: application/json`,
+  retries once after `419` (refetches `/sanctum/csrf-cookie`) and throws `ApiError`
+  (`status`, `data`). Never call `fetch` directly; put endpoint wrappers in `src/api/<domain>.js`
+  (like `src/api/auth.js`).
+- Paths are relative (`/api/...`); in dev the Vite proxy (`vite.config.js`) forwards
+  `/api`, `/sanctum` and `/broadcasting` to http://localhost:8000.
+- `401` → the client dispatches `auth:unauthorized`, `AuthProvider` clears the user and
+  `RequireAuth` redirects to `/login`.
+- Auth state: `src/auth/` – `AuthProvider` + `useAuth()` (`user`, `status`, `login`, `logout`),
+  `useAuthConfig()` (`registrationEnabled`), route guards `GuestOnly` / `RequireAuth`.
+- Auth screens live in `src/features/auth/` and share `AuthLayout`, `TextField`, `PasswordField`,
+  `BackToLoginLink` and `formErrors.js` (maps `ApiError` → field errors / form error).
+  Links in backend emails open `/reset-password?token&email` and `/verify-email/:id/:hash?expires&signature`.
+- Uploads: `api.upload(path, { field: File })` (multipart). Check type/size first with
+  `validateImageFile()` from `src/utils/files.js`; the backend validates again.
 - Real-time features use Laravel Echo with Reverb (to be added).
+
+## App structure (logged in)
+
+- `features/shell/AppProviders` (route element) → `ProfileProvider` + `ThemeProvider`, then
+  `AppShell` (header, conversations, chat, members, user bar). Settings open as a modal route
+  `/settings/:page` (`features/settings/SettingsModal`: profile, password, style, emoticons).
+- `useProfile()` – full profile (`avatar_url`, `cover_url`, `nameplate_url`, `border`, `html_name`…);
+  `useTheme()` – themes, active theme, `setPreviewData()` for live preview while editing.
+- Themes are applied as CSS custom properties on `<html>` (`--accent`, `--app-bg`, `--window-bg`, …,
+  see `features/theme/themeUtils.js`); use these variables in new UI instead of fixed colors.
+- Shared UI: `components/Avatar` (picture + border), `UserName` (formatted name),
+  `NameplateBanner` (nameplate image behind a name), `components/password/*` (requirements, strength).
+- Never render `html_name` or other user HTML without `sanitizeInlineHtml()` (DOMPurify).
  
 ## Conventions
  
 - Function components and hooks only.
 - One component per file, PascalCase file names (`MessageList.jsx`).
 - Keep `src/` organized by feature (e.g. `src/features/messages/`), shared UI in `src/components/`.
-- The legacy UI in `backend/resources/` is the reference for behavior and look when porting a feature.
+- Styles: plain CSS file next to the component (`LoginPage.css`), global styles in `src/index.css`
+  (incl. `.sr-only`).
+- The legacy UI is the reference for behavior when porting a feature:
+  Blade templates in `backend/resources/views/`, plain JS in `backend/resources/js/`,
+  CSS, images, fonts and sounds in `backend/public/assets/`. Look at it, but don't import from it.
+  For the look, the mockups in `design/` take precedence over the legacy UI.
+
+## Tests
+
+- Test file next to the code: `Foo.jsx` → `Foo.test.jsx`.
+- Mock API modules with `vi.mock('../../api/auth')`, not `fetch` (except in `src/api/client.test.js`).
+- Render pages with `renderWithRouter(element, { path, url })` from `src/test/`; other routes render
+  `route:<pathname>`, so navigation can be asserted. Provide auth with `<AuthContext value={…}>`.
+- Logged-in pages: `renderWithProviders(element, { auth, profile, theme })` gives auth, profile and
+  theme contexts with mock functions (returned for assertions); `makeFile(name, size, type)` for uploads.
+- Query by role/label (`getByRole`, `getByLabelText`), interact with `userEvent`.
+- Cover the happy path and meaningful edge cases (validation errors, 429, network failure, missing params).
 
 ## Design
 - Mockups are in `design/` (one PNG per screen). Before building or changing a page,

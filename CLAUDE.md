@@ -30,6 +30,13 @@ Laravel Sanctum **SPA (stateful, cookie-based) authentication**:
 ## Cross-cutting rules
  
 - API contract changes touch both sides: update backend route + tests and frontend calls together.
-- JSON API errors use Laravel's default format (`message`, `errors`) – frontend relies on it.
+- SPA endpoints live under `/api` (`backend/routes/api.php`). Their errors use Laravel's default
+  format (`message`, `errors`) – frontend relies on it. Legacy routes (`backend/routes/app/*`)
+  use `{ error, data }` instead; when porting a feature, add a new `/api` endpoint rather than
+  calling the legacy route from React.
+- Production runs on FrankenPHP/Caddy (`backend/Caddyfile`).
+- Uploaded files live in `backend/storage/uploads` (gitignored). System assets (default avatar,
+  borders, seeded emoticons) are `File` rows named `system/...` and must be copied there from the
+  old deployment – a fresh checkout has none, so those images return 404.
 - Code, comments and commit messages in English.
  

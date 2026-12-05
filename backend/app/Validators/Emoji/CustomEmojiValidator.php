@@ -48,4 +48,24 @@ class CustomEmojiValidator implements ICustomEmojiValidator {
             'query'              => 'nullable|string|max:100',
         ]);
     }
+
+    public const IMAGE_RULES = ['required', 'file', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'];
+
+    /**
+     * New emoticon from the SPA: `name` (used as :name: in chat) + `image`.
+     */
+    public function validateApiNew(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'name'  => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:custom_emojis,name'],
+            'image' => self::IMAGE_RULES,
+        ]);
+    }
+
+    public function validateApiImage(Request $request) : array {
+
+        return $this->helper->validateOrFail($request, [
+            'image' => self::IMAGE_RULES,
+        ]);
+    }
 }
