@@ -32,7 +32,7 @@ class FileCreator implements IFileCreator
         // Controller
         'controller.stub' => [
             'name' => '{{singular}}Controller',
-            'folder' => 'app/Http/Controllers',
+            'folder' => 'app/Http/Controllers/Api',
         ],
         // Validator
         'validator_interface.stub' => [

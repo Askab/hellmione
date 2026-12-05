@@ -1,26 +1,57 @@
 {
-    # Ez a rész kötelező, ha azt akarod, hogy a Caddy ne próbáljon 
-    # saját maga admin felületet nyitni, ami néha portütközést okoz.
-    admin off
+	# No admin endpoint (avoids port conflicts)
+	admin off
 
-    frankenphp {
-        worker {
-            file "public/frankenphp-worker.php"
-        }
-    }
+	frankenphp {
+		worker {
+			file "public/frankenphp-worker.php"
+		}
+	}
 }
 
+# One domain for both parts (Sanctum cookie auth needs the same site):
+#   /api, /sanctum, /broadcasting, /up → Laravel (FrankenPHP / Octane)
+#   everything else                    → React SPA build (frontend/dist)
+#
+# SPA_ROOT: absolute path of frontend/dist (default: next to this backend folder).
 hellmione.de, www.hellmione.de {
-    root * public
-    php_server
-    
-    file_server
-    
-    request_body {
-        max_size 209715200
-    }
+	encode zstd gzip
 
-    log {
-        output file access.log
-    }
+	request_body {
+		max_size 200MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), payment=()"
+		-Server
+	}
+
+	@backend path /api/* /sanctum/* /broadcasting/* /up
+	handle @backend {
+		root * public
+		php_server
+	}
+
+	handle {
+		root * {$SPA_ROOT:../frontend/dist}
+
+		# Vite puts hashed files into /assets: cache them forever
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		# Always revalidate the entry page and the service worker
+		@entry path / /index.html /notifications-sw.js /site.webmanifest
+		header @entry Cache-Control "no-cache"
+
+		# Client-side routes (/groups/5, /settings/profile…) fall back to index.html
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file access.log
+	}
 }

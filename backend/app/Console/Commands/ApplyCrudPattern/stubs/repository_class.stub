@@ -62,7 +62,7 @@ class [#Singular#]Repository implements I[#Singular#]Repository {
 	 * @param int $id
 	 * @return [#Singular#]
 	 */
-    public function getById(int $id) : [#Singular#] {
+    public function getById(int $id) : [#Singular#]|null {
 
         return [#Singular#]::find($id);
     }

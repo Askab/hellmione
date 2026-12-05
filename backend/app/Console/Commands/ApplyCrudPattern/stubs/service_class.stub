@@ -26,7 +26,7 @@ class [#Singular#]Service implements I[#Singular#]Service {
         return $this->repository->getAllPaginate($parameters, $searchData);
     }
 
-    public function getById(int $id) : [#Singular#] {
+    public function getById(int $id) : [#Singular#]|null {
         
         return $this->repository->getById($id);
     }

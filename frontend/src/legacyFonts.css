@@ -1,0 +1,62 @@
+/* Fonts used by the formatting of legacy (CKEditor) messages – see message font-family. */
+/* font-display: swap keeps text visible while a font loads. */
+
+@font-face {
+    font-family: 'Uni Sans Thin';
+    src: url('/fonts/Uni-Sans/UniSansThin.otf') format('opentype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Uni Sans Heavy';
+    src: url('/fonts/Uni-Sans/UniSansHeavy.otf') format('opentype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Roboto Black';
+    src: url('/fonts/Roboto/Roboto-Black.otf') format('opentype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Resident Evil Large';
+    src: url("/fonts/Resident-Evil/Resident-Evil-Large.ttf") format('truetype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Pricedown';
+    src: url('/fonts/Pricedown/Pricedown-Bl.otf') format('opentype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Harry P';
+    src: url('/fonts/Harry-P/Harry-P-MVZ6w.ttf') format('truetype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Baby Gemoy';
+    src: url('/fonts/Baby-Gemoy/Baby-Gemoy.ttf') format('truetype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'RansomNote';
+    src: url('/fonts/RansomNote/RansomNote.ttf') format('truetype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Wednesday';
+    src: url('/fonts/Wednesday/Wednesday.ttf') format('truetype');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Silent Hell of Cheryl';
+    src: url('/fonts/Silent-Hill/Silent-Hell-of-Cheryl.ttf') format('truetype');
+    font-display: swap;
+}

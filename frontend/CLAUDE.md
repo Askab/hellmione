@@ -64,10 +64,11 @@
 - Keep `src/` organized by feature (e.g. `src/features/messages/`), shared UI in `src/components/`.
 - Styles: plain CSS file next to the component (`LoginPage.css`), global styles in `src/index.css`
   (incl. `.sr-only`).
-- The legacy UI is the reference for behavior when porting a feature:
-  Blade templates in `backend/resources/views/`, plain JS in `backend/resources/js/`,
-  CSS, images, fonts and sounds in `backend/public/assets/`. Look at it, but don't import from it.
-  For the look, the mockups in `design/` take precedence over the legacy UI.
+- When porting a feature, the removed legacy UI is the reference for behavior:
+  `git show e4b8025:backend/resources/js/<path>` (Blade views: `backend/resources/views/`).
+  For the look, the mockups in `design/` take precedence.
+- Static files in `public/`: `fonts/` (fonts of legacy message formatting, `src/legacyFonts.css`),
+  `sounds/`, `images/`, favicons, `site.webmanifest`, `notifications-sw.js` (web push).
 
 ## Tests
 

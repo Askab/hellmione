@@ -13,39 +13,24 @@ class [#Singular#]Validator implements I[#Singular#]Validator {
         protected IValidatorHelper $helper
     ){}
 
-    public function validateGet(Request $request) : array {
-
-        return [];
-    }
-
     public function validateNew(Request $request) : array {
 
-        return $this->helper->validate($request,[
-            'name'              => 'required|string|max:100',
-			
+        return $this->helper->validateOrFail($request, [
+            'name' => ['required', 'string', 'max:100'],
         ]);
     }
 
     public function validateUpdate(Request $request) : array {
 
-        return $this->helper->validate($request,[
-            'id'                => 'required|integer|min:1',
-            'name'              => 'required|string|max:100',
-			
-        ]);
-    }
-
-    public function validateDelete(Request $request) : array {
-
-        return $this->helper->validate($request,[
-            'id'                => 'required|integer|min:1'
+        return $this->helper->validateOrFail($request, [
+            'name' => ['required', 'string', 'max:100'],
         ]);
     }
 
     public function validateSearch(Request $request) : array {
 
-        return $this->helper->validate($request, [
-            'query'              => 'nullable|string|max:100',
+        return $this->helper->validateOrFail($request, [
+            'query' => ['nullable', 'string', 'max:100'],
         ]);
     }
 }

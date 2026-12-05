@@ -1,0 +1,59 @@
+# Deploying Hellmione
+
+One domain serves both parts (Sanctum cookie auth needs the SPA and the API on the same site):
+
+| Path                                       | Served by                                  |
+|--------------------------------------------|--------------------------------------------|
+| `/api/*`, `/sanctum/*`, `/broadcasting/*`, `/up` | Laravel (`backend/`, FrankenPHP / Octane) |
+| everything else                            | React build (`frontend/dist`), unknown paths → `index.html` |
+
+The config is `backend/Caddyfile`.
+
+## 1. Build the frontend
+
+```bash
+cd frontend
+npm ci
+npm run build          # → frontend/dist
+```
+
+`dist/` is static: rebuild it on every frontend change.
+
+## 2. Backend
+
+```bash
+cd backend
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan config:cache && php artisan route:cache
+```
+
+Required `.env` values for production (names only):
+
+| Variable | Value |
+|---|---|
+| `APP_URL` | `https://hellmione.de` |
+| `FRONTEND_URL` | `https://hellmione.de` (links in emails and push notifications) |
+| `SANCTUM_STATEFUL_DOMAINS` | `hellmione.de,www.hellmione.de` |
+| `SESSION_DOMAIN` | `hellmione.de` (or empty when only one host is used) |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `BROADCAST_CONNECTION` | `pusher` (+ the `PUSHER_*` keys) |
+
+System images (default avatar, borders, seeded emoticons) live in `backend/storage/uploads/system`.
+They are not in git – copy them from the old server.
+
+## 3. Start
+
+From `backend/`:
+
+```bash
+SPA_ROOT=/absolute/path/to/frontend/dist php artisan octane:frankenphp --caddyfile=Caddyfile
+```
+
+`SPA_ROOT` defaults to `../frontend/dist` (relative to `backend/`).
+
+## Checks after deploying
+
+- `https://hellmione.de/` shows the login page; reloading `https://hellmione.de/groups/1` works.
+- `https://hellmione.de/up` returns 200.
+- Logging in works (cookies are set for the domain), and new messages appear live in a second browser.

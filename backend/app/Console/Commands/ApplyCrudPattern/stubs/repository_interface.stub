@@ -24,7 +24,7 @@ interface I[#Singular#]Repository extends ICommonRepository {
      * @param int $id
      * @return [#Singular#]
      */
-    public function getById(int $id) : [#Singular#];
+    public function getById(int $id) : [#Singular#]|null;
 	
 	/**
      * Creates a new [#Singular#] record

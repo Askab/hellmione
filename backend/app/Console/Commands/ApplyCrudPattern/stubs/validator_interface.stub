@@ -2,11 +2,16 @@
 
 namespace App\Validators\Interfaces[#SubNamespaceNs#];
 
-use App\Validators\Interfaces\Common\ICommonValidator;
-
 use Illuminate\Http\Request;
 
-interface I[#Singular#]Validator extends ICommonValidator {
+/**
+ * Each method returns the validated data or throws a ValidationException (422).
+ */
+interface I[#Singular#]Validator {
+
+    public function validateNew(Request $request) : array;
+
+    public function validateUpdate(Request $request) : array;
 
     public function validateSearch(Request $request) : array;
 }

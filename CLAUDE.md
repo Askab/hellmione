@@ -5,8 +5,10 @@ Discord-inspired chat application, being split from a Laravel monolith into:
 - `backend/` – Laravel JSON API + Pusher (WebSockets via Laravel broadcasting). See `backend/CLAUDE.md`.
 - `frontend/` – React SPA (Vite). See `frontend/CLAUDE.md`.
  
-The old Blade/plain-JS frontend still lives in `backend/resources/` and `backend/public/`.
-It is being replaced feature by feature – do not delete it unless asked.
+The old Blade/plain-JS UI was removed (last commit containing it: `e4b8025`). Features not
+ported yet (calls, file uploads in chat, reactions, GIFs, friends, group management, push,
+search, pins) can be looked up there: `git show e4b8025:backend/resources/js/<file>`.
+Deployment (Caddy serves the SPA and proxies the API): see `DEPLOY.md`.
  
 ## Local dev
  
@@ -30,13 +32,13 @@ Laravel Sanctum **SPA (stateful, cookie-based) authentication**:
 ## Cross-cutting rules
  
 - API contract changes touch both sides: update backend route + tests and frontend calls together.
-- SPA endpoints live under `/api` (`backend/routes/api.php`). Their errors use Laravel's default
-  format (`message`, `errors`) – frontend relies on it. Legacy routes (`backend/routes/app/*`)
-  use `{ error, data }` instead; when porting a feature, add a new `/api` endpoint rather than
-  calling the legacy route from React.
+- All endpoints live under `/api` (`backend/routes/api.php`). Errors use Laravel's default
+  format (`message`, `errors`) – frontend relies on it.
 - Production runs on FrankenPHP/Caddy (`backend/Caddyfile`).
 - Uploaded files live in `backend/storage/uploads` (gitignored). System assets (default avatar,
   borders, seeded emoticons) are `File` rows named `system/...` and must be copied there from the
   old deployment – a fresh checkout has none, so those images return 404.
+- Static assets of the SPA (fonts of legacy messages, sounds, logos, favicons, web push service
+  worker) are in `frontend/public/`.
 - Code, comments and commit messages in English.
  

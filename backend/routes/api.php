@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Common\ImageProxyController;
+use App\Http\Controllers\Api\Common\PushSubscriptionController;
 use App\Http\Controllers\Api\Customize\NameplateController;
 use App\Http\Controllers\Api\Customize\ProfilePictureBorderController;
 use App\Http\Controllers\Api\Customize\ThemeController;
@@ -34,6 +36,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/files/{id}', [FileController::class, 'show'])->whereNumber('id')->name('api.files.show');
 
     Route::get('/realtime/config', [RealtimeController::class, 'config']);
+
+    Route::post('/push-subscription', [PushSubscriptionController::class, 'update'])->middleware('throttle:20,1');
+    Route::delete('/push-subscription', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1');
+
+    // Link preview images from hosts that block hotlinking (used by LinkCrawlerJob)
+    Route::get('/proxy/image', [ImageProxyController::class, 'proxy'])->middleware('throttle:120,1')->name('image.proxy');
 
     // Chat
     Route::middleware('throttle:240,1')->group(function () {

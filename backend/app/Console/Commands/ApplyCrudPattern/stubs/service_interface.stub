@@ -13,7 +13,7 @@ interface I[#Singular#]Service {
 
     public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
 
-    public function getById(int $id) : [#Singular#];
+    public function getById(int $id) : [#Singular#]|null;
 
     public function create(array $data) : [#Singular#] | null;
 

@@ -14,6 +14,7 @@ class NewMessageNotification extends Notification
     use Queueable;
 
     protected $senderName;
+
     protected $messageText;
 
     protected int $groupId = 0;
@@ -38,6 +39,7 @@ class NewMessageNotification extends Notification
             ->title($this->senderName)
             ->icon('/favicon-32x32.png')
             ->body($this->messageText)
-            ->data(['url' => route('home', ['groupId' => $this->groupId])]); // A JS oldalon a kattintás kezeléshez
+            // Opened by notifications-sw.js when the notification is clicked
+            ->data(['url' => rtrim(config('app.frontend_url'), '/').'/groups/'.$this->groupId]);
     }
 }

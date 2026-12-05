@@ -11,10 +11,11 @@
 
 ## Commands (run in `backend/`)
 
-- Tests: `php artisan test` – single file/test: `php artisan test --filter=HomeControllerTest`
+- Tests: `php artisan test` – single file/test: `php artisan test --filter=ProfileControllerTest`
 - Format changed files: `vendor/bin/pint --dirty`
 - Routes: `php artisan route:list`
-- Scaffold a new domain (model, provider, repository, service, validator, controller + interfaces):
+- Scaffold a new domain (model, migration, provider, repository, service, validator + interfaces and an
+  `Api\<Namespace>` JSON controller; register its routes in `routes/api.php` yourself):
   `php artisan app:apply-crud-pattern --name=Foo --namespace=Common`
 - Never run `migrate:fresh`, `migrate:reset` or `db:wipe`.
 
@@ -28,10 +29,10 @@ Controller → Validator → Service → Repository → Eloquent model
 ```
 
 - Controllers (`app/Http/Controllers/<Domain>/`) stay thin; they inject interfaces only.
-- Validators: `App\Validators\Interfaces\<Domain>\I<Name>Validator`. Legacy methods use
-  `IValidatorHelper::validate()`, which returns `['error' => bool, 'data' => errors|validated]`.
-  Methods for `/api` use `IValidatorHelper::validateOrFail()`, which returns the validated data
-  or throws `ValidationException` (422, Laravel's default format).
+- Validators: `App\Validators\Interfaces\<Domain>\I<Name>Validator`. Use
+  `IValidatorHelper::validateOrFail()`: returns the validated data or throws `ValidationException`
+  (422, Laravel's default format). The older `validate()` (`['error' => bool, 'data' => …]`) and the
+  `validateNew/Update/Delete` methods built on it are leftovers of the removed legacy controllers.
 - Services: `App\Services\Interfaces\<Domain>\I<Name>Service` – business logic.
 - Repositories: `App\Repositories\Interfaces\<Domain>\I<Name>Repository` – all DB queries.
 - Each domain has its own `app/Providers/<Name>ServiceProvider.php` that binds the
@@ -51,14 +52,16 @@ Controller → Validator → Service → Repository → Eloquent model
   `new PrivateWebsocket($userId, 'message.new', ['id' => …, 'group_id' => …])` → `{ error, data: { type, data } }`
   on `private-websocket.user.{id}`. Payloads carry ids and plain values only (the constructor rejects
   models/collections): events reach every member, and Pusher drops events over ~10 KB.
-  Clients fetch full records from `/api` by id. The legacy Blade UI no longer updates live from them.
+  Clients fetch full records from `/api` by id.
 
 ## Routing (`bootstrap/app.php`)
 
-Routes are registered in the `using:` closure, so **`routes/web.php` is not loaded**.
+The backend is a JSON API only (no web pages): `routes/api.php` (`/api` prefix, Sanctum),
+`routes/channels.php` (broadcast channel auth at `/broadcasting/auth`), `routes/console.php`, `/up`.
+Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the SPA).
 
-- `routes/api.php` – `/api` prefix, `api` middleware, Sanctum (`auth:sanctum`).
-  New SPA endpoints go here (the Vite dev proxy only forwards `/api`, `/sanctum`, `/broadcasting`).
+- `routes/api.php` – every endpoint lives here (the Vite dev proxy forwards `/api`, `/sanctum`,
+  `/broadcasting`; Caddy does the same in production).
   Auth: `login`, `logout`, `user`, `auth/config`, `register`, `forgot-password`, `reset-password`,
   `email/verify/{id}/{hash}` (`signed:relative`). Auth emails link to the SPA
   (`config('app.frontend_url')`, env `FRONTEND_URL`) – see `AuthServiceProvider::boot()`.
@@ -66,34 +69,24 @@ Routes are registered in the `using:` closure, so **`routes/web.php` is not load
   `themes` (+ `{id}/activate`), `emojis` (+ `{id}/image`), `files/{id}`.
   Chat: `groups` (+ `{id}`, `{id}/read`, `{id}/typing`), `groups/{id}/messages` (`?before={messageId}`,
   id-based paging), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
-  The SPA sends plain text; `MessageService::sendText()` escapes it into the legacy `<p>` HTML.
-  Message HTML is sanitized on output with `IHtmlSanitizerService::sanitizeRich()`.
+  Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
+  The SPA sends plain text; `MessageService::sendText()` escapes it into the `<p>` HTML format
+  of stored messages. Message HTML is sanitized on output with `IHtmlSanitizerService::sanitizeRich()`.
   Controllers live in `App\Http\Controllers\Api\<Domain>` and return `JsonResource`s
   (`app/Http/Resources`, no `data` wrapper – `JsonResource::withoutWrapping()`).
-- `routes/app/<domain>.php` – legacy app routes: `web`, `auth`, `throttle:100,1`, `Localization`.
-  Mostly `POST` + named routes, used by the Blade/JS frontend.
-- `routes/socket.php` – WebSocket/WebRTC helpers (`throttle:1000,1`).
-
-## Response formats
-
-- **Legacy** controllers (`routes/app/*`) return `{ "error": bool, "data": ... }`, with HTTP 400
-  for validation/permission errors. Don't change these while the legacy UI still uses them.
-- **New `/api` endpoints** use Laravel's default format: `$request->validate()` / `ValidationException`
-  → 422 `{ message, errors }` (see `Api\AuthController`). Return only the fields the SPA needs.
-- Blade views (`resources/views`) and `resources/js` are legacy.
+- Responses use Laravel's default format: validation → 422 `{ message, errors }`.
+  Return only the fields the SPA needs (never emails of other users).
 
 ## Tests
 
 - Test DB: MySQL `hellmione_test` (set in `phpunit.xml`; credentials from `.env`). XAMPP MySQL must be running.
   Tests using `RefreshDatabase` wipe it – never point tests at `hellmione`.
 - Folder mirrors `app/`, one test class per class:
-  - `tests/Feature/Controllers/…` – HTTP tests (style: `HomeControllerTest.php`)
+  - `tests/Feature/Controllers/Api/…` – HTTP tests of the `/api` controllers
   - `tests/Unit/Services/…` – `Mockery::mock()` the repository/service interfaces
   - `tests/Unit/Repositories/…` – `RefreshDatabase` + real models/factories
   - `tests/Unit/Validators/…`
 - Method names: `test_snake_case_description(): void`.
-- Legacy controller tests: `$this->withoutMiddleware()`, `actingAs()` a user built with
-  `User::factory()->make([...])` (no DB write unless the test needs it).
 - `/api` tests: `RefreshDatabase` + `$this->actingAs($user, 'sanctum')` (`User` has no
   `HasApiTokens`, so `Sanctum::actingAs()` doesn't work). Login/session tests set `sanctum.stateful`
   and send the SPA's `Origin`/`Referer` (see `tests/Feature/Controllers/Api/AuthControllerTest.php`).

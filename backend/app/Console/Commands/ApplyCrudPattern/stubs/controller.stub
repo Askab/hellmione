@@ -1,157 +1,65 @@
 <?php
 
-namespace App\Http\Controllers[#SubNamespaceNs#];
-
-use App\Services\Interfaces\[#SubNamespace#]I[#Singular#]Service;
-use App\Validators\Interfaces\[#SubNamespace#]I[#Singular#]Validator;
+namespace App\Http\Controllers\Api[#SubNamespaceNs#];
 
 use App\Http\Controllers\Controller;
-
-use Illuminate\Http\Request;
+use App\Services\Interfaces\[#SubNamespace#]I[#Singular#]Service;
+use App\Validators\Interfaces\[#SubNamespace#]I[#Singular#]Validator;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
+/**
+ * /api endpoints for [#Plural#]. Register the routes in routes/api.php and consider
+ * returning a JsonResource (app/Http/Resources) instead of the raw model.
+ */
 class [#Singular#]Controller extends Controller
 {
     public function __construct(
         protected I[#Singular#]Service $service,
         protected I[#Singular#]Validator $validator
-    )
-    {}
-	
-	/**
-	* Returns the index View
-	*
-	* @param Request
-	* @return View
-	*/
-    public function index(Request $request) : View 
+    ) {}
+
+    public function index(): JsonResponse
     {
-		return view('pages/index', [
-			
-        ]);
+        return response()->json($this->service->getAll());
     }
-	
-	/**
-	* Creates a [#Singular#]
-	*
-	* @param Request
-	* @return JsonResponse
-	*/
-	public function create(Request $request): JsonResponse
+
+    public function show(int $id): JsonResponse
     {
-        $validationResult = $this->validator->validateNew($request);
+        $model = $this->service->getById($id);
 
-        if($validationResult['error']){
+        abort_if($model === null, 404);
 
-            return response()->json([
-                'error' => true,
-                'messages' => $validationResult['data']
-            ]);
-        }
-
-        $actionResult = $this->service->create($validationResult['data']);
-
-        if($actionResult){
-
-            return response()->json([
-                'error' => false,
-                'message' => __('common/crud.action-success')
-            ]);
-
-        } else {
-
-            return response()->json([
-                'error' => true,
-                'message' => __('common/crud.action-failed')
-            ]);
-        }
+        return response()->json($model);
     }
-	
-	/**
-	* Updates a [#Singular#]
-	*
-	* @param Request
-	* @return JsonResponse
-	*/
-    public function update(Request $request): JsonResponse
+
+    public function store(Request $request): JsonResponse
     {
-        $validationResult = $this->validator->validateUpdate($request);
+        $data = $this->validator->validateNew($request);
 
-        if($validationResult['error']){
+        $model = $this->service->create($data);
 
-            return response()->json([
-                'error' => true,
-                'messages' => $validationResult['data']
-            ]);
-        }
+        abort_if($model === null, 500);
 
-        $id = $validationResult['data']['id'];
-        unset($validationResult['data']['id']);
-
-        $actionResult = $this->service
-            ->update($id, $validationResult['data']);
-
-        if($actionResult){
-
-            return response()->json([
-                'error' => false,
-                'message' => __('common/crud.action-success')
-            ]);
-
-        } else {
-
-            return response()->json([
-                'error' => true,
-                'message' => __('common/crud.action-failed')
-            ]);
-        }
+        return response()->json($model, 201);
     }
-	
-	/**
-	* Deletes a [#Singular#]
-	*
-	* @param Request
-	* @return JsonResponse
-	*/
-    public function delete(Request $request): JsonResponse
+
+    public function update(Request $request, int $id): JsonResponse
     {
-        $validationResult = $this->validator->validateDelete($request);
+        abort_if($this->service->getById($id) === null, 404);
 
-        if(isset($validationResult['error']) && $validationResult['error'] === true){
+        $data = $this->validator->validateUpdate($request);
 
-            return response()->json([
-                'error' => true,
-                'messages' => $validationResult['data']
-            ], 400);
-        }
+        abort_unless($this->service->update($id, $data), 500);
 
-        $id = $validationResult['data']['id'];
+        return response()->json($this->service->getById($id));
+    }
 
-        unset($validationResult['data']['id']);
+    public function destroy(int $id): JsonResponse
+    {
+        abort_if($this->service->getById($id) === null, 404);
+        abort_unless($this->service->delete($id), 500);
 
-        $publication = $this->service->getById($id);
-
-        if($publication == null){
-            return response()->json([
-                'error' => true,
-                'message' => __('common/crud.action-failed')
-            ]);
-        }
-
-        $actionResult = $this->service->delete($id);
-
-        if($actionResult){
-            return response()->json([
-                'error' => false,
-                'message' => __('common/crud.action-success')
-            ]);
-        } else {
-            return response()->json([
-                'error' => true,
-                'message' => __('common/crud.action-failed')
-            ]);
-        }
+        return response()->json(null, 204);
     }
 }

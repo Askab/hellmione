@@ -20,7 +20,7 @@ class ApplyCrudPattern extends Command
      *
      * @var string
      */
-    protected $description = 'Command description';
+    protected $description = 'Scaffold a domain: model, migration, provider, repository, service, validator (+ interfaces) and an /api controller';
 
     public function __construct(
         protected IFileCreator $fileCreator
