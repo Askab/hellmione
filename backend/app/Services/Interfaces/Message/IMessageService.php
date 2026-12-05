@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\Interfaces\Message;
+
+use App\Models\Message;
+
+use App\Models\MessagePinnedItem;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+interface IMessageService {
+
+    public function getAll() : Collection;
+
+    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
+
+    public function getById(int $id) : Message;
+
+    /**
+     * Returns an array of MessageReaction records that belong to a given message.
+     *
+     * The returned array will contain the following keys:
+     * - emoji: The emoji of the reaction.
+     * - count: The number of users who reacted with the given emoji.
+     * - users: An array of User records who reacted with the given emoji.
+     *
+     * @param int $messageId The ID of the message to get reactions for.
+     * @return array An array of MessageReaction records.
+     */
+    public function getMessageReactions(int $messageId) : array;
+
+    /**
+     * Returns a collection of Message records that belong to a given group and have a larger id than a given last message id.
+     *
+     * This function is used for infinite scrolling in the chat.
+     *
+     * @param int $groupId The ID of the group to get messages from.
+     * @param int $timestamp The timestamp of the last message to get messages newer than.
+     * @return Collection A collection of Message records.
+     */
+    public function getMessagesByScrolling(int $groupId, int $timestamp): Collection;
+
+    /**
+     * Search for messages in a given group that belong to a given user and match a given query.
+     *
+     * @param int $groupId The ID of the group to search in.
+     * @param string $searchQuery The query to search for.
+     *
+     * @return Collection A collection of Message records that match the query.
+     */
+    public function search(int $groupId, string $searchQuery) : Collection;
+
+    /**
+     * Pins the message
+     * 
+     * @param array $data
+     * @return void
+     */
+    public function togglePin(array $data) : MessagePinnedItem;
+
+    public function handleSeenAt(int $groupId) : bool;
+
+    public function create(array $data, int $type = 1) : Message | null;
+
+    public function sendMessage(array $data, int $type = 1, bool $includeCurrentUser = false) : Message|null;
+
+    public function update(int $id, array $data) : bool;
+
+    public function delete(int $id) : bool;
+
+    /**
+     * Deletes a Message attachment by message id and file_id
+     *
+     * @param array $data
+     * @return bool
+     */
+    public function deleteAttachment(array $data): bool;
+
+    public function handleTyping(int $groupId) : bool;
+}

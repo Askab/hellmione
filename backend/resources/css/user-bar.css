@@ -1,0 +1,88 @@
+.current-user-component {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    height: 10%;
+    width: 100%;
+    border-top: 1px solid grey;
+    /*border-right: 1px solid grey;*/
+}
+
+.current-user-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+
+.current-user-left-container {
+    display: flex;
+    flex-direction: column;
+    width: 20%;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+}
+
+.user-status-img-ctr {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-left: 5px;
+    cursor: pointer;
+}
+
+.user-status-img-ctr img {
+    width: 20px;
+    height: 20px;
+}
+
+.current-user-left-container .current-user-pic {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+}
+
+.current-user-right-container {
+    display: flex;
+    flex-direction: column;
+    width: 90%;
+    height: 100%;
+    margin-left: 10px;
+    font-size: 15px;
+}
+
+.current-user-name p {
+    display: inline;
+}
+
+.current-user-status-text {
+    color: white;
+}
+
+#user-bar-settings-button:hover i {
+    animation: user-bar-cog-spin infinite 1s linear;
+}
+
+.current-user-header-container {
+    display: flex;
+    flex-direction: row;
+}
+
+.current-user-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    width: 50%;
+}
+
+@media (max-width: 768px) {
+    .current-user-left-container {
+        display: flex;
+        width: 40%;
+        height: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+}

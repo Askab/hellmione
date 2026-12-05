@@ -1,0 +1,57 @@
+.reaction-info-modal {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    top: 20%;
+    left: 50%;
+    width: 200px;
+    background: #2f3136;
+    color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    font-family: sans-serif;
+    z-index: 9999;
+}
+
+.reaction-info-modal-header {
+        display: flex;
+    padding: 8px;
+    justify-content: space-between;
+    border-bottom: 1px solid #444;
+}
+
+.reaction-tabs {
+  display: flex;
+    flex-direction: row;
+    border-bottom: 1px solid #444;
+}
+
+.tab-button {
+    flex: 1;
+    padding: 5px 0;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: #ccc;
+    display: flex;
+    justify-content: center;
+}
+
+.tab-button.active {
+  color: #fff;
+  border-bottom: 2px solid #7289da;
+}
+
+.reaction-content {
+      display: flex;
+    flex-direction: column;
+    padding: 10px;
+}
+
+.reaction-content div.user {
+  margin: 2px 0;
+}
+
+.reacted {
+  background-color: #7289da;
+}

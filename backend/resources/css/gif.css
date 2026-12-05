@@ -1,0 +1,92 @@
+.window-content .gif-body-container .search-input-container input[type="text"]::-webkit-input-placeholder { 
+    /* Chrome/Opera/Safari */ color: white; 
+}
+
+.window-content .gif-body-container .search-input-container input[type="text"] {
+    border: 1px solid gray;
+    border-radius: 5px;
+    padding: 5px;
+    color: white;
+    background-color: var(--input-background);
+    width: 93%;
+}
+
+.gif-body-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    height: 75%;
+    margin-bottom: 10px;
+}
+
+.gif-body-container .search-input-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.gif-search-results-container {
+    display: grid;
+    /* 3 egyenlő oszlop */
+    grid-template-columns: repeat(3, 1fr); 
+    /* Ez a kulcs: a sorok magassága automatikusan igazodik */
+    grid-auto-rows: min-content; 
+    gap: 10px;
+    padding: 10px;
+    
+    /* Fix magasság a görgetéshez */
+    height: 480px;
+    overflow-y: auto;
+    
+    /* Balra zárjuk, hogy ne legyenek fura hézagok */
+    align-items: start;
+}
+
+.gif-item-container {
+    width: 100%;
+    display: block;
+}
+
+.gif-item-container img {
+    width: 100%;
+    /* Levesszük a fix magasságot, hogy ne legyen levágva! */
+    height: auto; 
+    display: block;
+    border-radius: 4px;
+    transition: transform 0.2s ease;
+    cursor: pointer;
+}
+
+.gif-message-thumbnail {
+    height: 200px;
+}
+
+.gif-item-favourites-button {
+    position: relative;
+    top: 40px;
+    left: 5px;
+    cursor: pointer;
+}
+
+ @media (max-width: 768px) {
+    
+    #select-gif-modal {
+        width: 100% !important;
+        height: 90% !important;
+    }
+
+    .gif-body-container {
+        width: 100% !important;
+        height: 95% !important;
+    }
+
+    .gif-search-results-container {
+        height: 90% !important;
+    }
+
+    .window-content .gif-body-container .search-input-container input[type="text"] {
+        width: 87%;
+    }
+ }

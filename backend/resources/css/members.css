@@ -1,0 +1,110 @@
+.group-members-list {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    padding: 10px;
+    margin: 0;
+}
+
+.group-members-list-open {
+    transform: translateX(0%);
+    transition: transform 0.3s ease-in-out;
+    width: 90%;
+    border-left: 1px solid #2b2d31;
+    padding: 10px;
+    /*background-color: #2b2d31;*/
+    backdrop-filter: blur(6px);
+    height: 70%;
+    border-bottom-left-radius: 20px;
+}
+
+.group-member .boost-label {
+    font-size: 10px;
+}
+
+.group-members-list .group-member {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /*margin-bottom: 10px;
+    /*border: 1px solid gray;*/
+    padding: 5px;
+    /*border-radius: 10px;*/
+    width: 100%;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.group-member-upper-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+}
+
+.group-member-name {
+    color: white;
+}
+
+.group-members-list .group-member .group-member-name {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 5px;
+    cursor: pointer;
+}
+
+.group-members-list .group-member .group-member-name p {
+    margin: 0;
+    display: inline;
+}
+
+.member-list-phone-icon {
+    color: green;
+    margin-right: 5px;
+    animation: glow 1s infinite alternate;
+}
+
+.group-member-data-holder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.group-member-status {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 15px;
+    margin-left: 5px;
+}
+
+.group-member-status-offline {
+    opacity: 0.35; 
+}
+
+/* Opcionális: ha ráviszi az egeret (hover), kicsit visszavilágosodhat, mint Discordon */
+.group-member-status-offline:hover {
+    opacity: 0.6;
+}
+
+.group-member-count-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 5px;
+    margin-right: 5px;
+    color: var(--group-name-color);
+    font-size: 14px;
+    width: 100%;
+    justify-content: center;
+    border-bottom: 1px solid #8d8d8d38;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+}
+
+/*@media only screen and (max-width: 600px) {
+    .group-members-list {
+        display: none;
+    }
+}*/

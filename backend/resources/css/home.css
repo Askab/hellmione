@@ -1,0 +1,591 @@
+/**
+* Loading mask
+*/
+.loading-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-main);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-spinner {
+    border: 4px solid var(--input-background);
+    border-top: 4px solid var(--accent-color);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+.logo-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.nav-button-container {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}
+
+.no-current-group-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-main);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: var(--accent-color);
+}
+
+/* Alapvető konténer */
+.home-section {
+    display: flex;
+    flex-direction: row;
+    height: 100vh; /* A viewport magasságának 100%-a */
+    width: 100vw;
+    overflow: hidden;
+    grid-template-columns: 320px 1fr; /* Alapértelmezett asztali elrendezés */
+}
+
+/* Bal oldali konténer (Szobák) */
+.home-left-container {
+    /*background: var(--bg-main);*/
+    z-index: 10;
+    width: 23%; /* Kissé keskenyebbre vettem, hogy több hely maradjon a chatnek */
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #8d8d8d38;
+}
+
+.home-left-container-open {
+    transform: translateX(0) !important;
+    transition: transform 0.3s ease;
+}
+
+/* Jobb oldali konténer (Chat) */
+.home-right-container {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* Mobil nézet (pl. 992px alatt) */
+@media (max-width: 991px) {
+    .home-section {
+        grid-template-columns: 1fr; /* Csak egy oszlop */
+    }
+
+    /* A bal oldalsávot kitoljuk a képből balra */
+    .home-left-container {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 280px;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 1001;
+    }
+
+    /* A taglistát (jobb oldal a chaten belül) kitoljuk jobbra */
+    .group-members-list {
+        position: fixed;
+        right: 0;
+        top: 50px;
+        bottom: 0;
+        width: 20%;
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+        z-index: 10;
+        display: block !important; /* Biztosítjuk, hogy ne legyen display:none */
+    }
+
+    /* Ha aktívak, behúzzuk őket */
+    .home-left-container.active, 
+    .group-members-list.active {
+        transform: translateX(0);
+    }
+
+    /* Overlay sötétítés */
+    #overlay.active {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 1000;
+    }
+}
+
+/* Belső tartalom kezelése asztali gépen */
+@media (min-width: 992px) {
+    .group-content-content-container {
+        display: grid;
+        grid-template-columns: 1fr 250px; /* Üzenetek | Taglista */
+        flex: 1;
+        overflow: hidden;
+    }
+}
+
+.home-section {
+    display: flex;
+    height: 94vh;
+    width: 100vw;
+    overflow: hidden;
+}
+
+.home-right-container {
+    flex: 1; /* Kitölti a maradék helyet */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Fontos! */
+}
+
+/* Minden sor (szoba vagy tag) egy vízszintes flexbox */
+.group-list-container > div, .user-item { 
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    gap: 12px; /* Távolság az avatar és a név között */
+}
+
+/* Az avatar ne nyomódjon össze */
+.profile-picture-holder {
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.profile-picture-holder img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* A szöveges rész */
+.call-bar-group-name, .current-group-meta {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.call-bar-group-name span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* Ha túl hosszú a név, rakjon pontokat */
+}
+
+.current-user-component {
+    margin-top: auto; /* Mindig alul legyen */
+    padding: 10px;
+    /*background: var(--bg-main);*/
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    border-top: 1px solid #8d8d8d38;
+}
+
+.current-user-container {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}
+
+.current-user-data-container {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    /*margin-bottom: 10px;*/
+    width: 70%;
+}
+
+.current-user-left-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    /*padding: 10px;*/
+}
+
+.user-status-img-ctr {
+    position: absolute;
+    z-index: 5;
+    height: 15px;
+    width: 15px;
+    bottom: 24px;
+    left: 18px;
+    cursor: pointer;
+}
+
+.current-user-right-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    margin-left:5px;
+}
+
+.current-user-header-container {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-items: center;
+    height: 25px;
+    font-size: 14.5px;
+}
+
+/*.current-user-header-container span:first-child {
+    margin-right: 5px;
+}*/
+
+.current-user-title {
+    display: flex;
+    font-size: 13px;
+    margin-left: 5px;
+}
+
+.current-user-name {
+    color: white;
+}
+
+.current-user-name p {
+    display: flex;
+    /*align-items: center;
+    justify-items: center;*/
+}
+
+.current-user-status-text {
+    color: white;
+    font-size: 12px;
+}
+
+.current-user-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    width: 30%;
+}
+
+.user-info-mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.user-actions-mini {
+    display: flex;
+    gap: 5px;
+}
+
+/* A csoportok listája */
+.group-list-container {
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* Egy elem (avatar + név) a listában */
+.group-list-container > div {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    gap: 12px;
+}
+
+/* A név és a kiegészítő infó (pl. Heir of Fire) konténere */
+.call-bar-group-name, .current-group-meta {
+    display: flex;
+    flex-direction: column; /* Egymás ALÁ rakja a nevet és a rangot */
+    justify-content: center;
+    line-height: 1.2;
+}
+
+.current-group-name {
+    font-weight: bold;
+    color: #ffffff;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.group-content-content-container {
+    display: flex; /* Egymás mellé rakja az üzeneteket és a tagokat */
+    flex: 1;
+    overflow: hidden;
+    height: 100%;
+}
+
+.message-list-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Távolság az egyes üzenetek között */
+    background: var(--bg-main-message-container);
+    height: 100%;
+}
+
+.group-members-list {
+    width: 20%;
+    border-left: 1px solid #2b2d31;
+    padding: 10px;
+    /*background-color: var(--bg-main);*/
+}
+
+/* A kis gombok (mic, sound, settings) */
+.user-bar-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.user-bar-buttons button {
+    background: #313338;
+    border: none;
+    color: #b5bac1;
+    padding: 5px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.current-group-action-buttons {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.current-group-action-button {
+    display: flex;
+    width: 50px;
+    height: 50px;
+    margin-left: 10px;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--accent-color);
+    font-weight: bold;
+    color: black;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.current-group-header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 20px;
+    /*background: var(--bg-main);*/
+    border-bottom: 1px solid #8d8d8d38;
+    min-height: 70px; /* Fix magasság, hogy ne ugráljon */
+}
+
+.group-header-left-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.current-group-action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap; /* Ha mobilon nem fér el, törjön több sorba */
+    justify-content: flex-end;
+}
+
+/* Egy üzenet blokkja */
+.message-item { 
+    display: flex;
+    gap: 15px;
+    align-items: flex-start;
+}
+
+.message-item img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.message-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Név és dátum egy sorban */
+.message-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.message-user-name {
+    color: var(--neon-green);
+    font-weight: bold;
+}
+
+.message-input-container {
+    padding: 10px 20px;
+}
+
+.message-input-button-container {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+/* A nagy négyzet alakú gombok stílusa */
+.message-input-button-container button {
+    border: 2px solid var(--neon-green);
+    color: var(--neon-green);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.message-input-button-container button:hover {
+    background: var(--neon-green);
+    color: black;
+}
+
+.show-current-group-action-buttons-container {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: 10px;
+    padding: 5px;
+}
+
+@media (max-width: 768px) {
+    /* Rejtsük el a keresőt mobilon, hogy maradjon hely a telefonnak */
+    #current-group-message-search {
+        display: none;
+    }
+    
+    /* A jobb oldali taglistát alapból rejtsük el */
+    .group-members-list {
+        display: none;
+    }
+
+    .home-left-container {
+        width: 100%; /* Mobilon teljes szélesség, ha épp látható */
+    }
+
+    .show-current-group-action-buttons-container {
+        display: flex;
+    }
+
+    .user-status-img-ctr {
+        height: 25px;
+        width: 25px;
+        bottom: 12px;
+        left: 12px;
+    }
+
+    .current-group-meta {
+        font-size: 0.9em !important;
+    }
+}
+
+@media (max-width: 900px) {
+    /* A bal oldali sávot kitoljuk a képből */
+    .home-left-container {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 3;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Amikor megkapja a JS-től az osztályt, beúszik */
+    .home-left-container.mobile-active {
+        transform: translateX(0);
+    }
+
+    /* A jobb oldali taglistát mobilon teljesen elrejtjük (vagy gombra tesszük) */
+    .group-members-list {
+        display: none;
+    }
+
+    /* A fejléc ikonjait görgethetővé tesszük, ha nem férnek el */
+    .current-group-action-buttons {
+        overflow-x: auto;
+        white-space: nowrap;
+        max-width: 160px; /* Vagy amennyi hely marad */
+        gap: 15px;
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+
+    .current-group-action-button {
+        width: 30px;
+        height: 30px;
+    }
+
+    /* A keresőmezőt mobilon szedd ki vagy tedd egy ikon mögé */
+    #current-group-message-search {
+        display: none; 
+    }
+}
+
+.current-user-component {
+    padding: 15px; /* Növeld meg kicsit */
+}
+
+.user-actions-mini {
+    gap: 8px; /* Több hely a mikrofon/hangszóró ikonok között */
+}
+
+.overlay-open {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+}
+
+/* Group files */
+.group-files-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    overflow-y: scroll;
+}
+
+.group-files-container .message-profile-picture {
+    display: flex;
+    width: 10%;
+    height: 100%;
+}

@@ -1,0 +1,23 @@
+.message-send-error-modal {
+    width: 300px !important;
+    height: 200px !important;
+
+    /* Position the modal in the center of the screen */
+    position: absolute;
+    top: 25%;
+    left: 0;
+}
+
+.message-send-error-modal .window-content {
+    display: flex;
+    padding: 15px;
+    /* overflow-y: auto; */
+    height: 55%;
+    justify-content: center;
+    align-items: center;
+}
+
+.message-send-error-modal .window-content h2 {
+    color: white;
+    font-size: 25px;
+}

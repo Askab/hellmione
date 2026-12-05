@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Services\Interfaces[#SubNamespaceNs#];
+
+use App\Models\[#Singular#];
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+interface I[#Singular#]Service {
+
+    public function getAll() : Collection;
+
+    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
+
+    public function getById(int $id) : [#Singular#];
+
+    public function create(array $data) : [#Singular#] | null;
+
+    public function update(int $id, array $data) : bool;
+
+    public function delete(int $id) : bool;
+}

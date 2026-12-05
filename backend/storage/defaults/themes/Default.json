@@ -1,0 +1,24 @@
+{
+    "name": "Default",
+    "is-system": true,
+    "data": {
+        "body": {
+            "animationClass" : "",
+            "gradient" : {
+                "colors": ["#2C2D32"],
+                "angle": 90
+            }
+        },
+        "accent-color": "#45CC2D",
+        "bg-main": "#2C2D32",
+        "bg-main-gradient": "#2C2D32",
+        "bg-main-gradient-angle": 90,
+        "bg-main-window": "#2C2D32",
+        "bg-main-message-container": "#2C2D32",
+        "group-name-color": "#B5E61D",
+        "group-title-color": "#B5E61D",
+        "my-message-color": "#55AF56",
+        "other-message-color": "#F0F0F0",
+        "title-brackets-color": "#499144"
+    }
+}

@@ -1,0 +1,26 @@
+{
+    # Ez a rész kötelező, ha azt akarod, hogy a Caddy ne próbáljon 
+    # saját maga admin felületet nyitni, ami néha portütközést okoz.
+    admin off
+
+    frankenphp {
+        worker {
+            file "public/frankenphp-worker.php"
+        }
+    }
+}
+
+hellmione.de, www.hellmione.de {
+    root * public
+    php_server
+    
+    file_server
+    
+    request_body {
+        max_size 209715200
+    }
+
+    log {
+        output file access.log
+    }
+}

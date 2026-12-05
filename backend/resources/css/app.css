@@ -1,0 +1,244 @@
+@import "@fortawesome/fontawesome-free/css/all.css";
+
+@import 'tailwindcss';
+@import 'bootstrap';
+@import "@fancyapps/ui/dist/fancybox/fancybox.css";
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@import './fonts.css';
+
+/**
+* Color vars
+*/
+:root {
+    /*--accent-color: #2CFF05;*/
+    --accent-color: #45CC2D;
+    --bg-main: #2C2D32;
+    --bg-main-gradient: #2C2D32;
+    --bg-main-gradient-angle: 90;
+    --bg-main-window: #2C2D32;
+    --bg-main-message-container: #2C2D32;
+
+    --opacity-window: 0.8;
+    --opacity-message-container: 0.8;
+
+    --input-placeholder: #45663F;
+    --input-background: #181818;
+
+    --group-name-color: #B5E61D;
+    --group-title-color: #B5E61D;
+
+    --my-message-color: #55AF56;
+    --other-message-color: #F0F0F0;
+
+    --title-brackets-color: #499144;
+    --warning-red-color: #FFA09B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    animation: none !important;
+  }
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* Megakadályozza, hogy az egész oldal "elcsússzon" */
+    background: var(--bg-main-gradient);
+
+    /*background: #2A7B9B;
+    background: linear-gradient(90deg,rgba(42, 123, 155, 1) 0%, rgba(87, 199, 133, 1) 50%, rgba(237, 221, 83, 1) 100%);*/
+}
+
+@media (max-width: 900px) {
+
+    html, body {
+        position:fixed;
+        height: 100% !important;
+        width: 100% !important;
+        overflow: hidden;
+    }
+}
+
+/*
+* CKEditor css
+*/
+@import './3rdParty/CKEditor5/ckeditor5.css';
+
+.ck-reset_all :not(.ck-reset_all-excluded *), .ck.ck-reset_all {
+    color: var(--accent-color) !important;
+}
+
+:root {
+  --ck-color-base-background: rgba(0,0,0,0.1);
+  --ck-color-base-border: hsl(240, 4%, 24%);
+  --ck-color-text: hsl(0, 0%, 98%);
+  /* Add more variables for specific UI elements */
+}
+
+.ck .ck-editor__main {
+    color: var(--input-placeholder);
+}
+
+.ck-table-show-hidden-borders, .ck .ck-content, .ck-editor__editable, .ck-rounded-corners, .ck-editor__editable_inline, .ck-focused {
+    background-color: rgba(0,0,0,0.1) !important;
+    color: var(--input-placeholder) !important;
+}
+
+/*.ck.ck-editor__editable.ck-focused:not(.ck-editor__nested-editable) {
+    color: var(--input-placeholder);
+}*/
+
+.ck .ck-placeholder {
+    color: var(--input-placeholder);
+}
+
+.ck .ck-placeholder:before, .ck.ck-placeholder:before {
+    color: var(--input-placeholder) !important;
+}
+
+.ck-button__label {
+    background-color: hsl(270, 1%, 29%);
+    color: white;
+}
+
+.ck-editor__editable_inline {
+    min-height: 120px;
+}
+
+.ck-rounded-corners .ck.ck-editor__main>.ck-editor__editable, .ck.ck-editor__main>.ck-editor__editable.ck-rounded-corners {
+    min-height: 10px;
+}
+
+.slash-command-panel {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.image-inline {
+    width: 200px;
+}
+
+/**
+* End CKEditor css
+*/
+
+/* Animations */
+@import './animations/auth.css';
+@import './animations/messages.css';
+@import './animations/body.css';
+@import './animations/body-style.css';
+@import './animations/buttons.css';
+
+@import './login.css';
+@import './modal.css';
+@import './navbar.css';
+@import './pagination.css';
+@import './home.css';
+@import './conversations-sidebar.css';
+@import './user.css';
+/*@import './user-bar.css';*/
+@import './message.css';
+@import './embedded.css';
+@import './reactions.css';
+@import './buttons.css';
+@import './windows.css';
+@import './file.css';
+@import './status-menu.css';
+
+@import './file-blocks/audio-file-block.css';
+
+@import './settings/menu.css';
+@import './settings/profile.css';
+@import './settings/password.css';
+@import './settings/style.css';
+@import './settings/emoticons.css';
+@import './settings/logout.css';
+
+@import './profile-picture.css';
+@import './profile-card.css';
+@import './profile-settings.css';
+
+@import './voice.css';
+
+@import './members.css';
+@import './gif.css';
+
+@import './window/friends.css';
+@import './window/pending-friends.css';
+@import './window/groups.css';
+@import './window/create-group.css';
+@import './window/edit-group.css';
+@import './window/mute-group.css';
+@import './window/user-files.css';
+@import './window/settings.css';
+@import './window/user-profile.css';
+@import './window/message-send-error.css';
+
+@import './context-menu/group-sidebar.css';
+
+html, body {
+    min-height: 100vh;
+    /*min-width: 100vh;*/
+    min-width: 100%;
+    padding: 0;
+}
+
+.divider:after,
+.divider:before {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #eee;
+}
+.h-custom {
+    height: calc(100% - 73px);
+}
+@media (max-width: 450px) {
+    .h-custom {
+        height: 100%;
+    }
+}
+
+.hellmione-generic-form-input {
+    background-color: var(--input-background);
+    color: white;
+    border: 1px solid var(--accent-color);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.hellmione-link {
+    color: var(--accent-color);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/**
+* Scrollbars
+*/
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: var(--input-background);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--accent-color);
+    border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-color);
+}

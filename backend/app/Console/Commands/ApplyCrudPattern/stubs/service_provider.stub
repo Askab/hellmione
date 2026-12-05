@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+
+use App\Repositories\Interfaces\[#SubNamespace#]I[#Singular#]Repository;
+use App\Repositories\[#SubNamespace#][#Singular#]Repository;
+
+use App\Services\Interfaces\[#SubNamespace#]I[#Singular#]Service;
+use App\Services\[#SubNamespace#][#Singular#]Service;
+
+use App\Validators\Interfaces\[#SubNamespace#]I[#Singular#]Validator;
+use App\Validators\[#SubNamespace#][#Singular#]Validator;
+
+class [#Singular#]ServiceProvider extends ServiceProvider
+{
+    /**
+     * Register services.
+     */
+    public function register(): void
+    {
+        $this->app->singleton(I[#Singular#]Repository::class, [#Singular#]Repository::class);
+
+        $this->app->singleton(I[#Singular#]Service::class, [#Singular#]Service::class);
+
+        $this->app->singleton(I[#Singular#]Validator::class, [#Singular#]Validator::class);
+
+        //$this->app->singleton(I[#Singular#]ServiceProxy::class, [#Singular#]ServiceProxy::class);
+    }
+
+    /**
+     * Bootstrap services.
+     */
+    public function boot(): void
+    {
+        //
+    }
+}

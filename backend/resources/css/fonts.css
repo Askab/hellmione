@@ -1,0 +1,49 @@
+@font-face {
+    font-family: 'Uni Sans Thin';
+    src: url('/public/assets/fonts/Uni-Sans/UniSansThin.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Uni Sans Heavy';
+    src: url('/public/assets/fonts/Uni-Sans/UniSansHeavy.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Roboto Black';
+    src: url('/public/assets/fonts/Roboto/Roboto-Black.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Resident Evil Large';
+    src: url("/public/assets/fonts/Resident-Evil/Resident-Evil-Large.ttf") format('truetype');
+}
+
+@font-face {
+    font-family: 'Pricedown';
+    src: url('/public/assets/fonts/Pricedown/Pricedown-Bl.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Harry P';
+    src: url('/public/assets/fonts/Harry-P/Harry-P-MVZ6w.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Baby Gemoy';
+    src: url('/public/assets/fonts/Baby-Gemoy/Baby-Gemoy.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'RansomNote';
+    src: url('/public/assets/fonts/RansomNote/RansomNote.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Wednesday';
+    src: url('/public/assets/fonts/Wednesday/Wednesday.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Silent Hell of Cheryl';
+    src: url('/public/assets/fonts/Silent-Hill/Silent-Hell-of-Cheryl.ttf') format('truetype');
+}

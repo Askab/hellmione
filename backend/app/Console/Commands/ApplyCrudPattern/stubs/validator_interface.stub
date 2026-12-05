@@ -1,0 +1,12 @@
+<?php
+
+namespace App\Validators\Interfaces[#SubNamespaceNs#];
+
+use App\Validators\Interfaces\Common\ICommonValidator;
+
+use Illuminate\Http\Request;
+
+interface I[#Singular#]Validator extends ICommonValidator {
+
+    public function validateSearch(Request $request) : array;
+}

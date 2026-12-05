@@ -1,0 +1,52 @@
+.emoticons-settings-container {
+    margin-top: 10px;
+}
+
+.emoticons-body {
+    display: flex;
+    flex-flow: row wrap;
+    width: 100%;
+}
+
+.emoticon-container {
+    display: flex;
+    flex-direction: column;
+    /* justify-content: space-between; */
+    align-items: center;
+    width: 20%;
+    border: 1px solid grey;
+    padding: 10px;
+}
+
+.emoticon-container img {
+    width: 70px;
+    height: 70px;
+}
+
+.emoticon-name {
+    color: white;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    width: 100%;
+    text-align: center;
+}
+
+.emoticon-action-buttons-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 10px;
+}
+
+@media (max-width: 768px) {
+
+    .emoticons-settings-container {
+        /*margin-top: -260px;*/
+    }
+
+    .emoticon-container {
+        width: 50%;
+    }
+}

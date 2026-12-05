@@ -1,0 +1,27 @@
+.btn-hellmione {
+    background-color: var(--accent-color);
+    border: 1px solid var(--accent-color);
+    color: black;
+    padding: 5px;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+.btn-hellmione:hover i {
+    animation: dangling 2s infinite alternate;
+}
+
+.current-group-action-button:hover i {
+    animation: dangling 2s infinite alternate;
+}
+
+#message-gif {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#message-gif img {
+    width: 26px;
+    height: 26px;
+}

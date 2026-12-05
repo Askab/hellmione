@@ -1,0 +1,359 @@
+<?php
+
+namespace App\Services\Message;
+
+use App\Enums\GroupTypeEnum;
+use App\Enums\UserStatusesEnum;
+use App\Events\PrivateWebsocket;
+use App\Jobs\LinkCrawlerJob;
+use App\Models\MessagePinnedItem;
+use App\Services\Interfaces\File\IFileService;
+use App\Services\Interfaces\Message\IGroupService;
+use App\Services\Interfaces\Message\IMessageService;
+
+use App\Models\Message;
+use App\Repositories\Interfaces\Message\IMessageRepository;
+
+use App\Services\Interfaces\User\IUserService;
+use App\Notifications\NewMessageNotification;
+use Exception;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+class MessageService implements IMessageService {
+
+    public function __construct(
+        protected IMessageRepository $repository,
+        protected IGroupService $groupService,
+        protected IUserService $userService,
+        protected IFileService $fileService
+    ) {}
+
+    public function getAll() : Collection {
+
+        return $this->repository->getAll();
+    }
+
+    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator {
+
+        return $this->repository->getAllPaginate($parameters, $searchData);
+    }
+
+    public function getById(int $id) : Message {
+        
+        return $this->repository->getById($id);
+    }
+
+    public function getMessagesByScrolling(int $groupId, int $timestamp): Collection {
+        
+        return $this->repository->getMessagesByScrolling($groupId, $timestamp);
+    }
+    
+    public function getMessageReactions(int $messageId) : array {
+
+        return $this->repository->getMessageReactions($messageId);
+    }
+
+    public function search(int $groupId, string $searchQuery) : Collection {
+
+        $userId = $this->userService->getCurrentUser()->id;
+
+        return $this->repository->search($groupId, $userId, $searchQuery);
+    }
+
+    public function togglePin(array $data) : MessagePinnedItem {
+
+        $data['user_id'] = $this->userService->getCurrentUser()->id;
+
+        return $this->repository->togglePin($data);
+    }
+
+    public function create(array $data, int $type = 1) : Message|null {
+
+        $data['type'] = $type;
+
+        $model = $this->repository->create($data);
+
+        if($model !== null){
+            return $model;
+        }
+
+        return null;
+    }
+
+    public function handleSeenAt(int $groupId) : bool {
+
+        $currentUser = $this->userService->getCurrentUser();
+
+        //Check if there are any unseen messages
+        if($this->repository->hasAnyUnseenMessages($groupId, $currentUser->id) === false){
+
+            return true; //true, because there are no errors
+        }
+
+        //Refresh last read at
+        $this->groupService->refreshLastReadAt(
+            $groupId, 
+            $currentUser->id
+        );
+
+        //Get current group members to send "I seen at" event
+        $groupMemberIds = $this->groupService->getGroupMemberIds($groupId);
+
+        $groupMemberIds = $groupMemberIds->filter(
+            function($memberId) use ($currentUser) {
+                return $memberId !== $currentUser->id;
+            }
+        );
+    
+        try {
+
+            foreach($groupMemberIds as $id) {
+
+                event(new PrivateWebsocket($id, [
+                    'error' => false,
+                    'data' => [
+                        'type' => 'message.seenAt',
+                        'data' => [
+                            'user' => $currentUser,
+                            'seen_at' => now()->format('Y-m-d H:i:s')
+                        ] 
+                    ]
+                ]));
+            }
+
+            return true;
+
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
+    public function sendMessage(array $data, int $type = 1, bool $includeCurrentUser = false) : Message|null {
+
+        $currentUser = $this->userService->getCurrentUser();
+
+        $message = $this->create($data, $type);
+
+        if($message !== null){
+
+            //Handle URL previews
+            if($message->type === 1){
+
+                $this->handleLinkPreview($message);
+            }
+
+            //Set Group profile picture to me if it's a private message
+            if($message->group->type === GroupTypeEnum::CONVERSATION->value){
+
+                $message->group->setRelation('profilePicture', $message->author->profilePicture);
+            }
+
+            $notificationSenderName = $message->group->type === GroupTypeEnum::CONVERSATION->value 
+                ? $message->author->name 
+                : $message->group->name;
+
+            $notificationSenderMessage = $message->group->type === GroupTypeEnum::CONVERSATION->value 
+                ? $message->cleanContent 
+                : $message->author->name . ': ' . $message->cleanContent;
+
+            foreach($message->group->members as $member){
+
+                if($includeCurrentUser === false && $member->id === $currentUser->id){
+
+                    continue;
+                }
+
+                /**
+                 * Check if message is a mention
+                 * Ugly as my shit in an old toilet, but it works
+                 */
+                if(isset($data['mentions']) === true && in_array($member->id, $data['mentions']) === true){
+
+                    $message->group->unread_mentions_count = 
+                        $this->groupService
+                        ->getUserMentionCount($data['group_id'], $member->id);
+                } else {
+
+                    $message->group->unread_mentions_count = 0;
+                }
+
+                event(new PrivateWebsocket($member->id, [
+                    'error' => false,
+                    'data' => [
+                        'type' => 'message.new',
+                        'data' => $message 
+                    ]
+                ]));
+
+                /**
+                 * Push notification
+                 */
+                if($includeCurrentUser === true && $member->id === $currentUser->id){
+                    continue;
+                }
+
+                //Check if the member is muted the group
+                $isGroupMuted = $member->pivot->muted_until !== null && $member->pivot->muted_until >= now();
+
+                if($isGroupMuted === true){
+                    continue;
+                }
+
+                //Send the notification
+                if($member->user_status_id !== UserStatusesEnum::BUSY->value){
+
+                    $this->userService->getById($member->id)->notify(
+                        new NewMessageNotification($notificationSenderName, $notificationSenderMessage, $message->group_id)
+                    );
+                }
+            }
+
+            return $message;
+        }
+
+        return null;
+    }
+
+    public function update(int $id, array $data) : bool {
+
+        $message = $this->repository->getById($id);
+
+        if($message->user_id !== $this->userService->getCurrentUser()->id){
+            return false;
+        }
+
+        if($message->type > 1){
+            return false;
+        }
+        
+        if($this->repository->update($id, $data)){
+
+            $message = $this->repository->getById($id);
+
+            //Get Group member ids
+            $groupMemberIds = $this->groupService->getGroupMemberIds($data['group_id']);
+
+            foreach($groupMemberIds as $memberId){
+
+                event(new PrivateWebsocket($memberId, [
+                    'error' => false,
+                    'data' => [
+                        'type' => 'message.edited',
+                        'data' => $message 
+                    ]
+                ]));
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function delete(int $id) : bool {
+
+        $message = $this->repository->getById($id);
+
+        if($message->user_id !== $this->userService->getCurrentUser()->id){
+            return false;
+        }
+
+        if($message->type > 1){
+            return false;
+        }
+        
+        if($this->repository->delete($id)){
+
+            //Get Group member ids
+            $groupMemberIds = $this->groupService->getGroupMemberIds($message->group_id);
+
+            foreach($groupMemberIds as $memberId){
+
+                event(new PrivateWebsocket($memberId, [
+                    'error' => false,
+                    'data' => [
+                        'type' => 'message.deleted',
+                        'data' => $message
+                    ]
+                ]));
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function deleteAttachment(array $data): bool {
+
+        $currentUser = $this->userService->getCurrentUser();
+
+        $message = $this->getById($data['id']);
+
+        if($message->author->id != $currentUser->id){
+
+            return false;
+        }
+
+        if($this->repository->deleteAttachment($data)){
+
+            if($this->fileService->delete($data['file_id']) === false){
+
+                return false;
+            }
+
+            $groupMemberIds = $this->groupService->getGroupMemberIds($message->group_id);
+
+            foreach($groupMemberIds as $memberId){
+
+                event(new PrivateWebsocket($memberId, [
+                    'error' => false,
+                    'data' => [
+                        'type' => 'message.attachmentDeleted',
+                        'data' => $data
+                    ]
+                ]));
+            }
+
+            return true;
+        } else {
+
+            return false;
+        }
+    }
+
+    protected function handleLinkPreview(Message $message) : void {
+
+        preg_match_all('#rel="[^"]+?"\s*href=["]{1}([^"]+?)"#i', $message->message, $matches);
+
+        foreach($matches[1] as $url) {
+
+            LinkCrawlerJob::dispatch(trim($url), $message);
+        }
+    }
+
+    public function handleTyping(int $groupId) : bool {
+
+        $groupMemberIds = $this->groupService->getGroupMemberIds($groupId);
+        $currentUser = $this->userService->getCurrentUser();
+
+        foreach($groupMemberIds as $id) {
+
+            event(new PrivateWebsocket($id, [
+                'error' => false,
+                'data' => [
+                    'type' => 'message.typing',
+                    'data' => [
+                        'group_id' => $groupId,
+                        'user' => $currentUser,
+                        'typing' => true
+                    ]
+                ]
+            ]));
+        }
+
+        return true;
+    }
+}

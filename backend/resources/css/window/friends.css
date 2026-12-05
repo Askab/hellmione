@@ -1,0 +1,78 @@
+.window-friends-container {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 100%;
+    width: 100%;
+    overflow-y: scroll;
+    overflow-x: hidden;
+}
+
+.window-friend-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px;
+    border-bottom: 1px solid #3e3e3e;
+}
+
+.window-friend-container .data-container {
+    display: flex;
+    flex-direction: column;
+    margin-left: 5px;
+    justify-content: flex-start;
+    width: 70%;
+}
+
+.window-friend-container .data-container .header-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 5px;
+    color: white;
+}
+
+.window-friend-container .data-container span {
+    margin-left: 5px;
+    height: 25px;
+}
+
+.window-friend-container .data-container .friend-title ,
+.window-friend-container .data-container .friend-status-text {
+    color: white;
+}
+
+.friend-status-container {
+    display: flex;
+}
+
+.friend-status-container img {
+    width: 15px;
+    height: 15px;
+}
+
+.action-buttons-container {
+    display: flex;
+    gap: 5px;
+    margin-left: auto;
+}
+
+.friend-remove-button {
+    background-color: var(--warning-red-color);
+    border: 1px solid var(--warning-red-color);
+    margin-left: 5px;
+}
+
+@media (max-width: 768px) {
+
+    #friends-modal {
+        width: 100% !important;
+        height: 90% !important;
+    }
+
+    .window-friend-container {
+        width: 100% !important;
+        font-size: 12px;
+    }
+}

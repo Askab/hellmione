@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Repositories[#SubNamespaceNs#];
+
+use App\Models\[#Singular#];
+use App\Repositories\Interfaces\[#SubNamespace#]I[#Singular#]Repository;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+
+class [#Singular#]Repository implements I[#Singular#]Repository {
+
+	public function __construct(
+		
+    ) {}
+	
+	/**
+     * Returns a [#Singular#] query builder with category and cover image.
+     *
+     * @return Builder
+     */
+    protected function getBuilder(array $searchData = []) : Builder {
+        
+        $builder = [#Singular#]::select();
+
+        if(! empty($searchData) && isset($searchData['query'])){
+
+            $builder->where('name', 'LIKE', "%{$searchData['query']}%");
+        }
+
+        return $builder;
+    }
+
+	/**
+	 * Get all [#Plural#]
+	 *
+	 * @return Collection
+	 */
+    public function getAll() : Collection {
+
+        return [#Singular#]::all();
+    }
+	
+	/**
+	 * Get all [#Plural#] models in a paginated form
+	 *
+	 * @param array $parameters
+	 * @param array $searchData
+	 * @return LengthAwarePaginator $searchData
+	 */
+    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator {
+		
+		$builder = $this->getBuilder($searchData);
+
+        return $builder->paginate($parameters['itemsPerPage']);
+    }
+	
+	/**
+	 * Get a [#Singular#] record by id
+	 *
+	 * @param int $id
+	 * @return [#Singular#]
+	 */
+    public function getById(int $id) : [#Singular#] {
+
+        return [#Singular#]::find($id);
+    }
+	
+	/**
+     * Creates a [#Singular#] record
+     *
+     * @param array $data
+     * @return [#Singular#]|null
+     */
+    public function create(array $data) : [#Singular#]|null {
+
+        $entity = [#Singular#]::create($data);
+
+        if($entity){
+
+            return $entity;
+        }
+
+        return null;
+    }
+	
+	/**
+     * Updates a [#Singular#] record
+     *
+     * @param int $id
+     * @param array $data
+     * @return bool
+     */
+    public function update(int $id, array $data) : bool {
+
+        $entity = $this->getById($id);
+
+        if ($entity) {
+			
+            $entity->fill($data);
+			
+			if($entity->save()){
+				
+				return true;
+			} else {
+				return false;
+			}
+        }
+        return false;
+    }
+	
+	/**
+     * Deletes a [#Singular#] record by id
+     *
+     * @param int $id
+     * @return bool
+     */
+    public function delete(int $id) : bool {
+
+        $entity = $this->getById($id);
+
+        if (!$entity) {
+            return false;
+        }
+
+        return $entity && $entity->delete();
+    }
+}

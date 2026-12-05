@@ -1,0 +1,6 @@
+@media (max-width: 768px){
+    .settings-modal {
+        width: 100% !important;
+        height: 100% !important;
+    }
+}

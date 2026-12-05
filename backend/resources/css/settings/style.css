@@ -1,0 +1,218 @@
+.style-settings-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    padding: 20px;
+    /*overflow-y: scroll;*/
+    color:white;
+    margin-top: 90%;
+}
+
+.style-header-settings {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-selector-settings {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 20%;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    padding: 10px;
+}
+
+.style-selector-settings * {
+    margin-left: 10px;
+}
+
+.delete-theme-button {
+    width: 30px !important;
+    height: 30px !important;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid gray;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    justify-self: center;
+    align-self: center;
+    margin: 0 !important;
+    margin-left: 10px !important;
+}
+
+.delete-theme-button i {
+    margin: 0 !important;
+}
+
+.style-body-settings {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+    overflow: auto;
+    border: 1px solid gray;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.style-simple-color-settings-container {
+    display: flex;
+    flex-flow: row wrap;
+    height: 100%;
+    width: 100%;
+    padding: 20px;
+    overflow: auto;
+    color:white;
+    border: 1px solid gray;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+.style-simple-color-settings-container .style-input-line {
+    display: flex;
+    flex-flow: row wrap;
+}
+
+.style-simple-color-settings-container .style-input-line * {
+    margin-left: 10px;
+}
+
+.style-body-color-container {
+    display: flex;
+    flex-direction: row;
+    width: 15%;
+    height: 15%;
+    justify-content: center;
+    /*align-items: center;*/
+    overflow: auto;
+}
+
+.style-body-color-container .remove-color-button {
+    width: 25px;
+    height: 25px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid gray;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    justify-self: center;
+    align-self: center;
+}
+
+.style-body-color-input-container {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-body-angle-input-line {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-body-angle-input-line * {
+    margin-left: 10px;
+}
+
+.style-body-gradient-preview-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-body-gradient-preview {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 200px;
+    background: white;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-body-animation-select-line {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+}
+
+.style-theme-name-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 15%;
+    justify-content: center;
+    overflow: auto;
+    padding: 10px;
+}
+
+@media (max-width: 768px) {
+
+    .style-settings-container {
+        padding: 0px;
+        margin-top: 130%;
+    }
+
+    .style-header-settings {
+        height: 6%;
+    }
+
+    .style-body-settings {
+        height: 40%;
+    }
+
+    .style-body-color-input-container {
+        display: flex;
+        flex-flow: row wrap;
+        width: 100%;
+        height: 70px;
+        justify-content: flex-start;
+        overflow: auto;
+    }
+
+    .style-body-color-container {
+        display: flex;
+        flex-flow: row wrap;
+        width: 35%;
+        height: 45px;
+        justify-content: center;
+        overflow: auto;
+    }
+
+    .style-body-gradient-preview {
+        height: 100%;
+    }
+
+    .style-body-gradient-preview-container {
+        height: 120px;
+    }
+}
