@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router';
 import Avatar from '../../components/Avatar';
-import { UsersIcon } from '../../components/icons';
+import { UsersIcon, VolumeIcon } from '../../components/icons';
+import { useCall } from '../call/useCall';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import { formatRelativeShort } from '../../utils/time';
 import { useGroups } from './useGroups';
@@ -8,6 +9,7 @@ import './GroupList.css';
 
 export default function GroupList() {
   const { groups, status } = useGroups();
+  const { activeCalls } = useCall();
 
   if (status === 'loading') return <p className="empty-hint" role="status">Loading conversations…</p>;
   if (status === 'error') return <p className="empty-hint" role="alert">Could not load your conversations.</p>;
@@ -36,7 +38,14 @@ export default function GroupList() {
               </span>
             </span>
             <span className="group-list__meta">
-              <span className="group-list__time">{formatRelativeShort(group.last_message?.created_at)}</span>
+              {(activeCalls[group.id]?.length ?? 0) > 0 ? (
+                <span className="group-list__call" title="Call in progress">
+                  <VolumeIcon size={14} aria-hidden="true" /> {activeCalls[group.id].length}
+                  <span className="sr-only"> in call</span>
+                </span>
+              ) : (
+                <span className="group-list__time">{formatRelativeShort(group.last_message?.created_at)}</span>
+              )}
               {group.unread_count > 0 && (
                 <span
                   className={`group-list__badge${group.unread_mentions_count > 0 ? ' is-mention' : ''}`}

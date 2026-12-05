@@ -6,11 +6,15 @@ import {
   FileIcon,
   GearIcon,
   HeadphonesIcon,
+  HeadphonesOffIcon,
   MicIcon,
+  MicOffIcon,
   PlusIcon,
   UserPlusIcon,
   UsersIcon,
 } from '../../components/icons';
+import { useCall } from '../call/useCall';
+import VoiceStatus from '../call/VoiceStatus';
 import GroupList from '../chat/GroupList';
 import { useProfile } from '../profile/useProfile';
 import SettingsModal from '../settings/SettingsModal';
@@ -22,6 +26,7 @@ const COMING_SOON = 'Coming soon';
 // (<Outlet />: ChatHome or ChatView). Settings open as a dialog on top of the current page.
 export default function AppShell() {
   const { profile } = useProfile();
+  const { muted, deafened, toggleMute, toggleDeafen } = useCall();
   const { groupId, page } = useParams();
   const basePath = groupId ? `/groups/${groupId}` : '';
 
@@ -57,6 +62,8 @@ export default function AppShell() {
             <GroupList />
           </nav>
 
+          <VoiceStatus />
+
           <section className="user-bar" aria-label="Your account">
             {profile && (
               <NameplateBanner url={profile.nameplate_url} className="user-bar__plate">
@@ -68,11 +75,25 @@ export default function AppShell() {
               </NameplateBanner>
             )}
             <div className="user-bar__actions">
-              <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Microphone">
-                <MicIcon />
+              <button
+                type="button"
+                className={`square-button${muted ? ' is-off' : ''}`}
+                onClick={toggleMute}
+                aria-pressed={muted}
+                aria-label={muted ? 'Unmute' : 'Mute'}
+                title={muted ? 'Unmute' : 'Mute'}
+              >
+                {muted ? <MicOffIcon /> : <MicIcon />}
               </button>
-              <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Headphones">
-                <HeadphonesIcon />
+              <button
+                type="button"
+                className={`square-button${deafened ? ' is-off' : ''}`}
+                onClick={toggleDeafen}
+                aria-pressed={deafened}
+                aria-label={deafened ? 'Undeafen' : 'Deafen'}
+                title={deafened ? 'Undeafen' : 'Deafen'}
+              >
+                {deafened ? <HeadphonesOffIcon /> : <HeadphonesIcon />}
               </button>
               <Link to={`${basePath}/settings/profile`} className="square-button" aria-label="Settings" title="Settings">
                 <GearIcon />

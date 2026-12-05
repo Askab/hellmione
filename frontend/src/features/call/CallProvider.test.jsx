@@ -1,0 +1,210 @@
+import { act, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callsApi } from '../../api/calls';
+import { AuthContext } from '../../auth/AuthContext';
+import { EventBus } from '../../realtime/EventBus';
+import { RealtimeContext } from '../../realtime/RealtimeContext';
+import { CallProvider } from './CallProvider';
+import { useCall } from './useCall';
+
+vi.mock('../../api/calls', () => ({
+  callsApi: {
+    active: vi.fn(),
+    leave: vi.fn(),
+  },
+}));
+
+function fakeSession(options, { failWith } = {}) {
+  const session = new EventTarget();
+  let state = { status: 'idle', groupId: options.groupId, participants: [], muted: options.muted, deafened: options.deafened, error: null };
+  Object.assign(session, {
+    options,
+    groupId: options.groupId,
+    snapshot: () => state,
+    set(next) {
+      state = { ...state, ...next };
+      session.dispatchEvent(new Event('change'));
+    },
+    join: vi.fn(async () => {
+      if (failWith) throw failWith;
+      session.set({ status: 'connected', participants: [{ user_id: 1, self: true }, { user_id: 2, self: false, stream: 'stream-2' }] });
+    }),
+    leave: vi.fn(async () => {}),
+    refresh: vi.fn(),
+    setMuted: vi.fn((muted) => session.set({ muted })),
+    setDeafened: vi.fn((deafened) => session.set({ deafened })),
+    peerLeft: vi.fn(),
+    getStats: vi.fn(async () => new Map()),
+  });
+  return session;
+}
+
+const captured = {};
+function Probe() {
+  const call = useCall();
+  useEffect(() => {
+    captured.api = call;
+  });
+  return <p>{call.call.status}|{call.muted ? 'muted' : 'live'}|{call.error}</p>;
+}
+
+function renderProvider({ failWith } = {}) {
+  const bus = new EventBus();
+  const leaving = vi.fn();
+  const echo = { join: vi.fn(() => ({ leaving })), leave: vi.fn() };
+  const sessions = [];
+  const mixer = { resume: vi.fn(), setDeafened: vi.fn(), addLocal: vi.fn(), addRemote: vi.fn(), remove: vi.fn(), setVolume: vi.fn(), levels: () => new Map(), close: vi.fn() };
+  const media = { stream: 'local-stream' };
+  const playSound = vi.fn();
+  const factories = {
+    createSession: (options) => {
+      const session = fakeSession(options, { failWith });
+      sessions.push(session);
+      return session;
+    },
+    createMedia: () => media,
+    createMixer: () => mixer,
+  };
+
+  render(
+    <AuthContext value={{ user: { id: 1, name: 'Santy' }, status: 'ready' }}>
+      <RealtimeContext value={{ bus, echo, status: 'connected' }}>
+        <CallProvider factories={factories} playSound={playSound}>
+          <Probe />
+        </CallProvider>
+      </RealtimeContext>
+    </AuthContext>,
+  );
+  return { bus, echo, leaving, sessions, mixer, playSound };
+}
+
+describe('CallProvider', () => {
+  beforeEach(() => {
+    vi.mocked(callsApi.active).mockResolvedValue([{ group_id: 5, participant_ids: [2] }]);
+    vi.mocked(callsApi.leave).mockResolvedValue({});
+    window.localStorage.clear();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('loads the calls going on in my groups', async () => {
+    renderProvider();
+
+    await vi.waitFor(() => expect(captured.api.activeCalls).toEqual({ 5: [2] }));
+  });
+
+  it('joins: session, local mic metering, remote audio, presence and a sound', async () => {
+    const { sessions, mixer, echo, leaving, playSound } = renderProvider();
+
+    await act(() => captured.api.join(5));
+
+    expect(screen.getByText('connected|live|')).toBeInTheDocument();
+    expect(sessions[0].options).toMatchObject({ groupId: 5, selfId: 1, muted: false, deafened: false });
+    expect(mixer.resume).toHaveBeenCalled();
+    expect(mixer.addLocal).toHaveBeenCalledWith(1, 'local-stream');
+    expect(mixer.addRemote).toHaveBeenCalledWith(2, 'stream-2', 1);
+    expect(echo.join).toHaveBeenCalledWith('call.5');
+    expect(playSound).toHaveBeenCalledWith('join');
+
+    // Someone's connection is gone
+    leaving.mock.calls[0][0]({ id: '2' });
+    expect(sessions[0].peerLeft).toHaveBeenCalledWith(2);
+  });
+
+  it('shows a friendly error when the microphone is denied', async () => {
+    renderProvider({ failWith: Object.assign(new Error('x'), { name: 'NotAllowedError' }) });
+
+    await act(() => captured.api.join(5));
+
+    expect(screen.getByText(/idle\|live\|Microphone access was denied/)).toBeInTheDocument();
+  });
+
+  it('tells when the call is full', async () => {
+    renderProvider({ failWith: Object.assign(new Error('x'), { status: 409 }) });
+
+    await act(() => captured.api.join(5));
+
+    expect(screen.getByText(/This call is full/)).toBeInTheDocument();
+  });
+
+  it('refreshes the session on call.updated of its group and reloads active calls', async () => {
+    const { bus, sessions } = renderProvider();
+    await act(() => captured.api.join(5));
+    vi.useFakeTimers();
+
+    act(() => {
+      bus.emit('call.updated', { group_id: 6 });
+      bus.emit('call.updated', { group_id: 5 });
+    });
+    await act(() => vi.advanceTimersByTimeAsync(400));
+
+    expect(sessions[0].refresh).toHaveBeenCalledTimes(1);
+    expect(callsApi.active).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves: session, presence and mixer', async () => {
+    const { sessions, echo, mixer, playSound } = renderProvider();
+    await act(() => captured.api.join(5));
+
+    await act(() => captured.api.leave());
+
+    expect(sessions[0].leave).toHaveBeenCalled();
+    expect(echo.leave).toHaveBeenCalledWith('call.5');
+    expect(mixer.close).toHaveBeenCalled();
+    expect(playSound).toHaveBeenLastCalledWith('leave');
+    expect(screen.getByText('idle|live|')).toBeInTheDocument();
+  });
+
+  it('switches calls by leaving the current one first', async () => {
+    const { sessions } = renderProvider();
+    await act(() => captured.api.join(5));
+
+    await act(() => captured.api.join(6));
+
+    expect(sessions[0].leave).toHaveBeenCalled();
+    expect(sessions[1].options.groupId).toBe(6);
+  });
+
+  it('remembers mute/deafen before joining and passes them to the session', async () => {
+    const { sessions, mixer } = renderProvider();
+
+    act(() => captured.api.toggleDeafen());
+    expect(screen.getByText('idle|muted|')).toBeInTheDocument();
+
+    await act(() => captured.api.join(5));
+
+    expect(sessions[0].options).toMatchObject({ muted: true, deafened: true });
+    expect(mixer.setDeafened).toHaveBeenCalledWith(true);
+  });
+
+  it('mutes the running session', async () => {
+    const { sessions } = renderProvider();
+    await act(() => captured.api.join(5));
+
+    act(() => captured.api.toggleMute());
+
+    expect(sessions[0].setMuted).toHaveBeenCalledWith(true);
+    expect(screen.getByText('connected|muted|')).toBeInTheDocument();
+  });
+
+  it('sets and remembers per-user volume', async () => {
+    const { mixer } = renderProvider();
+    await act(() => captured.api.join(5));
+
+    act(() => captured.api.setVolume(2, 1.5));
+
+    expect(mixer.setVolume).toHaveBeenCalledWith(2, 1.5);
+    expect(JSON.parse(window.localStorage.getItem('hellmione.call.volumes'))).toEqual({ 2: 1.5 });
+    expect(captured.api.volumes).toEqual({ 2: 1.5 });
+  });
+
+  it('leaves the call with a keepalive request when the page is closed', async () => {
+    renderProvider();
+    await act(() => captured.api.join(5));
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(callsApi.leave).toHaveBeenCalledWith(5, { keepalive: true });
+  });
+});

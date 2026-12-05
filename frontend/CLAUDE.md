@@ -70,7 +70,14 @@
   adds the picker, `:code` suggestions and auto-converts a typed `:code:`. Custom emoticons are
   stored as `<img class="custom-emoticon" src="/api/files/{id}" alt=":name:">` (one character for
   the editor's offsets). Recent emoji and skin tone are kept in localStorage.
- 
+- Voice calls (`features/call/`): `CallProvider` (in `AppProviders`) + `useCall()` (`call`,
+  `activeCalls`, `speaking`, `quality`, `volumes`, `muted`, `deafened`, `join`, `leave`, `toggleMute`…);
+  UI: `CallButton` (chat header), `CallPanel` (tiles, per-user volume 0–200%), `VoiceStatus` (above
+  the user bar). WebRTC lives in framework-free modules in `call/rtc/` – `CallSession` (orchestrates
+  peers, emits `change`, `snapshot()`), `PeerConnection` (perfect negotiation), `SignalingChannel`,
+  `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
+  `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
+
 ## Conventions
  
 - Function components and hooks only.

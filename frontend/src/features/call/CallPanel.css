@@ -1,0 +1,234 @@
+.call-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  background: rgba(5, 8, 10, 0.55);
+}
+
+.call-panel__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.call-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 140px;
+  padding: 14px 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.call-tile .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px transparent;
+  transition: box-shadow 0.15s ease;
+}
+
+/* Green ring while speaking (like Discord) */
+.call-tile.is-speaking .avatar {
+  box-shadow: 0 0 0 3px #2ee62e, 0 0 14px rgba(46, 230, 46, 0.6);
+}
+
+.call-tile.is-connecting .avatar {
+  opacity: 0.5;
+}
+
+.call-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call-tile__badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 16px;
+  color: #ff6b5c;
+  font-size: 12px;
+}
+
+.call-tile__connecting {
+  color: var(--muted, #9aa3ab);
+}
+
+.call-tile__volume-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted, #9aa3ab);
+  cursor: pointer;
+}
+
+.call-tile__volume-button:hover,
+.call-tile__volume-button[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text, #eef2f4);
+}
+
+.call-tile__volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-size: 12px;
+}
+
+.call-tile__volume input {
+  width: 100%;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.call-panel__controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.call-control {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text, #eef2f4);
+  cursor: pointer;
+}
+
+.call-control:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.call-control.is-active {
+  background: #fff;
+  color: #d93636;
+}
+
+.call-control--leave {
+  background: #d93636;
+  color: #fff;
+}
+
+.call-control--leave:hover {
+  background: #e84a4a;
+}
+
+.call-panel__join {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #4cf24c 0%, #1fc41f 100%);
+  color: #0b130b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.call-panel button:focus-visible {
+  outline: 2px solid var(--accent, #2ee62e);
+  outline-offset: 2px;
+}
+
+/* "Voice Connected" above the user bar */
+.voice-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  background: rgba(10, 13, 16, 0.75);
+}
+
+.voice-status__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.voice-status__state {
+  font-weight: 700;
+}
+
+.voice-status--good .voice-status__state,
+.voice-status--unknown .voice-status__state {
+  color: #2ee62e;
+}
+
+.voice-status--mid .voice-status__state,
+.voice-status--connecting .voice-status__state {
+  color: #f5c518;
+}
+
+.voice-status--bad .voice-status__state {
+  color: #ff5c5c;
+}
+
+.voice-status__group {
+  overflow: hidden;
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-status__group:hover {
+  text-decoration: underline;
+}
+
+.voice-status__leave {
+  color: #ff6b5c;
+}
+
+/* Call indicator in the conversation list */
+.group-list__call {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #2ee62e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat-header__call {
+  margin-left: auto;
+}
+
+.chat-header__call.is-leave {
+  background: #d93636;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-tile .avatar {
+    transition: none;
+  }
+}

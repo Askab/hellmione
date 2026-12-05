@@ -3,6 +3,9 @@ import { useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import Avatar from '../../components/Avatar';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
+import CallButton from '../call/CallButton';
+import CallPanel from '../call/CallPanel';
+import { useCall } from '../call/useCall';
 import Composer from './Composer';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
@@ -32,6 +35,7 @@ function Conversation({ groupId }) {
   const [menu, setMenu] = useState(null); // { message, position }
   const [reactionPicker, setReactionPicker] = useState(null); // { message, anchor }
   const quickReactions = useFrequentReactions();
+  const { error: callError, clearError: clearCallError } = useCall();
 
   const { status, group, messages, typing, remove, react, setPinned } = conversation;
 
@@ -143,7 +147,16 @@ function Conversation({ groupId }) {
             />
             {group.title && <p className="chat-header__title">{group.title}</p>}
           </div>
+          <CallButton groupId={groupId} />
         </header>
+
+        <CallPanel groupId={groupId} members={group.members} />
+        {callError && (
+          <p className="error-message chat-error" role="alert">
+            {callError}{' '}
+            <button type="button" className="link-button" onClick={clearCallError}>Dismiss</button>
+          </p>
+        )}
 
         {error && <p className="error-message chat-error" role="alert">{error}</p>}
         <p className="chat-notice" role="status">{notice}</p>

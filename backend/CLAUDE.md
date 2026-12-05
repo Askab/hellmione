@@ -74,6 +74,14 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   one pin per message, any member can pin/unpin). `message_reactions.emoji` is `utf8mb4_bin`:
   the default collation treats different emoji as equal.
   Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
+  Voice calls (`Api\Voice\CallController`, `ICallService`, config `config/webrtc.php`): WebRTC mesh,
+  state in the cache (`call:{groupId}`, `call_user:{userId}`, lock `call_lock:{groupId}`; participants
+  without a heartbeat for `heartbeat_ttl` are dropped). `calls/active`, `groups/{id}/call`
+  (+ `join` → call + `ice_servers` (TURN credentials), 409 when full; `leave`, `heartbeat` (media flags),
+  `signal`), `calls/signals/{uuid}` (one-time SDP mailbox: SDPs are too big for Pusher, the event
+  carries only `signal_id`; ICE candidates go inline). Events: `call.updated {group_id}` to every
+  member, `call.signal {group_id, from, kind, signal_id|candidate}` to one peer. Presence channel
+  `call.{groupId}` lets clients notice closed tabs early.
   The SPA sends editor HTML (`html`); `MessageService::sendFormatted()` cleans it with
   `IHtmlSanitizerService::sanitizeMessage()` (formatting allowed by `config/formatting.php`, URLs
   linked with `rel` before `href` – the link preview crawler relies on it) and stores it in `<p>`.

@@ -20,7 +20,7 @@ export async function ensureCsrfCookie() {
   await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
 }
 
-async function send(method, path, body) {
+async function send(method, path, body, options = {}) {
   const headers = {
     Accept: 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
@@ -38,16 +38,18 @@ async function send(method, path, body) {
     headers,
     credentials: 'include',
     body: body === undefined || isForm ? body : JSON.stringify(body),
+    // keepalive: the request survives closing the tab (e.g. leaving a call)
+    ...(options.keepalive ? { keepalive: true } : {}),
   });
 }
 
-export async function request(method, path, body) {
-  let response = await send(method, path, body);
+export async function request(method, path, body, options) {
+  let response = await send(method, path, body, options);
 
   // 419 = CSRF token expired: refresh it and retry once
   if (response.status === 419) {
     await ensureCsrfCookie();
-    response = await send(method, path, body);
+    response = await send(method, path, body, options);
   }
 
   if (response.status === 204) return null;
@@ -66,7 +68,7 @@ export async function request(method, path, body) {
 
 export const api = {
   get: (path) => request('GET', path),
-  post: (path, body) => request('POST', path, body),
+  post: (path, body, options) => request('POST', path, body, options),
   put: (path, body) => request('PUT', path, body),
   patch: (path, body) => request('PATCH', path, body),
   delete: (path) => request('DELETE', path),

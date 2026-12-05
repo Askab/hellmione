@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../auth/AuthContext';
 import { CustomEmojiContext } from '../components/emoji/CustomEmojiContext';
+import { CallContext } from '../features/call/CallContext';
 import { GroupsContext } from '../features/chat/GroupsContext';
 import { ProfileContext } from '../features/profile/ProfileContext';
 import { RealtimeContext } from '../realtime/RealtimeContext';
@@ -28,7 +29,7 @@ export const testProfile = {
 // Override any context value; returns the contexts so tests can assert calls.
 export function renderWithProviders(
   element,
-  { path = '/', url = path, auth = {}, profile = {}, theme = {}, groups = {}, customEmojis = [], routes = null } = {},
+  { path = '/', url = path, auth = {}, profile = {}, theme = {}, groups = {}, customEmojis = [], call = {}, routes = null } = {},
 ) {
   const authValue = { user: { id: 1, name: 'Santy' }, status: 'ready', login: vi.fn(), logout: vi.fn(), ...auth };
   const profileValue = {
@@ -61,6 +62,23 @@ export function renderWithProviders(
     ...groups,
   };
   const emojiValue = { emojis: customEmojis, reload: vi.fn() };
+  const callValue = {
+    call: { status: 'idle', groupId: null, participants: [], muted: false, deafened: false, error: null },
+    activeCalls: {},
+    speaking: new Set(),
+    quality: 'unknown',
+    volumes: {},
+    muted: false,
+    deafened: false,
+    error: '',
+    clearError: vi.fn(),
+    join: vi.fn(),
+    leave: vi.fn(),
+    toggleMute: vi.fn(),
+    toggleDeafen: vi.fn(),
+    setVolume: vi.fn(),
+    ...call,
+  };
   // Emit realtime events in tests with `realtime.bus.emit(type, data)`
   const realtimeValue = { bus: new EventBus(), echo: null, status: 'connected' };
 
@@ -71,12 +89,14 @@ export function renderWithProviders(
           <ThemeContext value={themeValue}>
             <GroupsContext value={groupsValue}>
               <CustomEmojiContext value={emojiValue}>
-                <MemoryRouter initialEntries={[url]}>
-                  <Routes>
-                    {routes ?? <Route path={path} element={element} />}
-                    <Route path="*" element={<RouteMarker />} />
-                  </Routes>
-                </MemoryRouter>
+                <CallContext value={callValue}>
+                  <MemoryRouter initialEntries={[url]}>
+                    <Routes>
+                      {routes ?? <Route path={path} element={element} />}
+                      <Route path="*" element={<RouteMarker />} />
+                    </Routes>
+                  </MemoryRouter>
+                </CallContext>
               </CustomEmojiContext>
             </GroupsContext>
           </ThemeContext>
@@ -93,6 +113,7 @@ export function renderWithProviders(
     groups: groupsValue,
     realtime: realtimeValue,
     customEmojis: emojiValue,
+    call: callValue,
   };
 }
 

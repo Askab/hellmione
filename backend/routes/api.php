@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Message\GroupController;
 use App\Http\Controllers\Api\Message\MessageController;
 use App\Http\Controllers\Api\Realtime\RealtimeController;
 use App\Http\Controllers\Api\User\ProfileController;
+use App\Http\Controllers\Api\Voice\CallController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -59,6 +60,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/messages/{id}/pin', [MessageController::class, 'pin'])->whereNumber('id');
         Route::post('/messages/{id}/reactions', [ReactionController::class, 'toggle'])->whereNumber('id')->middleware('throttle:120,1');
         Route::get('/reactions/frequent', [ReactionController::class, 'frequent']);
+    });
+
+    // Voice/video calls (WebRTC signaling is chatty: own, higher limits)
+    Route::middleware('throttle:600,1')->group(function () {
+        Route::get('/calls/active', [CallController::class, 'active']);
+        Route::get('/calls/signals/{id}', [CallController::class, 'takeSignal'])->whereUuid('id');
+        Route::get('/groups/{groupId}/call', [CallController::class, 'show'])->whereNumber('groupId');
+        Route::post('/groups/{groupId}/call/join', [CallController::class, 'join'])->whereNumber('groupId')->middleware('throttle:20,1');
+        Route::post('/groups/{groupId}/call/leave', [CallController::class, 'leave'])->whereNumber('groupId');
+        Route::post('/groups/{groupId}/call/heartbeat', [CallController::class, 'heartbeat'])->whereNumber('groupId');
+        Route::post('/groups/{groupId}/call/signal', [CallController::class, 'signal'])->whereNumber('groupId');
     });
 
     Route::middleware('throttle:60,1')->group(function () {

@@ -281,3 +281,18 @@
     display: none;
   }
 }
+
+.user-bar__actions .square-button.is-off {
+  border-color: #ff5c5c;
+  color: #ff5c5c;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,11 +24,12 @@ const GROUPS = [
   },
 ];
 
-function renderShell({ url = '/', profile, groups } = {}) {
+function renderShell({ url = '/', profile, groups, call } = {}) {
   return renderWithProviders(null, {
     url,
     profile,
     groups,
+    call,
     routes: (
       <Route path="/" element={<AppShell />}>
         <Route element={<ChatHome />}>
@@ -80,5 +81,25 @@ describe('AppShell', () => {
     renderShell({ profile: { profile: null } });
 
     expect(screen.getByRole('heading', { name: 'Welcome to Hellmione!' })).toBeInTheDocument();
+  });
+
+  it('mutes and deafens from the user bar', async () => {
+    const { call } = renderShell({ call: { muted: true } });
+
+    const userBar = screen.getByRole('region', { name: /your account/i });
+    const unmute = within(userBar).getByRole('button', { name: 'Unmute' });
+    expect(unmute).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(unmute);
+    await userEvent.click(within(userBar).getByRole('button', { name: 'Deafen' }));
+
+    expect(call.toggleMute).toHaveBeenCalled();
+    expect(call.toggleDeafen).toHaveBeenCalled();
+  });
+
+  it('shows a call indicator in the conversation list', () => {
+    renderShell({ groups: { groups: GROUPS }, call: { activeCalls: { 5: [1, 2] } } });
+
+    expect(screen.getByRole('link', { name: /storage/i })).toHaveTextContent('2 in call');
   });
 });

@@ -268,3 +268,38 @@ export const RedoIcon = (props) => (
 export const ShieldLockIcon = (props) => (
   <Icon {...props}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z" /><rect x="9" y="11" width="6" height="5" rx="1" /><path d="M10 11V9.5a2 2 0 0 1 4 0V11" /></Icon>
 );
+
+// ── Call icons ──────────────────────────────────────────────────────────────
+
+export const PhoneIcon = (props) => (
+  <Icon {...props}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></Icon>
+);
+export const PhoneOffIcon = (props) => (
+  <Icon {...props}>
+    <path d="M10.7 13.3a11 11 0 0 0 3.8 2.2L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 6.6 15.4" />
+    <path d="M4.2 11.7A16 16 0 0 1 3 6a2 2 0 0 1 2-2h4l2 5-2.5 1.5" />
+    <path d="m2 2 20 20" />
+  </Icon>
+);
+export const MicOffIcon = (props) => (
+  <Icon {...props}>
+    <path d="M15 9.3V6a3 3 0 0 0-5.7-1.3" />
+    <path d="M9 9v2a3 3 0 0 0 5.1 2.1" />
+    <path d="M19 11a7 7 0 0 1-1.1 3.7" />
+    <path d="M5 11a7 7 0 0 0 10.7 6" />
+    <path d="M12 18v3" />
+    <path d="m2 2 20 20" />
+  </Icon>
+);
+export const HeadphonesOffIcon = (props) => (
+  <Icon {...props}>
+    <path d="M4 15v-3a8 8 0 0 1 12.3-6.7" />
+    <path d="M20 12v3" />
+    <rect x="3" y="14" width="5" height="7" rx="2" />
+    <path d="M16 16v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3" />
+    <path d="m2 2 20 20" />
+  </Icon>
+);
+export const VolumeIcon = (props) => (
+  <Icon {...props}><path d="M4 9h4l5-4v14l-5-4H4Z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" /></Icon>
+);

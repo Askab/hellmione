@@ -38,6 +38,13 @@ Required `.env` values for production (names only):
 | `SESSION_DOMAIN` | `hellmione.de` (or empty when only one host is used) |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `BROADCAST_CONNECTION` | `pusher` (+ the `PUSHER_*` keys) |
+| `CACHE_STORE` | a shared store (`redis`/`database`) – voice call state lives in the cache |
+
+Voice calls (optional, `config/webrtc.php`): `WEBRTC_STUN_URLS` (comma separated, Google STUN by
+default), `WEBRTC_TURN_URLS` (e.g. `turn:turn.hellmione.de:3478,turns:turn.hellmione.de:5349`) with
+either `WEBRTC_TURN_SECRET` (coturn `use-auth-secret`, short-lived credentials, `WEBRTC_TURN_TTL`) or
+`WEBRTC_TURN_USERNAME` + `WEBRTC_TURN_CREDENTIAL`, and `WEBRTC_MAX_PARTICIPANTS` (default 8, mesh).
+Without TURN, calls fail between users behind strict NAT / mobile networks.
 
 System images (default avatar, borders, seeded emoticons) live in `backend/storage/uploads/system`.
 They are not in git – copy them from the old server.
