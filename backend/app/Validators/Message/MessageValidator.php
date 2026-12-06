@@ -9,6 +9,7 @@ use App\Validators\Helpers\Interfaces\IValidatorHelper;
 use App\Validators\Interfaces\Message\IMessageValidator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MessageValidator implements IMessageValidator
 {
@@ -176,8 +177,34 @@ class MessageValidator implements IMessageValidator
     {
 
         return $this->helper->validateOrFail($request, [
-            'before' => ['nullable', 'integer', 'min:1'],
+            'before' => ['nullable', 'integer', 'min:1', 'prohibits:after,around'],
+            'after' => ['nullable', 'integer', 'min:0', 'prohibits:around'],
+            'around' => ['nullable', 'integer', 'min:1'],
         ]);
+    }
+
+    public function validateApiSearch(Request $request): array
+    {
+
+        $data = $this->helper->validateOrFail($request, [
+            'q' => ['nullable', 'string', 'max:200'],
+            'from' => ['nullable', 'integer', 'min:1'],
+            'has' => ['nullable', 'array', 'max:5'],
+            'has.*' => ['string', 'distinct', 'in:image,video,file,link,gif'],
+            'before' => ['nullable', 'date_format:Y-m-d'],
+            'after' => ['nullable', 'date_format:Y-m-d'],
+            'during' => ['nullable', 'date_format:Y-m-d'],
+            'sort' => ['nullable', 'in:newest,oldest'],
+            'cursor' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        // A search needs something to look for
+        if (trim((string) ($data['q'] ?? '')) === '' && empty($data['from']) && empty($data['has'])
+            && empty($data['before']) && empty($data['after']) && empty($data['during'])) {
+            throw ValidationException::withMessages(['q' => __('validation.required', ['attribute' => 'search'])]);
+        }
+
+        return $data;
     }
 
     public function validateApiGroupFiles(Request $request): array

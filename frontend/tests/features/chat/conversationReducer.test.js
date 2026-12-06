@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conversationReducer, initialConversation, PAGE_SIZE, typingText } from '../../../src/features/chat/conversationReducer';
+import { conversationReducer, HALF_PAGE, initialConversation, PAGE_SIZE, typingText } from '../../../src/features/chat/conversationReducer';
 
 const msg = (id, authorId = 1) => ({ id, author: { id: authorId, name: `User ${authorId}` }, type: 'message' });
 const page = (from, count) => Array.from({ length: count }, (_, i) => msg(from + i));
@@ -77,5 +77,55 @@ describe('typingText', () => {
   it('leaves out the current user', () => {
     expect(typingText({ 1: { name: 'Me' } }, 1)).toBe('');
     expect(typingText({ 1: { name: 'Me' }, 2: { name: 'Leon' } }, 1)).toBe('Leon is typing…');
+  });
+
+  describe('jumps (search)', () => {
+    const msg = (id) => ({ id, type: 'message', author: { id: 1 } });
+    const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => msg(from + index));
+    const ready = conversationReducer(initialConversation, { type: 'loaded', group: {}, messages: range(100, 129) });
+
+    it('loads the page around a message and remembers what is beyond it', () => {
+      const state = conversationReducer(ready, { type: 'jumped', id: 50, messages: range(50 - HALF_PAGE, 50 + HALF_PAGE) });
+
+      expect(state.messages.map((message) => message.id).at(0)).toBe(50 - HALF_PAGE);
+      expect(state).toMatchObject({ hasMore: true, hasNewer: true, jump: { id: 50 } });
+
+      // Near the start / end of the conversation
+      expect(conversationReducer(ready, { type: 'jumped', id: 3, messages: range(1, 3 + HALF_PAGE) })).toMatchObject({ hasMore: false, hasNewer: true });
+      expect(conversationReducer(ready, { type: 'jumped', id: 129, messages: range(129 - HALF_PAGE, 129) })).toMatchObject({ hasNewer: false });
+    });
+
+    it('a jump to a loaded message only scrolls, with a new nonce each time', () => {
+      const first = conversationReducer(ready, { type: 'jumpedLocal', id: 110 });
+      const second = conversationReducer(first, { type: 'jumpedLocal', id: 110 });
+
+      expect(first.messages).toBe(ready.messages);
+      expect(second.jump.nonce).not.toBe(first.jump.nonce);
+    });
+
+    it('while viewing older messages new ones wait, edits of loaded ones apply', () => {
+      const older = conversationReducer(ready, { type: 'jumped', id: 50, messages: range(35, 65) });
+
+      const withNew = conversationReducer(older, { type: 'upserted', message: msg(200) });
+      expect(withNew.messages.some((message) => message.id === 200)).toBe(false);
+
+      const edited = conversationReducer(older, { type: 'upserted', message: { ...msg(50), html: 'edited' } });
+      expect(edited.messages.find((message) => message.id === 50).html).toBe('edited');
+    });
+
+    it('loads newer pages, then the present again', () => {
+      const older = conversationReducer(ready, { type: 'jumped', id: 50, messages: range(35, 65) });
+
+      const requested = conversationReducer(older, { type: 'newerRequested' });
+      expect(requested.loadingNewer).toBe(true);
+      const more = conversationReducer(requested, { type: 'newerLoaded', messages: range(66, 66 + PAGE_SIZE - 1) });
+      expect(more).toMatchObject({ loadingNewer: false, hasNewer: true });
+      const last = conversationReducer(more, { type: 'newerLoaded', messages: range(96, 99) });
+      expect(last.hasNewer).toBe(false);
+
+      const present = conversationReducer(older, { type: 'presentLoaded', messages: range(170, 199) });
+      expect(present).toMatchObject({ hasNewer: false, hasMore: true, jump: { id: null } });
+      expect(present.messages.at(-1).id).toBe(199);
+    });
   });
 });

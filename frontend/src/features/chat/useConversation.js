@@ -90,14 +90,48 @@ export function useConversation(groupId) {
     }
   }, [groupId, state.messages, state.loadingOlder, state.hasMore]);
 
+  const loadNewer = useCallback(async () => {
+    const newest = state.messages.at(-1);
+    if (!newest || state.loadingNewer || !state.hasNewer) return;
+
+    dispatch({ type: 'newerRequested' });
+    try {
+      dispatch({ type: 'newerLoaded', messages: await chatApi.fetchNewerMessages(groupId, newest.id) });
+    } catch {
+      dispatch({ type: 'newerFailed' });
+    }
+  }, [groupId, state.messages, state.loadingNewer, state.hasNewer]);
+
+  // Scroll to a message (from search): loads the page around it unless it is already loaded.
+  // Resolves false when the message can't be shown (deleted, or before my deleted history).
+  const jumpTo = useCallback(
+    async (id) => {
+      if (state.messages.some((message) => message.id === id)) {
+        dispatch({ type: 'jumpedLocal', id });
+        return true;
+      }
+      const messages = await chatApi.fetchMessagesAround(groupId, id);
+      if (!messages.some((message) => message.id === id)) return false;
+      dispatch({ type: 'jumped', id, messages });
+      return true;
+    },
+    [groupId, state.messages],
+  );
+
+  const jumpToPresent = useCallback(async () => {
+    dispatch({ type: 'presentLoaded', messages: await chatApi.fetchMessages(groupId) });
+  }, [groupId]);
+
   const send = useCallback(
     async (html, replyToId, fileIds = [], gif = null) => {
       const message = await chatApi.sendMessage(groupId, html, replyToId, fileIds, gif);
-      dispatch({ type: 'upserted', message });
+      // Sent while viewing older messages: go to the present, where it is
+      if (state.hasNewer) await jumpToPresent().catch(() => {});
+      else dispatch({ type: 'upserted', message });
       lastTypingSent.current = 0;
       return message;
     },
-    [groupId],
+    [groupId, state.hasNewer, jumpToPresent],
   );
 
   const edit = useCallback(async (id, html) => {
@@ -127,5 +161,5 @@ export function useConversation(groupId) {
     chatApi.sendTyping(groupId).catch(() => {});
   }, [groupId, user]);
 
-  return { ...state, loadOlder, send, edit, remove, react, setPinned, notifyTyping };
+  return { ...state, loadOlder, loadNewer, jumpTo, jumpToPresent, send, edit, remove, react, setPinned, notifyTyping };
 }

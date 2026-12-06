@@ -109,4 +109,21 @@ interface IMessageService
 
     /** Pins/unpins the message for its group and broadcasts message.pinned. */
     public function setPinned(int $id, bool $pinned): bool;
+
+    /**
+     * Messages newer than `$afterId` (oldest first, one page) – scrolling down after a jump.
+     */
+    public function getNewerPageForUser(int $groupId, int $userId, int $afterId): Collection;
+
+    /**
+     * The page around a message (a jump from search): up to half a page before it, the message
+     * itself and up to half a page after it, oldest first.
+     */
+    public function getPageAroundForUser(int $groupId, int $userId, int $messageId): Collection;
+
+    /**
+     * Search in a group (see IMessageRepository::searchInGroup()):
+     * ['messages' => Collection, 'total' => int, 'has_more' => bool].
+     */
+    public function searchInGroup(int $groupId, int $userId, array $filters): array;
 }

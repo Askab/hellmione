@@ -31,13 +31,33 @@ class MessageController extends Controller
         $this->ensureMember($request, $groupId);
 
         $data = $this->validator->validateApiPage($request);
+        $userId = $request->user()->id;
 
-        $messages = $this->messageService
-            ->getPageForUser($groupId, $request->user()->id, $data['before'] ?? null)
-            ->reverse()
-            ->values();
+        // Oldest first in every mode
+        $messages = match (true) {
+            isset($data['around']) => $this->messageService->getPageAroundForUser($groupId, $userId, (int) $data['around']),
+            isset($data['after']) => $this->messageService->getNewerPageForUser($groupId, $userId, (int) $data['after']),
+            default => $this->messageService->getPageForUser($groupId, $userId, $data['before'] ?? null)->reverse()->values(),
+        };
 
         return MessageResource::collection($messages);
+    }
+
+    /**
+     * Search in the conversation: `{ messages, total (first page only), has_more }`;
+     * the next page: `cursor` = the last message's id.
+     */
+    public function search(Request $request, int $groupId): JsonResponse
+    {
+        $this->ensureMember($request, $groupId);
+
+        $result = $this->messageService->searchInGroup($groupId, $request->user()->id, $this->validator->validateApiSearch($request));
+
+        return response()->json([
+            'messages' => MessageResource::collection($result['messages'])->resolve($request),
+            'total' => $result['total'],
+            'has_more' => $result['has_more'],
+        ]);
     }
 
     public function store(Request $request, int $groupId): JsonResponse

@@ -16,7 +16,8 @@ function isCompact(previous, message) {
 }
 
 // Scrollable message history: loads older messages at the top (keeping the scroll
-// position) and follows new messages while the user is at the bottom.
+// position) and follows new messages while the user is at the bottom. After a jump (`jump`:
+// { id, nonce }) it centres and flashes that message, and loads newer ones at the bottom.
 export default function MessageList({
   messages,
   hasMore,
@@ -27,11 +28,16 @@ export default function MessageList({
   onAddReaction,
   onToggleReaction,
   onRemoveAttachment,
+  hasNewer = false,
+  loadingNewer = false,
+  onLoadNewer,
+  jump = null,
 }) {
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
   const previousHeight = useRef(0);
   const previousFirstId = useRef(null);
+  const handledJump = useRef(null);
 
   // Before paint: keep position when older messages were prepended, otherwise follow the bottom
   useLayoutEffect(() => {
@@ -41,7 +47,17 @@ export default function MessageList({
     const firstId = messages[0]?.id ?? null;
     const prepended = previousFirstId.current !== null && firstId !== previousFirstId.current;
 
-    if (prepended) {
+    if (jump && jump.nonce !== handledJump.current) {
+      handledJump.current = jump.nonce;
+      const target = jump.id !== null ? element.querySelector(`#message-${jump.id}`) : null;
+      if (target) {
+        target.scrollIntoView?.({ block: 'center' });
+        stickToBottom.current = false;
+      } else {
+        element.scrollTop = element.scrollHeight;
+        stickToBottom.current = true;
+      }
+    } else if (prepended) {
       element.scrollTop += element.scrollHeight - previousHeight.current;
     } else if (stickToBottom.current) {
       element.scrollTop = element.scrollHeight;
@@ -49,7 +65,7 @@ export default function MessageList({
 
     previousHeight.current = element.scrollHeight;
     previousFirstId.current = firstId;
-  }, [messages]);
+  }, [messages, jump]);
 
   // Load older messages if the first page doesn't fill the view
   useEffect(() => {
@@ -61,8 +77,11 @@ export default function MessageList({
 
   function handleScroll() {
     const element = scrollRef.current;
-    stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PX;
+    const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PX;
+    // Only the latest messages follow the bottom
+    stickToBottom.current = nearBottom && !hasNewer;
     if (element.scrollTop < 80 && hasMore && !loadingOlder) onLoadOlder();
+    if (nearBottom && hasNewer && !loadingNewer) onLoadNewer?.();
   }
 
   return (
@@ -82,9 +101,11 @@ export default function MessageList({
             onAddReaction={onAddReaction}
             onToggleReaction={onToggleReaction}
             onRemoveAttachment={onRemoveAttachment}
+            highlighted={jump?.id === message.id}
           />
         ))}
       </ol>
+      {loadingNewer && <p className="message-list__hint" role="status">Loading newer messages…</p>}
     </div>
   );
 }

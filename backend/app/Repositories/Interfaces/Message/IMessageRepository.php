@@ -111,4 +111,26 @@ interface IMessageRepository extends ICommonRepository
      * The extensions and uploaders ([id, name]) among those files, for the filter lists.
      */
     public function getGroupFileFacets(int $groupId, int $userId): array;
+
+    /**
+     * Rebuilds messages.search_text of a message (text, attachment names, GIF title).
+     */
+    public function refreshSearchText(int $messageId): void;
+
+    /**
+     * Messages of a group newer than `$afterId` that the member can see, oldest first.
+     */
+    public function getNewerPageForUser(int $groupId, int $userId, int $afterId, int $limit): Collection;
+
+    /**
+     * Search in a group for a member (respecting last_deleted_at). Filters: q (words, all must
+     * match), from (user id), has[] (image|video|file|link|gif), before/after/during (Y-m-d),
+     * sort (newest|oldest), cursor (last message id of the previous page).
+     */
+    public function searchInGroup(int $groupId, int $userId, array $filters, int $limit): Collection;
+
+    /**
+     * The number of matches of searchInGroup() (without the cursor).
+     */
+    public function countSearchInGroup(int $groupId, int $userId, array $filters): int;
 }

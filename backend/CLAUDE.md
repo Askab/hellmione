@@ -89,8 +89,12 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   (`config('app.frontend_url')`, env `FRONTEND_URL`) – see `AuthServiceProvider::boot()`.
   Settings: `profile` (+ `avatar`, `cover`, `password`, `nameplate`), `profile-picture-borders`,
   `themes` (+ `{id}/activate`), `emojis` (+ `{id}/image`), `files/{id}`.
-  Chat: `groups` (+ `{id}`, `{id}/read`, `{id}/typing`), `groups/{id}/messages` (`?before={messageId}`,
-  id-based paging), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
+  Chat: `groups` (+ `{id}`, `{id}/read`, `{id}/typing`), `groups/{id}/messages` (oldest first; `?before=`
+  older, `?after=` newer, `?around=` the page around a message – a jump from search),
+  `groups/{id}/messages/search` (`q` – every word, in `messages.search_text`: plain text + attachment
+  names + GIF title, utf8mb4_unicode_ci so case/accent insensitive, kept up to date by
+  `IMessageRepository::refreshSearchText()`; `from`, `has[]` image|video|file|link|gif,
+  `before`/`after`/`during`, `sort`, `cursor`; `{ messages, total, has_more }`), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
   Reactions & pins: `messages/{id}/reactions` (toggle; unicode emoji or `:name:` of a custom
   emoticon), `reactions/frequent` (the user's most used), `messages/{id}/pin` (`pinned`: group-level –
   one pin per message, any member can pin/unpin). `message_reactions.emoji` is `utf8mb4_bin`:

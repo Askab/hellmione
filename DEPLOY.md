@@ -25,6 +25,7 @@ npm run build          # → frontend/dist
 cd backend
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
+php artisan app:index-message-search   # once: search text of older messages (new ones are indexed on save)
 php artisan config:cache && php artisan route:cache
 ```
 

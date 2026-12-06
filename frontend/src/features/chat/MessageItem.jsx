@@ -16,7 +16,7 @@ const SYSTEM_TEXT = {
 
 // One chat message. `compact` hides avatar and name for consecutive messages of the same author.
 // Right click (or the Menu key / Shift+F10) opens the message menu via `onOpenMenu`.
-function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction, onRemoveAttachment }) {
+function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction, onRemoveAttachment, highlighted = false }) {
   if (message.type !== 'message') {
     return (
       <li className="message message--system">
@@ -36,7 +36,7 @@ function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onT
 
   return (
     <li
-      className={`message${compact ? ' message--compact' : ''}${message.pinned ? ' message--pinned' : ''}`}
+      className={`message${compact ? ' message--compact' : ''}${message.pinned ? ' message--pinned' : ''}${highlighted ? ' message--jump-target' : ''}`}
       id={`message-${message.id}`}
       onContextMenu={(event) => {
         event.preventDefault();

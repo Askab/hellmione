@@ -9,10 +9,12 @@ use App\Models\Message;
 use App\Models\MessagePinnedItem;
 use App\Models\MessagesFilesConnection;
 use App\Repositories\Interfaces\Message\IMessageRepository;
+use App\Services\Message\MessageSearchText;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class MessageRepository implements IMessageRepository
 {
@@ -232,6 +234,8 @@ class MessageRepository implements IMessageRepository
                 $this->handleFiles($entity, $data);
             }
 
+            $this->refreshSearchText($entity->id);
+
             return $entity->load([
                 'author.status',
                 'author.profilePicture.border',
@@ -269,6 +273,8 @@ class MessageRepository implements IMessageRepository
 
                     $this->handleFiles($entity, $data);
                 }
+
+                $this->refreshSearchText($entity->id);
 
                 return true;
             } else {
@@ -484,5 +490,114 @@ class MessageRepository implements IMessageRepository
             ->all();
 
         return ['extensions' => $extensions, 'uploaders' => $uploaders];
+    }
+
+    public function refreshSearchText(int $messageId): void
+    {
+        $message = Message::with('files')->find($messageId);
+
+        if ($message === null) {
+            return;
+        }
+
+        $names = $message->files->map(fn ($file) => $file->original_name ?: preg_replace('/_\d{9,}(?=\.[^.]+$)/', '', basename((string) $file->name)));
+
+        // Not through the model: saving it would touch updated_at (and mark it "edited")
+        DB::table('messages')->where('id', $messageId)->update([
+            'search_text' => MessageSearchText::build($message->message, $names, $message->gif),
+        ]);
+    }
+
+    public function getNewerPageForUser(int $groupId, int $userId, int $afterId, int $limit): Collection
+    {
+        return $this->visibleMessagesQuery($groupId, $userId)
+            ->where('messages.id', '>', $afterId)
+            ->orderBy('messages.id')
+            ->take($limit)
+            ->with(self::PAGE_RELATIONS)
+            ->get();
+    }
+
+    public function searchInGroup(int $groupId, int $userId, array $filters, int $limit): Collection
+    {
+        $oldestFirst = ($filters['sort'] ?? 'newest') === 'oldest';
+
+        return $this->searchQuery($groupId, $userId, $filters)
+            ->when(! empty($filters['cursor']), fn ($query) => $query->where('messages.id', $oldestFirst ? '>' : '<', (int) $filters['cursor']))
+            ->orderBy('messages.id', $oldestFirst ? 'asc' : 'desc')
+            ->take($limit)
+            ->with(self::PAGE_RELATIONS)
+            ->get();
+    }
+
+    public function countSearchInGroup(int $groupId, int $userId, array $filters): int
+    {
+        return $this->searchQuery($groupId, $userId, $filters)->count('messages.id');
+    }
+
+    /**
+     * Relations a message page / search result needs (MessageResource).
+     */
+    protected const PAGE_RELATIONS = [
+        'author.profilePicture.border',
+        'author.nameplate',
+        'files',
+        'replyTo.author',
+        'reactions.user',
+        'pins',
+    ];
+
+    /**
+     * The group's messages the member can see (not before their last_deleted_at).
+     */
+    protected function visibleMessagesQuery(int $groupId, int $userId): Builder
+    {
+        return Message::query()
+            ->join('groups_users_connections as guc', function ($join) use ($userId) {
+                $join->on('messages.group_id', '=', 'guc.group_id')
+                    ->where('guc.user_id', $userId);
+            })
+            ->where('messages.group_id', $groupId)
+            ->where(function ($query) {
+                $query->whereNull('guc.last_deleted_at')
+                    ->orWhereColumn('messages.created_at', '>', 'guc.last_deleted_at');
+            })
+            ->select('messages.*');
+    }
+
+    protected function searchQuery(int $groupId, int $userId, array $filters): Builder
+    {
+        $words = array_slice(preg_split('/\s+/u', trim((string) ($filters['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY), 0, 10);
+        $has = (array) ($filters['has'] ?? []);
+        $attachmentOf = fn (array $extensions) => fn ($query) => $query->whereExists(fn ($files) => $files
+            ->selectRaw('1')
+            ->from('messages_files_connections as mfc')
+            ->join('files', 'files.id', '=', 'mfc.file_id')
+            ->whereColumn('mfc.message_id', 'messages.id')
+            ->when($extensions !== [], fn ($inner) => $inner->whereIn('files.ext', $extensions)));
+
+        return $this->visibleMessagesQuery($groupId, $userId)
+            // Normal messages only (not "joined"/"left" notices)
+            ->where('messages.type', 1)
+            ->tap(function ($query) use ($words) {
+                foreach ($words as $word) {
+                    // % and _ are literal characters in the user's search
+                    $query->where('messages.search_text', 'like', '%'.addcslashes($word, '%_\\').'%');
+                }
+            })
+            ->when(! empty($filters['from']), fn ($query) => $query->where('messages.user_id', (int) $filters['from']))
+            ->when(in_array('image', $has, true), $attachmentOf(FileKindEnum::IMAGE->extensions()))
+            ->when(in_array('video', $has, true), $attachmentOf(FileKindEnum::VIDEO->extensions()))
+            ->when(in_array('file', $has, true), $attachmentOf([]))
+            ->when(in_array('link', $has, true), fn ($query) => $query->where('messages.message', 'like', '%<a %'))
+            ->when(in_array('gif', $has, true), fn ($query) => $query->where(fn ($gif) => $gif
+                ->whereNotNull('messages.gif')
+                // GIFs of the old UI were images in the text
+                ->orWhere('messages.message', 'like', '%gif-message-thumbnail%')))
+            ->when(! empty($filters['during']), fn ($query) => $query->whereBetween('messages.created_at', [
+                Carbon::parse($filters['during'])->startOfDay(), Carbon::parse($filters['during'])->endOfDay(),
+            ]))
+            ->when(! empty($filters['before']), fn ($query) => $query->where('messages.created_at', '<', Carbon::parse($filters['before'])->startOfDay()))
+            ->when(! empty($filters['after']), fn ($query) => $query->where('messages.created_at', '>', Carbon::parse($filters['after'])->endOfDay()));
     }
 }

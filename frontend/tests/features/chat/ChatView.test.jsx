@@ -8,9 +8,12 @@ import {
   fetchFrequentReactions,
   fetchGroup,
   fetchGroupFiles,
+  fetchMessagesAround,
+  fetchNewerMessages,
   fetchMessage,
   fetchMessages,
   markGroupRead,
+  searchMessages,
   sendMessage,
   sendTyping,
   setMessagePinned,
@@ -599,6 +602,99 @@ describe('ChatView', () => {
 
       expect(await screen.findByText('Editing message')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'GIF' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('search', () => {
+    const hit = (id, author, html, extra) => message(id, author, html, extra);
+
+    it('searches the conversation and shows the hits in place of the members', async () => {
+      vi.mocked(searchMessages).mockResolvedValue({ messages: [hit(40, LEON, '<p>Szép képek</p>', { files: [{ id: 1, name: 'a.png' }] })], total: 1, has_more: false });
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.type(screen.getByRole('combobox', { name: 'Search messages' }), 'from:leo{Enter}kepek{Enter}');
+
+      expect(searchMessages).toHaveBeenCalledWith(5, { from: 2, q: 'kepek', sort: 'newest' });
+      const panel = await screen.findByRole('complementary', { name: 'Search results' });
+      expect(within(panel).getByRole('heading', { name: '1 Result' })).toBeInTheDocument();
+      expect(within(panel).getByText('képek', { selector: 'mark' })).toBeInTheDocument();
+      expect(within(panel).getByText('📎 a.png')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /members/i })).not.toBeInTheDocument();
+
+      await userEvent.click(within(panel).getByRole('button', { name: 'Close search' }));
+      expect(screen.queryByRole('complementary', { name: 'Search results' })).not.toBeInTheDocument();
+    });
+
+    it('explains a filter it cannot use', async () => {
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.type(screen.getByRole('combobox', { name: 'Search messages' }), 'before:soon {Enter}');
+
+      expect(within(screen.getByRole('complementary', { name: 'Search results' })).getByRole('alert')).toHaveTextContent('needs a date');
+      expect(searchMessages).not.toHaveBeenCalled();
+    });
+
+    it('jumps to an older message, loads newer ones and goes back to the present', async () => {
+      vi.mocked(searchMessages).mockResolvedValue({ messages: [hit(20, LEON, '<p>old one</p>')], total: 1, has_more: false });
+      vi.mocked(fetchMessagesAround).mockResolvedValue(
+        Array.from({ length: 31 }, (_, index) => message(5 + index, LEON, `<p>${5 + index === 20 ? 'old one' : `m${5 + index}`}</p>`)),
+      );
+      vi.mocked(fetchNewerMessages).mockResolvedValue([message(36, LEON, '<p>m36</p>')]);
+      // jsdom has no layout, so the list asks for older messages at once: there are none here
+      const latest = [message(1, LEON, '<p>Awwww Yeah</p>'), message(2, LEON, '<p>Gyere call</p>'), message(3, SANTY, '<p>Megyek</p>')];
+      vi.mocked(fetchMessages).mockImplementation(async (groupId, before) => (before ? [] : latest));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.type(screen.getByRole('combobox', { name: 'Search messages' }), 'old{Enter}');
+      await userEvent.click(await screen.findByRole('button', { name: 'Jump to the message of Leon' }));
+
+      expect(fetchMessagesAround).toHaveBeenCalledWith(5, 20);
+      const log = screen.getByRole('log', { name: 'Messages' });
+      expect(await within(log).findByText('old one')).toBeInTheDocument();
+      expect(within(log).getByText('old one').closest('li')).toHaveClass('message--jump-target');
+      expect(within(log).queryByText('Megyek')).not.toBeInTheDocument();
+      expect(screen.getByText("You're viewing older messages")).toBeInTheDocument();
+
+      // "Jump to present" goes back to the latest messages
+      await userEvent.click(screen.getByRole('button', { name: 'Jump to present' }));
+      expect(await within(log).findByText('Megyek')).toBeInTheDocument();
+      expect(screen.queryByText("You're viewing older messages")).not.toBeInTheDocument();
+
+      // Jump again; scrolling to the bottom of the older part loads the newer ones
+      await userEvent.click(screen.getByRole('button', { name: 'Jump to the message of Leon' }));
+      await within(log).findByText('m35');
+      fireEvent.scroll(log);
+      await within(log).findByText('m36');
+      expect(fetchNewerMessages).toHaveBeenCalledWith(5, 35);
+      // That was the last page: we are at the present again
+      expect(screen.queryByText("You're viewing older messages")).not.toBeInTheDocument();
+    });
+
+    it('tells when the message is gone', async () => {
+      vi.mocked(searchMessages).mockResolvedValue({ messages: [hit(20, LEON, '<p>gone</p>')], total: 1, has_more: false });
+      vi.mocked(fetchMessagesAround).mockResolvedValue([message(19, LEON, '<p>x</p>')]);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.type(screen.getByRole('combobox', { name: 'Search messages' }), 'gone{Enter}');
+      await userEvent.click(await screen.findByRole('button', { name: 'Jump to the message of Leon' }));
+
+      expect(await screen.findByText('This message is no longer available.')).toBeInTheDocument();
+    });
+
+    it('a hit that is already loaded just scrolls there', async () => {
+      vi.mocked(searchMessages).mockResolvedValue({ messages: [hit(2, LEON, '<p>Gyere call</p>')], total: 1, has_more: false });
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.type(screen.getByRole('combobox', { name: 'Search messages' }), 'call{Enter}');
+      await userEvent.click(await screen.findByRole('button', { name: 'Jump to the message of Leon' }));
+
+      expect(fetchMessagesAround).not.toHaveBeenCalled();
+      expect(within(screen.getByRole('log')).getByText('Gyere call').closest('li')).toHaveClass('message--jump-target');
     });
   });
 });

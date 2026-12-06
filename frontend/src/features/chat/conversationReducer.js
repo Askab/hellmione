@@ -1,13 +1,20 @@
 // State of the open conversation. Pure, so it can be tested without React.
 
 export const PAGE_SIZE = 30;
+// A jump loads the target, up to HALF_PAGE older messages before it and HALF_PAGE newer ones
+export const HALF_PAGE = PAGE_SIZE / 2;
+
+let jumpCounter = 0;
 
 export const initialConversation = {
   status: 'loading', // loading | ready | error
   group: null,
   messages: [], // oldest first, unique by id
-  hasMore: false,
+  hasMore: false, // older messages to load (scrolling up)
   loadingOlder: false,
+  hasNewer: false, // after a jump: newer messages to load (scrolling down); new ones aren't added
+  loadingNewer: false,
+  jump: null, // { id (null: the bottom), nonce } – where the list should scroll
   typing: {}, // userId -> { name, until }
 };
 
@@ -33,6 +40,52 @@ export function conversationReducer(state, action) {
         hasMore: action.messages.length >= PAGE_SIZE,
       };
 
+    // The page around a message (from search)
+    case 'jumped': {
+      const messages = sortById(action.messages);
+      const older = messages.filter((message) => message.id <= action.id).length;
+      const newer = messages.length - older;
+      return {
+        ...state,
+        messages,
+        hasMore: older > HALF_PAGE,
+        hasNewer: newer >= HALF_PAGE,
+        loadingOlder: false,
+        loadingNewer: false,
+        jump: { id: action.id, nonce: ++jumpCounter },
+      };
+    }
+
+    // The target is already loaded: just scroll to it
+    case 'jumpedLocal':
+      return { ...state, jump: { id: action.id, nonce: ++jumpCounter } };
+
+    // Back to the latest messages
+    case 'presentLoaded':
+      return {
+        ...state,
+        messages: sortById(action.messages),
+        hasMore: action.messages.length >= PAGE_SIZE,
+        hasNewer: false,
+        loadingOlder: false,
+        loadingNewer: false,
+        jump: { id: null, nonce: ++jumpCounter },
+      };
+
+    case 'newerRequested':
+      return { ...state, loadingNewer: true };
+
+    case 'newerLoaded':
+      return {
+        ...state,
+        loadingNewer: false,
+        messages: upsert(state.messages, action.messages),
+        hasNewer: action.messages.length >= PAGE_SIZE,
+      };
+
+    case 'newerFailed':
+      return { ...state, loadingNewer: false };
+
     case 'failed':
       return { ...state, status: 'error' };
 
@@ -54,6 +107,9 @@ export function conversationReducer(state, action) {
       // A message from someone who was typing ends their indicator
       const typing = { ...state.typing };
       if (action.message.author) delete typing[action.message.author.id];
+      // Viewing older messages: only update the loaded ones (new ones come with "Jump to present")
+      const known = state.messages.some((message) => message.id === action.message.id);
+      if (state.hasNewer && !known) return { ...state, typing };
       return { ...state, messages: upsert(state.messages, [action.message]), typing };
     }
 

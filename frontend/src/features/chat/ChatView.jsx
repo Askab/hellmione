@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import Avatar from '../../components/Avatar';
@@ -10,6 +10,9 @@ import { deleteAttachment } from '../../api/attachments';
 import { useAttachmentUploads } from './attachments/useAttachmentUploads';
 import Composer from './Composer';
 import GroupFilesButton from './files/GroupFilesButton';
+import MessageSearchBox from './search/MessageSearchBox';
+import SearchResultsPanel from './search/SearchResultsPanel';
+import { useMessageSearch } from './search/useMessageSearch';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
 import MessageContextMenu from './MessageContextMenu';
@@ -44,7 +47,10 @@ function Conversation({ groupId }) {
   const [dropping, setDropping] = useState(false);
   const dragDepth = useRef(0);
 
-  const { status, group, messages, typing, remove, react, setPinned } = conversation;
+  const { status, group, messages, typing, remove, react, setPinned, jumpTo } = conversation;
+  const members = useMemo(() => group?.members ?? [], [group]);
+  const [searchText, setSearchText] = useState('');
+  const search = useMessageSearch(groupId, members);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -117,6 +123,15 @@ function Conversation({ groupId }) {
   const openMenu = useCallback((message, position) => {
     if (message.type === 'message') setMenu({ message, position });
   }, []);
+
+  const jumpToMessage = useCallback(
+    async (message) => {
+      setError('');
+      const shown = await jumpTo(message.id).catch(() => false);
+      if (!shown) setError('This message is no longer available.');
+    },
+    [jumpTo],
+  );
 
   const removeAttachment = useCallback(async (message, file) => {
     if (!window.confirm(`Delete ${file.name}?`)) return;
@@ -197,6 +212,16 @@ function Conversation({ groupId }) {
           <div className="chat-header__actions">
             <GroupFilesButton groupId={groupId} groupName={group.name} />
             <CallButton groupId={groupId} />
+            <MessageSearchBox
+              members={members}
+              value={searchText}
+              onChange={setSearchText}
+              onSearch={search.search}
+              onClear={() => {
+                setSearchText('');
+                search.close();
+              }}
+            />
           </div>
         </header>
 
@@ -221,9 +246,22 @@ function Conversation({ groupId }) {
           onAddReaction={openReactionPicker}
           onToggleReaction={toggleReaction}
           onRemoveAttachment={removeAttachment}
+          hasNewer={conversation.hasNewer}
+          loadingNewer={conversation.loadingNewer}
+          onLoadNewer={conversation.loadNewer}
+          jump={conversation.jump}
         />
 
         <p className="typing-indicator" aria-live="polite">{typingLine}</p>
+
+        {conversation.hasNewer && (
+          <div className="jump-to-present">
+            <span>You're viewing older messages</span>
+            <button type="button" onClick={() => conversation.jumpToPresent().catch(() => setError('Could not load the latest messages.'))}>
+              Jump to present
+            </button>
+          </div>
+        )}
 
         <Composer
           key={editing ? `edit-${editing.id}` : 'new'}
@@ -241,7 +279,11 @@ function Conversation({ groupId }) {
         />
       </main>
 
-      <MemberList members={group.members} typingUserIds={Object.keys(typing).map(Number)} />
+      {search.open ? (
+        <SearchResultsPanel search={search} onJump={jumpToMessage} />
+      ) : (
+        <MemberList members={group.members} typingUserIds={Object.keys(typing).map(Number)} />
+      )}
 
       {menu && (
         <MessageContextMenu

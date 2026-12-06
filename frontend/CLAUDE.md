@@ -87,6 +87,12 @@
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
 
+- Search (`features/chat/search/`): `MessageSearchBox` in the chat header (Discord-like `from:`,
+  `has:`, `before:`/`after:`/`during:` filters with suggestions, parsed by `searchQuery.js`),
+  `useMessageSearch()` and `SearchResultsPanel` (in place of the member list; hits highlighted by
+  `searchHighlight.js` – case/accent insensitive like the server). "Jump" → `useConversation().jumpTo()`
+  loads the page around the message (`jump` in `conversationReducer`; `hasNewer` while viewing older
+  messages: new ones wait, scrolling down loads newer pages, "Jump to present" returns).
 - Attachments (`features/chat/attachments/`): `useAttachmentUploads()` (lives in `ChatView`; uploads
   start at once via `api.uploadWithProgress` (XHR, progress, abort); paperclip, paste and drop on the
   conversation), `AttachmentTray` (composer), `MessageAttachments` (image grid + `ImageViewer`, video,

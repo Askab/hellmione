@@ -318,6 +318,8 @@ class MessageService implements IMessageService
 
     public const PAGE_SIZE = 30;
 
+    public const SEARCH_PAGE_SIZE = 25;
+
     public function getPageForUser(int $groupId, int $userId, ?int $beforeId = null): Collection
     {
 
@@ -367,6 +369,7 @@ class MessageService implements IMessageService
         }
 
         $this->fileService->delete($fileId);
+        $this->repository->refreshSearchText($messageId);
 
         $message->load('files');
         $text = trim(html_entity_decode(strip_tags((string) $message->message), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
@@ -422,5 +425,33 @@ class MessageService implements IMessageService
         }
 
         return true;
+    }
+
+    public function getNewerPageForUser(int $groupId, int $userId, int $afterId): Collection
+    {
+        return $this->repository->getNewerPageForUser($groupId, $userId, $afterId, self::PAGE_SIZE);
+    }
+
+    public function getPageAroundForUser(int $groupId, int $userId, int $messageId): Collection
+    {
+        $half = intdiv(self::PAGE_SIZE, 2);
+
+        // The message and the ones before it (newest first), then the ones after it
+        $older = $this->repository->getPageForUser($groupId, $userId, $messageId + 1, $half + 1);
+        $newer = $this->repository->getNewerPageForUser($groupId, $userId, $messageId, $half);
+
+        return $older->reverse()->concat($newer)->values();
+    }
+
+    public function searchInGroup(int $groupId, int $userId, array $filters): array
+    {
+        $messages = $this->repository->searchInGroup($groupId, $userId, $filters, self::SEARCH_PAGE_SIZE + 1);
+
+        return [
+            'messages' => $messages->take(self::SEARCH_PAGE_SIZE)->values(),
+            // Counted once, for the first page ("N Results")
+            'total' => empty($filters['cursor']) ? $this->repository->countSearchInGroup($groupId, $userId, $filters) : null,
+            'has_more' => $messages->count() > self::SEARCH_PAGE_SIZE,
+        ];
     }
 }

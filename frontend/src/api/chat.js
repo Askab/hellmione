@@ -14,6 +14,27 @@ export function fetchMessages(groupId, before) {
   return api.get(`/api/groups/${groupId}/messages${query}`);
 }
 
+// The page around a message (a jump from search), oldest first
+export function fetchMessagesAround(groupId, messageId) {
+  return api.get(`/api/groups/${groupId}/messages?around=${encodeURIComponent(messageId)}`);
+}
+
+// Messages newer than `afterId`, oldest first (scrolling down after a jump)
+export function fetchNewerMessages(groupId, afterId) {
+  return api.get(`/api/groups/${groupId}/messages?after=${encodeURIComponent(afterId)}`);
+}
+
+// Search in a conversation: { messages, total (first page), has_more }
+// params: { q, from, has: [], before, after, during, sort: 'newest'|'oldest', cursor }
+export function searchMessages(groupId, params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (Array.isArray(value)) value.forEach((item) => query.append(`${key}[]`, item));
+    else if (value !== undefined && value !== null && value !== '') query.set(key, value);
+  });
+  return api.get(`/api/groups/${groupId}/messages/search?${query}`);
+}
+
 export function fetchMessage(id) {
   return api.get(`/api/messages/${id}`);
 }

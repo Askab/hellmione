@@ -432,3 +432,57 @@
   max-height: 300px;
   border-radius: 8px;
 }
+
+/* The message a search result jumped to: flashes once */
+.message--jump-target {
+  animation: message-jump-flash 2.4s ease-out;
+}
+
+@keyframes message-jump-flash {
+  0%,
+  30% {
+    background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message--jump-target {
+    animation: none;
+    outline: 2px solid var(--accent, #2ee62e);
+  }
+}
+
+/* "Viewing older messages" bar above the composer */
+.jump-to-present {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 6px 12px;
+  border-radius: 8px 8px 0 0;
+  background: color-mix(in srgb, var(--accent, #2ee62e) 25%, #14181d);
+  font-size: 14px;
+}
+
+.jump-to-present button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+mark.search-hit {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent, #2ee62e) 45%, transparent);
+  color: inherit;
+}

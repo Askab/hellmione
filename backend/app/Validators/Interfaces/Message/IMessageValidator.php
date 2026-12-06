@@ -27,6 +27,9 @@ interface IMessageValidator extends ICommonValidator
     /** Search, filters and sorting of a group's file list (q, ext[], uploader_id, from, to, sort, direction, cursor) */
     public function validateApiGroupFiles(Request $request): array;
 
-    /** `before` message id for paging */
+    /** Message search: q, from, has[], before/after/during (Y-m-d), sort, cursor */
+    public function validateApiSearch(Request $request): array;
+
+    /** `before` (older), `after` (newer) or `around` (a jump) message id for paging */
     public function validateApiPage(Request $request): array;
 }
