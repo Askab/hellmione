@@ -15,6 +15,7 @@ import PinnedMessagesButton from './pins/PinnedMessagesButton';
 import MessageSearchBox from './search/MessageSearchBox';
 import SearchResultsPanel from './search/SearchResultsPanel';
 import { useMessageSearch } from './search/useMessageSearch';
+import { MentionContext } from './mentions/MentionContext';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
 import MessageContextMenu from './MessageContextMenu';
@@ -53,6 +54,8 @@ function Conversation({ groupId }) {
   const members = useMemo(() => group?.members ?? [], [group]);
   const [searchText, setSearchText] = useState('');
   const search = useMessageSearch(groupId, members);
+  const mentionContext = useMemo(() => ({ membersById: new Map(members.map((member) => [member.id, member])), meId: user?.id ?? null }), [members, user]);
+  const mentionTargets = useMemo(() => ({ members, groupChat: group?.type === 'group' }), [members, group]);
   const navigate = useNavigate();
 
   // Removed from the group (or left it in another tab)
@@ -250,6 +253,7 @@ function Conversation({ groupId }) {
         {error && <p className="error-message chat-error" role="alert">{error}</p>}
         <p className="chat-notice" role="status">{notice}</p>
 
+        <MentionContext value={mentionContext}>
         <MessageList
           messages={messages}
           hasMore={conversation.hasMore}
@@ -265,6 +269,7 @@ function Conversation({ groupId }) {
           onLoadNewer={conversation.loadNewer}
           jump={conversation.jump}
         />
+        </MentionContext>
 
         <p className="typing-indicator" aria-live="polite">{typingLine}</p>
 
@@ -290,6 +295,7 @@ function Conversation({ groupId }) {
           onEditLast={editLast}
           onTyping={conversation.notifyTyping}
           attachments={attachments}
+          mentions={mentionTargets}
         />
       </main>
 

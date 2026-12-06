@@ -5,6 +5,7 @@
 // selection becomes whole root-level nodes that can be changed without touching anything
 // around them; then normalize and restore the selection by character offsets.
 
+import { atomOf, isAtom } from './atoms';
 import { STYLE_FORMATS, TAG_FORMATS } from './formats';
 import { getOffsets, rangeFromOffsets } from './selection';
 
@@ -53,6 +54,13 @@ export function styleValue(root, range, property) {
 function splitAt(root, container, offset) {
   let parent;
   let index;
+
+  // Never inside a chip: before it when at its start, after it otherwise
+  const atom = atomOf(container, root);
+  if (atom) {
+    const atStart = offset === 0 && (container === atom || container === atom.firstChild);
+    return splitAt(root, atom.parentNode, indexIn(atom) + (atStart ? 0 : 1));
+  }
 
   if (container.nodeType === Node.TEXT_NODE) {
     parent = container.parentNode;
@@ -110,9 +118,9 @@ function unwrapAll(nodes, predicate) {
       return;
     }
     node.querySelectorAll('*').forEach((el) => {
-      if (predicate(el)) unwrap(el);
+      if (!isAtom(el) && !atomOf(el, node) && predicate(el)) unwrap(el);
     });
-    if (predicate(node)) {
+    if (!isAtom(node) && predicate(node)) {
       result.push(...node.childNodes);
       unwrap(node);
     } else {
@@ -143,11 +151,13 @@ function removeStyle(nodes, property) {
 
 const VOID = ['BR', 'IMG'];
 
-const isEmptyElement = (el) => !VOID.includes(el.nodeName) && el.textContent === '' && !el.querySelector('br, img');
+const isEmptyElement = (el) => !VOID.includes(el.nodeName) && !isAtom(el) && el.textContent === '' && !el.querySelector('br, img');
 
 const sameFormat = (a, b) =>
   a.nodeType === Node.ELEMENT_NODE &&
   b.nodeType === Node.ELEMENT_NODE &&
+  !isAtom(a) &&
+  !isAtom(b) &&
   a.nodeName === b.nodeName &&
   !VOID.includes(a.nodeName) &&
   (a.getAttribute('style') ?? '') === (b.getAttribute('style') ?? '');
@@ -155,7 +165,8 @@ const sameFormat = (a, b) =>
 // Remove empty and redundant elements, merge equal neighbours and adjacent text
 export function normalize(node) {
   [...node.childNodes].forEach((child) => {
-    if (child.nodeType !== Node.ELEMENT_NODE) return;
+    // Chips stay exactly as they are
+    if (child.nodeType !== Node.ELEMENT_NODE || isAtom(child)) return;
     normalize(child);
     if (isEmptyElement(child)) child.remove();
     else if (child.nodeName === 'SPAN' && !child.getAttribute('style')?.trim()) unwrap(child);
@@ -202,7 +213,7 @@ export function setStyle(root, range, property, value) {
     if (!value) return;
 
     // The selection is exactly one span: add the style to it instead of nesting a new one
-    if (plain.length === 1 && plain[0].nodeName === 'SPAN') {
+    if (plain.length === 1 && plain[0].nodeName === 'SPAN' && !isAtom(plain[0])) {
       plain[0].style[property] = value;
       return;
     }
@@ -229,6 +240,8 @@ export function plainInsertionPoint(root, range) {
   if (top === root) return null;
   while (top.parentNode !== root) top = top.parentNode;
   if (top.nodeType !== Node.ELEMENT_NODE || top.nodeName === 'BR') return null;
+  // Next to a chip: right after / before it
+  if (isAtom(top)) return { parent: root, index: indexIn(top) + (range.startOffset === 0 && range.startContainer !== root ? 0 : 1) };
 
   const before = document.createRange();
   before.setStart(top, 0);
@@ -303,4 +316,37 @@ export function shortcodeBeforeCaret(root, range) {
   codeRange.setStart(range.startContainer, range.startOffset - match[1].length);
   codeRange.setEnd(range.startContainer, range.startOffset);
   return { code: match[2], range: codeRange };
+}
+
+// ── Mentions, times, games (atoms) ───────────────────────────────────────
+
+// Inserts a chip (see atoms.js) and a space after it, replacing the range (e.g. the typed "@leo")
+export function insertAtom(root, range, atom) {
+  const { start } = getOffsets(root, range);
+  range.deleteContents();
+
+  const point = plainInsertionPoint(root, range);
+  if (point) point.parent.insertBefore(atom, point.parent.childNodes[point.index] ?? null);
+  else range.insertNode(atom);
+  atom.after(document.createTextNode(' '));
+
+  normalize(root);
+  return rangeFromOffsets(root, start + 2);
+}
+
+const MENTION_BEFORE_CARET = /(?:^|[\s(])(@([^\s@]{0,32}))$/u;
+
+// An "@query" being typed right before the caret: { query, range } (range covers "@query")
+export function mentionBeforeCaret(root, range) {
+  if (!range?.collapsed || range.startContainer.nodeType !== Node.TEXT_NODE) return null;
+  if (!root.contains(range.startContainer) || atomOf(range.startContainer, root)) return null;
+
+  const text = range.startContainer.nodeValue.slice(0, range.startOffset).replace(/ /g, ' ');
+  const match = MENTION_BEFORE_CARET.exec(text);
+  if (!match) return null;
+
+  const mentionRange = document.createRange();
+  mentionRange.setStart(range.startContainer, range.startOffset - match[1].length);
+  mentionRange.setEnd(range.startContainer, range.startOffset);
+  return { query: match[2], range: mentionRange };
 }

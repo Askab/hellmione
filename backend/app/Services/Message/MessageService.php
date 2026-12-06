@@ -18,6 +18,7 @@ use App\Services\Interfaces\User\IUserService;
 use Exception;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class MessageService implements IMessageService
 {
@@ -335,10 +336,11 @@ class MessageService implements IMessageService
         $message = $this->sendMessage([
             'group_id' => $groupId,
             'user_id' => $this->userService->getCurrentUser()->id,
-            'message' => trim($html) === '' ? '' : $this->formattedToStored($html),
+            'message' => $stored = (trim($html) === '' ? '' : $this->formattedToStored($html)),
             'reply_to_id' => $replyToId,
             'files' => $fileIds,
             'gif' => $gif,
+            'mentions' => $this->mentionedUserIds($groupId, $stored),
         ], includeCurrentUser: true);
 
         return $message?->id ? $this->repository->getById($message->id) : null;
@@ -397,10 +399,45 @@ class MessageService implements IMessageService
             return false;
         }
 
-        return $this->update($id, [
-            'message' => $this->formattedToStored($html),
-            'group_id' => $message->group_id,
-        ]);
+        $stored = $this->formattedToStored($html);
+        $mentions = $this->mentionedUserIds($message->group_id, $stored, (int) $message->user_id);
+
+        if (! $this->update($id, ['message' => $stored, 'group_id' => $message->group_id])) {
+            return false;
+        }
+
+        $this->repository->syncMentions($id, $mentions);
+
+        return true;
+    }
+
+    /**
+     * Who a message notifies: named members, everyone for @everyone, the online members for @here
+     * (never the author). Naming someone who is not a member is refused.
+     */
+    protected function mentionedUserIds(int $groupId, string $stored, ?int $authorId = null): array
+    {
+        $found = MentionExtractor::extract($stored);
+
+        if ($found['user_ids'] === [] && ! $found['everyone'] && ! $found['here']) {
+            return [];
+        }
+
+        $authorId ??= $this->userService->getCurrentUser()->id;
+        $members = array_map('intval', $this->groupService->getGroupMemberIds($groupId)->all());
+
+        if (array_diff($found['user_ids'], $members) !== []) {
+            throw ValidationException::withMessages(['html' => 'You can only mention members of this conversation.']);
+        }
+
+        $ids = $found['user_ids'];
+        if ($found['everyone']) {
+            $ids = array_merge($ids, $members);
+        } elseif ($found['here']) {
+            $ids = array_merge($ids, $this->repository->onlineUserIds($members));
+        }
+
+        return array_values(array_diff(array_unique($ids), [$authorId]));
     }
 
     /**

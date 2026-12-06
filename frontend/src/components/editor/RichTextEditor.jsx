@@ -16,11 +16,18 @@ import {
   shortcodeBeforeCaret,
   styleValue,
   toggleFormat,
+  insertAtom,
+  mentionBeforeCaret,
 } from './engine';
+import Avatar from '../Avatar';
+import UserName from '../UserName';
+import AtomForm from './AtomForm';
+import { gameAtom, mentionAtom, timestampAtom } from './atoms';
 import { isEditorEmpty, serializeEditor, toEditorHtml } from './editorHtml';
+import { mentionSuggestions } from './mentionSuggestions';
 import { FONT_FAMILIES, FONT_SIZES, TAG_FORMATS } from './formats';
 import { History } from './History';
-import { getOffsets, selectOffsets, selectionRangeIn } from './selection';
+import { getOffsets, rangeFromOffsets, selectOffsets, selectionRangeIn } from './selection';
 import './RichTextEditor.css';
 
 const NO_SELECTION = { has: false, active: {}, color: '', backgroundColor: '', fontSize: '', fontFamily: '' };
@@ -69,6 +76,8 @@ export default function RichTextEditor({
   customEmojis = [],
   // With it, a GIF button opens the GIFs/Emoji picker; a picked GIF is passed here (not inserted)
   onGifSelect,
+  // "@" suggestions: { members, groupChat } (members of the conversation; @everyone/@here in groups)
+  mentions = null,
   className = '',
 }) {
   const autoId = useId();
@@ -83,6 +92,8 @@ export default function RichTextEditor({
   const togglePicker = (tab) => setPicker((open) => (open === tab ? null : tab));
   const closePicker = useCallback(() => setPicker(null), []);
   const [suggestions, setSuggestions] = useState(NO_SUGGESTIONS);
+  // @game / @time chosen: its details are asked for; `start`/`end` = the typed "@…" to replace
+  const [pendingAtom, setPendingAtom] = useState(null);
   const emojiIndex = useRef(null);
 
   const emit = useCallback(() => {
@@ -105,13 +116,22 @@ export default function RichTextEditor({
     [emit],
   );
 
-  // :code suggestions for the text right before the caret
+  // @mention or :code suggestions for the text right before the caret
   const refreshSuggestions = useCallback(() => {
-    if (!emoji) return;
-    const match = shortcodeBeforeCaret(rootRef.current, selectionRangeIn(rootRef.current));
+    const range = selectionRangeIn(rootRef.current);
+    const mention = mentions ? mentionBeforeCaret(rootRef.current, range) : null;
+    if (mention) {
+      setSuggestions({ items: mentionSuggestions(mention.query, mentions.members, mentions.groupChat), active: 0 });
+      return;
+    }
+    if (!emoji) {
+      setSuggestions((current) => (current.items.length ? NO_SUGGESTIONS : current));
+      return;
+    }
+    const match = shortcodeBeforeCaret(rootRef.current, range);
     const items = match ? searchEmojis(emojiIndex.current, customEmojis, match.code, SUGGESTION_LIMIT) : [];
     setSuggestions((current) => (items.length || current.items.length ? { items, active: 0 } : current));
-  }, [emoji, customEmojis]);
+  }, [emoji, customEmojis, mentions]);
 
   const refreshSelection = useCallback(() => {
     const root = rootRef.current;
@@ -210,7 +230,43 @@ export default function RichTextEditor({
     commit();
   };
 
+  // Puts a chip instead of `range` and the caret after it
+  const placeAtom = (range, atom) => {
+    const root = rootRef.current;
+    root.focus();
+    const caret = insertAtom(root, range, atom);
+    const selected = window.getSelection();
+    selected.removeAllRanges();
+    selected.addRange(caret);
+    savedRange.current = caret.cloneRange();
+    setSuggestions(NO_SUGGESTIONS);
+    commit();
+  };
+
+  const chooseMention = (choice) => {
+    const root = rootRef.current;
+    const match = mentionBeforeCaret(root, selectionRangeIn(root) ?? savedRange.current);
+    if (!match) return;
+    if (choice.type === 'game' || choice.type === 'time') {
+      setSuggestions(NO_SUGGESTIONS);
+      setPendingAtom({ type: choice.type, ...getOffsets(root, match.range) });
+      return;
+    }
+    placeAtom(match.range, mentionAtom(choice.type, choice.user));
+  };
+
+  const insertPendingAtom = (value) => {
+    const { type, start, end } = pendingAtom;
+    setPendingAtom(null);
+    const range = rangeFromOffsets(rootRef.current, start, end);
+    placeAtom(range, type === 'game' ? gameAtom(value.name) : timestampAtom(value.seconds, value.format));
+  };
+
   const chooseSuggestion = (choice) => {
+    if (choice.kind === 'mention') {
+      chooseMention(choice);
+      return;
+    }
     const match = shortcodeBeforeCaret(rootRef.current, selectionRangeIn(rootRef.current));
     if (!match) return;
     addRecentEmoji(choice.id);
@@ -493,7 +549,7 @@ export default function RichTextEditor({
           id={`${id}-emoji-suggestions`}
           className={`rich-editor__suggestions rich-editor__suggestions--${multiline ? 'top' : 'bottom'}`}
           role="listbox"
-          aria-label="Emoji suggestions"
+          aria-label={suggestions.items[0]?.kind === 'mention' ? 'Mention suggestions' : 'Emoji suggestions'}
         >
           {suggestions.items.map((item, index) => (
             <li
@@ -501,17 +557,45 @@ export default function RichTextEditor({
               id={`${id}-emoji-option-${index}`}
               role="option"
               aria-selected={index === suggestions.active}
-              className="rich-editor__suggestion"
+              className={`rich-editor__suggestion${item.kind === 'mention' ? ' rich-editor__suggestion--mention' : ''}`}
               onMouseDown={(event) => {
                 event.preventDefault();
                 chooseSuggestion(item);
               }}
             >
-              <EmojiGlyph emoji={item.custom ? item : withSkinTone(item, getSkinTone())} size={22} />
-              <span>:{item.shortcodes[0]}:</span>
+              {item.kind === 'mention' && item.type === 'user' && (
+                <>
+                  <Avatar user={item.user} size={24} />
+                  <span className="rich-editor__mention-name"><UserName user={item.user} /></span>
+                </>
+              )}
+              {item.kind === 'mention' && item.type !== 'user' && (
+                <>
+                  <span className="rich-editor__mention-name">{item.label}</span>
+                  <span className="rich-editor__mention-description">{item.description}</span>
+                </>
+              )}
+              {item.kind !== 'mention' && (
+                <>
+                  <EmojiGlyph emoji={item.custom ? item : withSkinTone(item, getSkinTone())} size={22} />
+                  <span>:{item.shortcodes[0]}:</span>
+                </>
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {pendingAtom && (
+        <AtomForm
+          type={pendingAtom.type}
+          placement={multiline ? 'top' : 'bottom'}
+          onInsert={insertPendingAtom}
+          onCancel={() => {
+            setPendingAtom(null);
+            rootRef.current.focus();
+          }}
+        />
       )}
 
       <div
@@ -528,7 +612,7 @@ export default function RichTextEditor({
         aria-invalid={invalid || undefined}
         aria-disabled={disabled || undefined}
         data-placeholder={placeholder}
-        aria-autocomplete={emoji ? 'list' : undefined}
+        aria-autocomplete={emoji || mentions ? 'list' : undefined}
         aria-controls={suggestions.items.length ? `${id}-emoji-suggestions` : undefined}
         aria-activedescendant={suggestions.items.length ? `${id}-emoji-option-${suggestions.active}` : undefined}
         spellCheck

@@ -1,10 +1,11 @@
 import DOMPurify from 'dompurify';
+import { cleanAtoms, stripAtomMarkers } from './atoms';
 import { FONT_FAMILIES, MAX_FONT_SIZE, MIN_FONT_SIZE } from './formats';
 
 // What the editor may contain (the server applies the same rules)
 const EDITOR_CONFIG = {
   ALLOWED_TAGS: ['b', 'strong', 'i', 'em', 'u', 's', 'del', 'strike', 'sub', 'sup', 'span', 'br', 'img'],
-  ALLOWED_ATTR: ['style', 'src', 'alt', 'class'],
+  ALLOWED_ATTR: ['style', 'src', 'alt', 'class', 'data-mention', 'data-user-id', 'data-time', 'data-format'],
 };
 
 // Images may only be custom emoticons (old messages point to /file/preview/{id})
@@ -47,8 +48,9 @@ export function toEditorHtml(html) {
   template.innerHTML = DOMPurify.sanitize(html ?? '', EDITOR_CONFIG);
   cleanStyles(template.content);
   cleanImages(template.content);
-  // Only spans keep a class-free style; drop classes elsewhere
-  template.content.querySelectorAll('[class]:not(img)').forEach((element) => element.removeAttribute('class'));
+  cleanAtoms(template.content);
+  // Only emoticons and chips keep a class
+  template.content.querySelectorAll('[class]:not(img):not([data-atom])').forEach((element) => element.removeAttribute('class'));
   return template.innerHTML;
 }
 
@@ -60,11 +62,12 @@ export function messageToEditorHtml(html) {
   return toEditorHtml(withBreaks);
 }
 
-// Editor DOM → HTML to save (without the trailing <br> browsers need to show a last empty line)
+// Editor DOM → HTML to save (without the trailing <br> browsers need to show a last empty line,
+// nor the space put after a chip)
 export function serializeEditor(root) {
-  return toEditorHtml(root.innerHTML).replace(/(<br>)+$/i, '');
+  return stripAtomMarkers(toEditorHtml(root.innerHTML)).replace(/(?:<br>|&nbsp;|\s)+$/i, '');
 }
 
 export function isEditorEmpty(root) {
-  return root.textContent.trim() === '' && !root.querySelector('img');
+  return root.textContent.trim() === '' && !root.querySelector('img, [data-atom]');
 }

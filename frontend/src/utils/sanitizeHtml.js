@@ -18,7 +18,8 @@ const RICH_CONFIG = {
     'span', 'mark', 'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img',
   ],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'class', 'style', 'colspan', 'rowspan'],
+  // data-*: mention / time chips (see components/editor/atoms.js)
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'class', 'style', 'colspan', 'rowspan', 'data-mention', 'data-user-id', 'data-time', 'data-format'],
   ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|\/)/i,
 };
 

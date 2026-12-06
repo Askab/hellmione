@@ -139,4 +139,10 @@ interface IMessageRepository extends ICommonRepository
      * `pinned_by_name` and `pinned_at` attributes.
      */
     public function getPinnedForUser(int $groupId, int $userId, int $limit): Collection;
+
+    /** Replaces the users a message mentions. */
+    public function syncMentions(int $messageId, array $userIds): void;
+
+    /** Those of the given users who are shown online now (not offline / invisible). */
+    public function onlineUserIds(array $userIds): array;
 }

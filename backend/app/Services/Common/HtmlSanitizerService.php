@@ -80,16 +80,28 @@ class HtmlSanitizerService implements IHtmlSanitizerService
 
     public function sanitizeRich(string $html): string
     {
-        return $this->sanitize($html, self::RICH_TAGS, strictStyles: false);
+        // Stored messages keep their chips (sanitizeMessage() made them)
+        return $this->sanitize($html, self::RICH_TAGS, strictStyles: false, chips: true);
     }
 
     public function sanitizeMessage(string $html): string
     {
-        return $this->sanitize($html, self::MESSAGE_TAGS, strictStyles: true, linkify: true);
+        return $this->sanitize($html, self::MESSAGE_TAGS, strictStyles: true, linkify: true, chips: true);
     }
 
-    protected function sanitize(string $html, array $allowedTags, bool $strictStyles, bool $linkify = false): string
+    /**
+     * Mention / time / game chips of the editor: `<span class="mention" data-mention="user|everyone|here"
+     * data-user-id="2">@Leon</span>`, `<span class="timestamp" data-time="unix" data-format="t|d|f|R">…</span>`,
+     * `<span class="game-mention">🎮 Name</span>`. Only their exact form is kept, without styles.
+     */
+    protected bool $chips = false;
+
+    protected const TIME_FORMATS = ['t', 'd', 'f', 'R'];
+
+    protected function sanitize(string $html, array $allowedTags, bool $strictStyles, bool $linkify = false, bool $chips = false): string
     {
+        $this->chips = $chips;
+
         if (trim($html) === '') {
             return '';
         }
@@ -173,6 +185,22 @@ class HtmlSanitizerService implements IHtmlSanitizerService
     protected function cleanAttributes(DOMElement $element, string $tag): bool
     {
         $kept = [];
+
+        if ($tag === 'span' && $this->chips && ($chip = $this->chipAttributes($element)) !== null) {
+            foreach (iterator_to_array($element->attributes) as $attribute) {
+                $element->removeAttribute($attribute->nodeName);
+            }
+            foreach ($chip['attributes'] as $name => $value) {
+                $element->setAttribute($name, $value);
+            }
+            // Plain text inside, nothing else
+            while ($element->firstChild) {
+                $element->removeChild($element->firstChild);
+            }
+            $element->appendChild($element->ownerDocument->createTextNode($chip['text']));
+
+            return true;
+        }
 
         if (in_array($tag, self::STYLED_TAGS, true)) {
             $style = $this->cleanStyle($element->getAttribute('style'));
@@ -309,12 +337,56 @@ class HtmlSanitizerService implements IHtmlSanitizerService
     /**
      * Wraps http(s) URLs in text nodes (outside existing links) into links.
      */
+    /**
+     * The clean attributes and text of a chip, or null when the span is not a (valid) chip.
+     */
+    protected function chipAttributes(DOMElement $element): ?array
+    {
+        $classes = preg_split('/\s+/', trim($element->getAttribute('class')));
+        $text = trim(preg_replace('/\s+/u', ' ', $element->textContent));
+
+        if (in_array('mention', $classes, true)) {
+            $kind = $element->getAttribute('data-mention');
+
+            if (in_array($kind, ['everyone', 'here'], true)) {
+                return ['attributes' => ['class' => 'mention', 'data-mention' => $kind], 'text' => '@'.$kind];
+            }
+
+            $userId = $element->getAttribute('data-user-id');
+            if ($kind === 'user' && preg_match('/^[1-9]\d{0,18}$/', $userId)) {
+                $name = mb_substr(ltrim($text, '@'), 0, 100);
+
+                return ['attributes' => ['class' => 'mention', 'data-mention' => 'user', 'data-user-id' => $userId], 'text' => '@'.$name];
+            }
+
+            return null;
+        }
+
+        if (in_array('timestamp', $classes, true)) {
+            $time = $element->getAttribute('data-time');
+            $format = $element->getAttribute('data-format');
+
+            if (preg_match('/^\d{1,11}$/', $time) && in_array($format, self::TIME_FORMATS, true)) {
+                return ['attributes' => ['class' => 'timestamp', 'data-time' => $time, 'data-format' => $format], 'text' => mb_substr($text, 0, 60)];
+            }
+
+            return null;
+        }
+
+        if (in_array('game-mention', $classes, true) && $text !== '') {
+            return ['attributes' => ['class' => 'game-mention'], 'text' => mb_substr($text, 0, 100)];
+        }
+
+        return null;
+    }
+
     protected function linkify(DOMNode $node): void
     {
         foreach (iterator_to_array($node->childNodes) as $child) {
 
             if ($child instanceof DOMElement) {
-                if (strtolower($child->tagName) !== 'a') {
+                // Not inside links or chips
+                if (strtolower($child->tagName) !== 'a' && ! preg_match('/\b(mention|timestamp|game-mention)\b/', $child->getAttribute('class'))) {
                     $this->linkify($child);
                 }
 

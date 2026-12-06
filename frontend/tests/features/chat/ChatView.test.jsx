@@ -805,4 +805,34 @@ describe('ChatView', () => {
       expect(await screen.findByRole('heading', { name: 'Renamed' })).toBeInTheDocument();
     });
   });
+
+  describe('mentions', () => {
+    it("shows mention chips with current names and highlights messages that mention me", async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([
+        message(1, LEON, '<p>hey <span class="mention" data-mention="user" data-user-id="1">@OldName</span></p>', { mentions_me: true }),
+        message(2, LEON, '<p>to <span class="mention" data-mention="user" data-user-id="2">@x</span></p>'),
+      ]);
+      renderChat();
+
+      const mine = await screen.findByText('@Santy');
+      expect(mine).toHaveClass('mention', 'is-me');
+      expect(mine.closest('li')).toHaveClass('message--mentions-me');
+      expect(screen.getByText('@Leon').closest('li')).not.toHaveClass('message--mentions-me');
+    });
+
+    it('mentions a member from the composer', async () => {
+      vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>x</p>'));
+      renderChat();
+      await screen.findByText('Megyek');
+      const input = screen.getByRole('textbox', { name: 'Message' });
+
+      await userEvent.type(input, 'hi @le');
+      const list = screen.getByRole('listbox', { name: 'Mention suggestions' });
+      expect(within(list).getAllByRole('option')[0]).toHaveTextContent('Leon');
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{Enter}');
+
+      expect(sendMessage).toHaveBeenCalledWith(5, 'hi <span class="mention" data-mention="user" data-user-id="2">@Leon</span>', undefined, [], null);
+    });
+  });
 });

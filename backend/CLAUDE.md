@@ -136,6 +136,12 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   The SPA sends editor HTML (`html`); `MessageService::sendFormatted()` cleans it with
   `IHtmlSanitizerService::sanitizeMessage()` (formatting allowed by `config/formatting.php`, URLs
   linked with `rel` before `href` – the link preview crawler relies on it) and stores it in `<p>`.
+  Chips in messages (only their exact form survives `sanitizeMessage()` / `sanitizeRich()`):
+  `<span class="mention" data-mention="user|everyone|here" data-user-id>`, `<span class="timestamp"
+  data-time data-format="t|d|f|R">`, `<span class="game-mention">`. `MentionExtractor` reads them;
+  `MessageService` refuses mentions of non-members (422) and fills `message_mentions` (named + every
+  member for @everyone + online members for @here, never the author) on send and edit;
+  `MessageResource.mentions_me`.
   Names use `sanitizeInline()` (same style limits). Stored message HTML (incl. old CKEditor content)
   is sanitized on output with `sanitizeRich()`.
   Controllers live in `App\Http\Controllers\Api\<Domain>` and return `JsonResource`s

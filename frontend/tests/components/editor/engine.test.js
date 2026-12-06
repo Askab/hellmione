@@ -13,6 +13,8 @@ import {
   toggleFormat,
 } from '../../../src/components/editor/engine';
 import { getOffsets, rangeFromOffsets } from '../../../src/components/editor/selection';
+import { mentionAtom } from '../../../src/components/editor/atoms';
+import { insertAtom, mentionBeforeCaret, setStyle as setStyleForAtoms, toggleFormat as toggleForAtoms } from '../../../src/components/editor/engine';
 
 let root;
 
@@ -229,5 +231,54 @@ describe('editor engine', () => {
     expect(shortcodeBeforeCaret(root, rangeFromOffsets(root, 9))).toBeNull();
     expect(shortcodeBeforeCaret(root, rangeFromOffsets(root, 12))).toBeNull();
     expect(shortcodeBeforeCaret(root, rangeFromOffsets(root, 0, 3))).toBeNull();
+  });
+
+  describe('chips (atoms)', () => {
+    const chip = '<span class="mention" data-mention="user" data-user-id="2" data-atom="" contenteditable="false">@Leon</span>';
+
+    it('counts a chip as one character', () => {
+      editor(`hi ${chip}!`);
+      const range = document.createRange();
+      range.setStart(root.lastChild, 1);
+      expect(getOffsets(root, range).start).toBe(5);
+      expect(rangeFromOffsets(root, 4).startContainer).toBe(root);
+    });
+
+    it('formats around a chip without splitting or unwrapping it', () => {
+      editor(`ab ${chip} cd`);
+      const range = rangeFromOffsets(root, 1, 5);
+
+      toggleForAtoms(root, range, 'bold');
+
+      expect(root.querySelectorAll('[data-atom]')).toHaveLength(1);
+      expect(root.querySelector('[data-atom]').textContent).toBe('@Leon');
+      expect(root.querySelector('b').innerHTML).toContain(chip);
+    });
+
+    it('never puts a style on the chip itself', () => {
+      editor(chip);
+      setStyleForAtoms(root, rangeFromOffsets(root, 0, 1), 'color', 'red');
+
+      expect(root.querySelector('[data-atom]').getAttribute('style')).toBeNull();
+      expect(root.querySelector('span[style]').firstChild.hasAttribute('data-atom')).toBe(true);
+    });
+
+    it('replaces a typed "@query" with a chip and a space', () => {
+      editor('hey @le');
+      const match = mentionBeforeCaret(root, rangeFromOffsets(root, 7));
+      expect(match.query).toBe('le');
+
+      const caret = insertAtom(root, match.range, mentionAtom('user', { id: 2, name: 'Leon' }));
+
+      expect(root.innerHTML).toBe(`hey ${chip}&nbsp;`);
+      expect(getOffsets(root, caret).start).toBe(6);
+    });
+
+    it('only sees "@" at a word start', () => {
+      editor('mail@example');
+      expect(mentionBeforeCaret(root, rangeFromOffsets(root, 12))).toBeNull();
+      editor('@');
+      expect(mentionBeforeCaret(root, rangeFromOffsets(root, 1)).query).toBe('');
+    });
   });
 });

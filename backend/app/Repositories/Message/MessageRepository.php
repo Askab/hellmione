@@ -4,6 +4,7 @@ namespace App\Repositories\Message;
 
 use App\Enums\FileKindEnum;
 use App\Enums\GroupFileSortEnum;
+use App\Enums\UserStatusesEnum;
 use App\Models\File;
 use App\Models\Message;
 use App\Models\MessagePinnedItem;
@@ -380,6 +381,7 @@ class MessageRepository implements IMessageRepository
                 'replyTo.author',
                 'reactions.user',
                 'pins',
+                'mentions',
             ])
             ->get();
     }
@@ -545,6 +547,7 @@ class MessageRepository implements IMessageRepository
         'replyTo.author',
         'reactions.user',
         'pins',
+        'mentions',
     ];
 
     /**
@@ -620,5 +623,28 @@ class MessageRepository implements IMessageRepository
             ->take($limit)
             ->with(self::PAGE_RELATIONS)
             ->get();
+    }
+
+    public function syncMentions(int $messageId, array $userIds): void
+    {
+        DB::transaction(function () use ($messageId, $userIds) {
+            DB::table('message_mentions')->where('message_id', $messageId)->delete();
+            DB::table('message_mentions')->insert(array_map(fn ($userId) => [
+                'message_id' => $messageId,
+                'mentioned_user_id' => $userId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], array_values(array_unique($userIds))));
+        });
+    }
+
+    public function onlineUserIds(array $userIds): array
+    {
+        return DB::table('users')
+            ->whereIn('id', $userIds)
+            ->where('user_status_id', '!=', UserStatusesEnum::OFFLINE->value)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

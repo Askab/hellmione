@@ -211,3 +211,96 @@
 .rich-editor__suggestion[aria-selected='true'] {
   background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
 }
+
+/* @mention suggestions */
+.rich-editor__suggestion--mention {
+  gap: 10px;
+}
+
+.rich-editor__mention-name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rich-editor__mention-description {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Chips (mentions, times, games) inside the editor */
+.rich-editor__input .mention,
+.rich-editor__input .timestamp,
+.rich-editor__input .game-mention {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+  color: var(--text, #eef2f4);
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.rich-editor__input .timestamp,
+.rich-editor__input .game-mention {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* @game / @time details */
+.rich-editor__atom-form {
+  position: absolute;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  width: min(100%, 520px);
+  padding: 12px;
+  border: 1px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 10px;
+  background: #14191b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.rich-editor__atom-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rich-editor__atom-form input,
+.rich-editor__atom-form select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.3));
+  border-radius: 6px;
+  background: rgba(10, 13, 16, 0.8);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.rich-editor__atom-preview {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+}
+
+.rich-editor__atom-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.rich-editor__atom-actions .pill-button {
+  height: 34px;
+}

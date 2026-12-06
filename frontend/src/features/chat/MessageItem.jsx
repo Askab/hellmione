@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useContext, useMemo, useState } from 'react';
 import Avatar from '../../components/Avatar';
 import UserName from '../../components/UserName';
 import { LogoutIcon, SmileIcon } from '../../components/icons';
@@ -6,6 +6,9 @@ import { sanitizeRichHtml } from '../../utils/sanitizeHtml';
 import { formatMessageTime } from '../../utils/time';
 import MessageAttachments from './attachments/MessageAttachments';
 import MessageGif from './MessageGif';
+import { MentionContext } from './mentions/MentionContext';
+import { renderChips } from './mentions/renderChips';
+import { useMinuteTick } from './mentions/useMinuteTick';
 import MessageReactions from './MessageReactions';
 
 const SYSTEM_TEXT = {
@@ -17,6 +20,17 @@ const SYSTEM_TEXT = {
 // One chat message. `compact` hides avatar and name for consecutive messages of the same author.
 // Right click (or the Menu key / Shift+F10) opens the message menu via `onOpenMenu`.
 function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction, onRemoveAttachment, highlighted = false }) {
+  const mentions = useContext(MentionContext);
+  const [hasRelative, setHasRelative] = useState(false);
+  const tick = useMinuteTick(hasRelative);
+  const content = useMemo(
+    () => (message.html ? renderChips(sanitizeRichHtml(message.html), mentions) : { html: '', relative: false }),
+    // `tick`: re-render relative times every minute
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [message.html, mentions, tick],
+  );
+  if (content.relative !== hasRelative) setHasRelative(content.relative);
+
   if (message.type !== 'message') {
     return (
       <li className="message message--system">
@@ -36,7 +50,7 @@ function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onT
 
   return (
     <li
-      className={`message${compact ? ' message--compact' : ''}${message.pinned ? ' message--pinned' : ''}${highlighted ? ' message--jump-target' : ''}`}
+      className={`message${compact ? ' message--compact' : ''}${message.pinned ? ' message--pinned' : ''}${highlighted ? ' message--jump-target' : ''}${message.mentions_me ? ' message--mentions-me' : ''}`}
       id={`message-${message.id}`}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -81,7 +95,7 @@ function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onT
           <div
             className={`message__content${message.is_own ? ' is-own' : ''}`}
             // Sanitized on the server and again here (legacy rich content)
-            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(message.html) }}
+            dangerouslySetInnerHTML={{ __html: content.html }}
           />
         )}
 

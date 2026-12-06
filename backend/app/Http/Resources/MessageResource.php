@@ -21,7 +21,7 @@ class MessageResource extends JsonResource
     /**
      * Relations to load for a complete message.
      */
-    public const RELATIONS = ['author.profilePicture.border', 'author.nameplate', 'files', 'replyTo.author', 'reactions.user', 'pins'];
+    public const RELATIONS = ['author.profilePicture.border', 'author.nameplate', 'files', 'replyTo.author', 'reactions.user', 'pins', 'mentions'];
 
     private const TYPES = [
         MessageTypeEnum::NORMAL->value => 'message',
@@ -43,6 +43,8 @@ class MessageResource extends JsonResource
                 ? new UserSummaryResource($this->author)
                 : null,
             'is_own' => $request->user()?->id === $this->user_id,
+            // Named, @everyone, or @here while I was online
+            'mentions_me' => $this->relationLoaded('mentions') && $this->mentions->contains('mentioned_user_id', $request->user()?->id),
             'reply_to' => $reply ? [
                 'id' => $reply->id,
                 'author_name' => $reply->relationLoaded('author') ? $reply->author?->name : null,

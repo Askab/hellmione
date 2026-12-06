@@ -70,6 +70,13 @@
   adds the picker, `:code` suggestions and auto-converts a typed `:code:`. Custom emoticons are
   stored as `<img class="custom-emoticon" src="/api/files/{id}" alt=":name:">` (one character for
   the editor's offsets). Recent emoji and skin tone are kept in localStorage.
+- Mentions: `RichTextEditor` with `mentions={{ members, groupChat }}` suggests members and @everyone /
+  @here (groups only) / @game / @time after "@" (`mentionSuggestions.js`; `AtomForm` asks for the game
+  name or the time and format). Chips are atoms (`editor/atoms.js`): `data-atom` +
+  `contenteditable="false"` in the editor only, one character for the offsets, never split, unwrapped
+  or merged by the engine. Messages: `renderChips()` (current member names, mine marked, times in the
+  reader's time zone, relative ones re-rendered every minute) via `MentionContext` from `ChatView`;
+  `message.mentions_me` highlights the message.
 - GIFs (`components/gifs/`, `components/expressions/`): the message box's GIF and emoji buttons open
   `ExpressionPicker` (GIFs / Emoji tabs; `RichTextEditor` with `onGifSelect`). `GifPicker`: start page
   (Favourites, Trending, category tiles), search, two-column masonry (`masonry.js`), infinite scroll

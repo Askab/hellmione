@@ -1,9 +1,15 @@
-// Selections as character offsets inside the editor (text characters; <br> and <img> – custom
-// emoticons – count as one),
+import { ATOM_ATTRIBUTE, atomOf } from './atoms';
+
+// Selections as character offsets inside the editor (text characters; <br>, <img> – custom
+// emoticons – and chips (atoms: mentions, times, games) count as one),
 // so they survive DOM changes made by formatting.
 
 function countChars(fragment) {
-  return (fragment.textContent?.length ?? 0) + fragment.querySelectorAll('br, img').length;
+  let count = (fragment.textContent?.length ?? 0) + fragment.querySelectorAll('br, img').length;
+  fragment.querySelectorAll(`[${ATOM_ATTRIBUTE}]`).forEach((atom) => {
+    count += 1 - atom.textContent.length;
+  });
+  return count;
 }
 
 export function offsetOf(root, container, offset) {
@@ -23,14 +29,17 @@ export function getOffsets(root, range) {
 // DOM position of a character offset
 function positionAt(root, target) {
   let count = 0;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  // The text inside atoms is not counted: the atom itself is one character
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => (node.nodeType === Node.TEXT_NODE && atomOf(node.parentNode, root) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.nodeType === Node.TEXT_NODE) {
       const length = node.nodeValue.length;
       if (target <= count + length) return [node, target - count];
       count += length;
-    } else if (node.nodeName === 'BR' || node.nodeName === 'IMG') {
+    } else if (node.nodeName === 'BR' || node.nodeName === 'IMG' || node.hasAttribute(ATOM_ATTRIBUTE)) {
       const parent = node.parentNode;
       const index = Array.prototype.indexOf.call(parent.childNodes, node);
       if (target === count) return [parent, index];

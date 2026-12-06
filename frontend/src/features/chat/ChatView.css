@@ -486,3 +486,54 @@ mark.search-hit {
   background: color-mix(in srgb, var(--accent, #2ee62e) 45%, transparent);
   color: inherit;
 }
+
+/* Mentions, times and games in messages */
+.message__content .mention,
+.message__content .timestamp,
+.message__content .game-mention,
+.message-preview__text .mention,
+.message-preview__text .timestamp,
+.message-preview__text .game-mention {
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.message__content .mention,
+.message-preview__text .mention {
+  background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+  color: color-mix(in srgb, var(--accent, #2ee62e) 75%, #fff);
+}
+
+.message__content .mention.is-me {
+  background: color-mix(in srgb, #f5c518 35%, transparent);
+  color: #ffe58a;
+}
+
+.message__content .mention.is-unknown {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted, #9aa3ab);
+}
+
+.message__content .timestamp,
+.message-preview__text .timestamp {
+  background: rgba(255, 255, 255, 0.1);
+  cursor: help;
+}
+
+.message__content .game-mention,
+.message-preview__text .game-mention {
+  background: rgba(124, 92, 255, 0.22);
+  color: #d8ceff;
+}
+
+/* A message that mentions me (like Discord) */
+.message--mentions-me {
+  border-left: 3px solid #f5c518;
+  background: rgba(245, 197, 24, 0.08);
+}
+
+.message--mentions-me:hover {
+  background: rgba(245, 197, 24, 0.12);
+}

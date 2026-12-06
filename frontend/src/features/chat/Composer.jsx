@@ -23,6 +23,8 @@ export default function Composer({
   onTyping,
   disabled,
   attachments = NO_ATTACHMENTS,
+  // "@" suggestions: { members, groupChat }
+  mentions = null,
 }) {
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -162,6 +164,7 @@ export default function Composer({
           emoji
           customEmojis={customEmojis}
           onGifSelect={editing ? undefined : sendGif}
+          mentions={mentions}
           onChange={(html) => {
             // Text or custom emoticons (images)
             const filled = html.replace(/<(?!img\b)[^>]*>/g, '').trim() !== '';
