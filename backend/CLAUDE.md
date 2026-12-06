@@ -55,7 +55,7 @@ Controller → Validator → Service → Repository → Eloquent model
   files of the group's messages the member can see (`last_deleted_at`); `sort` name|size|date|uploader
   (`GroupFileSortEnum`, default date desc) + `direction`; keyset paging: each row's opaque `cursor`
   (`GroupFileCursor`: sort value + link id) is sent back as `?cursor=`; page size
-  `file.files_window_page_size`. Filters `q` (name, `%`/`_` literal), `ext[]`, `uploader_id`,
+  `file.files_window_page_size`. Filters `q` (name, `%`/`_` literal), `ext[]`, `kind` (image|video|audio|text), `uploader_id`,
   `from`/`to` (Y-m-d, message date); the first page adds `extensions` and `uploaders` for the filters.
 - `FileService` depends on `UserService`, so `UserService` must not depend on `FileService`
   (circular). Profile logic that needs uploads lives in `User\ProfileService`.

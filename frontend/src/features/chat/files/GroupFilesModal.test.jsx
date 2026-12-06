@@ -120,4 +120,19 @@ describe('GroupFilesModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(3);
   });
+
+  it('has a sidebar with Files and Gallery', async () => {
+    const { calls } = renderModal();
+    const nav = screen.getByRole('navigation', { name: 'Files window sections' });
+
+    expect(within(nav).getByRole('button', { name: 'Files' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { name: /^Files/ })).toBeInTheDocument();
+
+    await userEvent.click(within(nav).getByRole('button', { name: 'Gallery' }));
+
+    expect(within(nav).getByRole('button', { name: 'Gallery' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { name: /^Gallery/ })).toBeInTheDocument();
+    expect(calls.at(-1)).toMatchObject({ kind: 'image', sort: 'date', direction: 'desc' });
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
 });

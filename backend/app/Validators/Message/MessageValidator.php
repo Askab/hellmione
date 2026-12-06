@@ -182,6 +182,7 @@ class MessageValidator implements IMessageValidator
             'ext' => ['nullable', 'array', 'max:30'],
             'ext.*' => ['string', 'alpha_num', 'max:10'],
             'uploader_id' => ['nullable', 'integer', 'min:1'],
+            'kind' => ['nullable', 'in:image,video,audio,text'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'sort' => ['nullable', Rule::enum(GroupFileSortEnum::class)],

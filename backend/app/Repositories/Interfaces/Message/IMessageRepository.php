@@ -101,7 +101,7 @@ interface IMessageRepository extends ICommonRepository
     /**
      * Files sent in a group that the member can see (respecting their last_deleted_at),
      * sorted by `sort` (GroupFileSortEnum, default date) and `direction`, keyset paged after
-     * `$after` (['value' => last sort value, 'id' => last link id]). Filters: q (name), ext[],
+     * `$after` (['value' => last sort value, 'id' => last link id]). Filters: q (name), ext[], kind,
      * uploader_id, from/to (Y-m-d, by message date). Rows are File models with extra `link_id`,
      * `sort_value`, `message_id`, `sent_at`, `author_id`, `author_name` attributes.
      */

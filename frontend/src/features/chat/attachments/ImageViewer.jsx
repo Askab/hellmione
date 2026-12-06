@@ -28,6 +28,8 @@ export default function ImageViewer({ images, startIndex = 0, onClose }) {
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={(event) => {
+        // Only the viewer closes (not a dialog it was opened from: React events bubble through portals)
+        event.stopPropagation();
         if (event.key === 'Escape') onClose();
         else if (event.key === 'ArrowLeft' && many) step(-1);
         else if (event.key === 'ArrowRight' && many) step(1);

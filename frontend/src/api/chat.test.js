@@ -22,4 +22,10 @@ describe('fetchGroupFiles', () => {
       '/api/groups/5/files?q=a%26b&ext%5B%5D=pdf&ext%5B%5D=png&uploader_id=2&from=2026-01-01&to=2026-02-01&sort=size&direction=asc&cursor=WyJ4IiwxXQ',
     );
   });
+
+  it('asks for one kind of file', async () => {
+    await fetchGroupFiles(5, { kind: 'image' });
+
+    expect(api.get).toHaveBeenLastCalledWith('/api/groups/5/files?kind=image');
+  });
 });

@@ -86,6 +86,18 @@ class GroupFileControllerTest extends ChatApiTestCase
         $this->assertSame(['new.pdf'], $this->names(['ext' => ['pdf'], 'uploader_id' => $this->leon->id, 'from' => '2026-02-01']));
     }
 
+    public function test_filters_by_kind_for_the_gallery(): void
+    {
+        $this->send($this->me, 'photo.JPG');
+        $this->send($this->me, 'logo.svg');
+        $this->send($this->me, 'report.pdf');
+        $this->send($this->me, 'song.mp3');
+
+        $this->assertSame(['logo.svg', 'photo.JPG'], $this->names(['kind' => 'image']));
+        $this->assertSame(['song.mp3'], $this->names(['kind' => 'audio']));
+        $this->getJson("/api/groups/{$this->group->id}/files?kind=file")->assertStatus(422)->assertJsonValidationErrors('kind');
+    }
+
     public function test_pages_with_the_cursor(): void
     {
         config(['file.files_window_page_size' => 3]);

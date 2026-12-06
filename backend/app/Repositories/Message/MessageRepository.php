@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Message;
 
+use App\Enums\FileKindEnum;
 use App\Enums\GroupFileSortEnum;
 use App\Models\File;
 use App\Models\Message;
@@ -436,6 +437,8 @@ class MessageRepository implements IMessageRepository
                     ->orWhere(fn ($legacy) => $legacy->whereNull('files.original_name')->where('files.name', 'like', $like)));
             })
             ->when(! empty($filters['ext']), fn ($query) => $query->whereIn('files.ext', $filters['ext']))
+            // e.g. only images for the gallery
+            ->when(! empty($filters['kind']), fn ($query) => $query->whereIn('files.ext', FileKindEnum::from($filters['kind'])->extensions()))
             ->when(! empty($filters['uploader_id']), fn ($query) => $query->where('messages.user_id', (int) $filters['uploader_id']))
             ->when(! empty($filters['from']), fn ($query) => $query->where('messages.created_at', '>=', Carbon::parse($filters['from'])->startOfDay()))
             ->when(! empty($filters['to']), fn ($query) => $query->where('messages.created_at', '<=', Carbon::parse($filters['to'])->endOfDay()))

@@ -86,4 +86,11 @@ describe('useGroupFiles', () => {
 
     await waitFor(() => expect(result.current.status).toBe('error'));
   });
+
+  it('asks for one kind of file (the gallery)', async () => {
+    const load = vi.fn(async () => page([]));
+    setup(load, { ...EMPTY_FILTERS, kind: 'image' });
+
+    await waitFor(() => expect(load).toHaveBeenCalledWith(5, expect.objectContaining({ kind: 'image' })));
+  });
 });

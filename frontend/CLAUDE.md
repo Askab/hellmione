@@ -88,8 +88,10 @@
   `codeHighlight.js` (highlight.js core + languages loaded on demand), `FileCard`). Allowed types and
   limits in `attachmentTypes.js` – keep in sync with `backend/config/file.php`.
 - Files window (`features/chat/files/`): `GroupFilesButton` (chat header, next to the call button) opens
-  `GroupFilesModal` (search, type/uploader/date filters, sortable column headers, load more) fed by `useGroupFiles()` (debounced
-  search, stale answers ignored, reloads on message events). File type badges: `components/FileTypeIcon`.
+  `GroupFilesModal` – a sidebar like the settings with `FilesSection` (search, type/uploader/date filters,
+  sortable column headers, load more) and `GallerySection` (images only, `kind: 'image'`, opens
+  `ImageViewer`); both fed by `useGroupFiles()` (debounced search, stale answers ignored, reloads on
+  message events). File type badges: `components/FileTypeIcon`.
 
 ## Conventions
  

@@ -38,6 +38,20 @@ enum FileKindEnum: string
     }
 
     /**
+     * The extensions of a kind (FILE: everything else, so it has no list of its own).
+     */
+    public function extensions(): array
+    {
+        return match ($this) {
+            self::IMAGE => self::IMAGES,
+            self::VIDEO => self::VIDEOS,
+            self::AUDIO => self::AUDIOS,
+            self::TEXT => (array) config('file.text_extensions', []),
+            self::FILE => [],
+        };
+    }
+
+    /**
      * Shown in the browser (img/video/audio/text preview) instead of downloaded when opened.
      * SVG is downloaded: opened directly it could run scripts (in <img> it can't).
      */

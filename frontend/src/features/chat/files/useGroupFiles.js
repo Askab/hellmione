@@ -27,12 +27,13 @@ export function useGroupFiles(groupId, filters, { load = fetchGroupFiles, delay 
     return () => clearTimeout(timer);
   }, [filters.q, delay]);
 
-  const { ext, uploader_id: uploaderId, from, to, sort = DEFAULT_SORT.sort, direction = DEFAULT_SORT.direction } = filters;
-  const key = JSON.stringify([groupId, query, ext, uploaderId, from, to, sort, direction, reloadKey]);
+  const { ext, uploader_id: uploaderId, from, to, sort = DEFAULT_SORT.sort, direction = DEFAULT_SORT.direction, kind = '' } = filters;
+  const key = JSON.stringify([groupId, query, ext, uploaderId, from, to, sort, direction, kind, reloadKey]);
+  const request = () => toRequest({ q: query, ext, uploader_id: uploaderId, from, to, sort, direction, ...(kind ? { kind } : {}) });
 
   useEffect(() => {
     const id = ++requestId.current;
-    load(groupId, toRequest({ q: query, ext, uploader_id: uploaderId, from, to, sort, direction }))
+    load(groupId, request())
       .then((response) => {
         if (id !== requestId.current) return; // an older search answered late
         setState({ key, status: 'ready', files: response.files, hasMore: response.has_more, loadingMore: false });
@@ -41,14 +42,16 @@ export function useGroupFiles(groupId, filters, { load = fetchGroupFiles, delay 
       .catch(() => {
         if (id === requestId.current) setState({ key, status: 'error', files: [], hasMore: false, loadingMore: false });
       });
-  }, [key, groupId, query, ext, uploaderId, from, to, sort, direction, load]);
+    // `key` covers every input of request()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, groupId, load]);
 
   const loadMore = useCallback(() => {
     const last = state.files.at(-1);
     if (!last || !state.hasMore || state.loadingMore) return;
     const id = requestId.current;
     setState((current) => ({ ...current, loadingMore: true }));
-    load(groupId, toRequest({ q: query, ext, uploader_id: uploaderId, from, to, sort, direction }), last.cursor)
+    load(groupId, request(), last.cursor)
       .then((response) => {
         if (id !== requestId.current) return;
         setState((current) => ({
@@ -61,7 +64,8 @@ export function useGroupFiles(groupId, filters, { load = fetchGroupFiles, delay 
       .catch(() => {
         if (id === requestId.current) setState((current) => ({ ...current, loadingMore: false }));
       });
-  }, [state, groupId, query, ext, uploaderId, from, to, sort, direction, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, key, groupId, load]);
 
   const reloadOnChange = (data) => {
     if (Number(data?.group_id) === groupId) setReloadKey((key) => key + 1);
