@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import EmojiPicker, { EmojiGlyph } from '../emoji/EmojiPicker';
+import ExpressionPicker from '../expressions/ExpressionPicker';
 import { findByShortcode, loadEmojiData, searchEmojis, withSkinTone } from '../emoji/emojiData';
 import { addRecentEmoji, getSkinTone } from '../emoji/emojiPrefs';
 import { RedoIcon, SmileIcon, UndoIcon } from '../icons';
@@ -66,6 +67,8 @@ export default function RichTextEditor({
   onKeyDown,
   emoji = false,
   customEmojis = [],
+  // With it, a GIF button opens the GIFs/Emoji picker; a picked GIF is passed here (not inserted)
+  onGifSelect,
   className = '',
 }) {
   const autoId = useId();
@@ -75,7 +78,10 @@ export default function RichTextEditor({
   const history = useRef(null);
   const [selection, setSelection] = useState(NO_SELECTION);
   const [empty, setEmpty] = useState(true);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picker, setPicker] = useState(null); // null | 'emoji' | 'gif'
+  const pickerOpen = picker !== null;
+  const togglePicker = (tab) => setPicker((open) => (open === tab ? null : tab));
+  const closePicker = useCallback(() => setPicker(null), []);
   const [suggestions, setSuggestions] = useState(NO_SUGGESTIONS);
   const emojiIndex = useRef(null);
 
@@ -421,30 +427,63 @@ export default function RichTextEditor({
           </span>
         </button>
 
+        {onGifSelect && (
+          <button
+            type="button"
+            className="rich-editor__button rich-editor__gif-button"
+            onMouseDown={keepSelection}
+            onClick={() => togglePicker('gif')}
+            aria-label="GIF"
+            aria-haspopup="dialog"
+            aria-expanded={picker === 'gif'}
+            disabled={disabled}
+            data-expression-toggle
+          >
+            <span className="rich-editor__gif-badge" aria-hidden="true">GIF</span>
+          </button>
+        )}
         {emoji && (
           <button
             type="button"
             className="rich-editor__button rich-editor__emoji-button"
             onMouseDown={keepSelection}
-            onClick={() => setPickerOpen((open) => !open)}
+            onClick={() => togglePicker('emoji')}
             aria-label="Emoji"
             aria-haspopup="dialog"
-            aria-expanded={pickerOpen}
+            aria-expanded={picker === 'emoji'}
             disabled={disabled}
+            data-expression-toggle
           >
             <SmileIcon size={20} />
           </button>
         )}
       </div>
 
-      {pickerOpen && (
+      {pickerOpen && onGifSelect && (
+        <ExpressionPicker
+          tab={picker}
+          onTabChange={setPicker}
+          customEmojis={customEmojis}
+          placement={multiline ? 'top' : 'bottom'}
+          onClose={closePicker}
+          onEmoji={(choice) => {
+            insertEmojiChoice(choice);
+            setPicker(null);
+          }}
+          onGif={(gif) => {
+            setPicker(null);
+            onGifSelect(gif);
+          }}
+        />
+      )}
+      {pickerOpen && !onGifSelect && (
         <EmojiPicker
           customEmojis={customEmojis}
           placement={multiline ? 'top' : 'bottom'}
-          onClose={() => setPickerOpen(false)}
+          onClose={closePicker}
           onSelect={(choice) => {
             insertEmojiChoice(choice);
-            setPickerOpen(false);
+            setPicker(null);
           }}
         />
       )}

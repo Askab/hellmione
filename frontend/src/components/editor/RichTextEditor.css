@@ -154,6 +154,26 @@
   margin-left: auto;
 }
 
+/* GIF + emoji buttons sit together at the right end */
+.rich-editor__gif-button {
+  margin-left: auto;
+}
+
+.rich-editor__gif-button + .rich-editor__emoji-button {
+  margin-left: 0;
+}
+
+.rich-editor__gif-badge {
+  display: inline-block;
+  padding: 1px 4px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
 /* :code suggestions */
 .rich-editor__suggestions {
   position: absolute;

@@ -23,7 +23,8 @@ const codeOf = (emoji) => `:${emoji.shortcodes[0]}:`;
 
 // Discord-like emoji picker. `onSelect(emoji)` gets the emoji in the chosen skin tone;
 // custom emoticons ({ custom, url, label }) are listed under "Server".
-export default function EmojiPicker({ customEmojis = [], onSelect, onClose, placement = 'top' }) {
+// `embedded`: inside another popover (the expression picker), which handles closing and position
+export default function EmojiPicker({ customEmojis = [], onSelect, onClose, placement = 'top', embedded = false }) {
   const [index, setIndex] = useState(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -52,6 +53,7 @@ export default function EmojiPicker({ customEmojis = [], onSelect, onClose, plac
 
   // Close on outside click / Escape
   useEffect(() => {
+    if (embedded) return undefined;
     function handlePointer(event) {
       if (!rootRef.current?.contains(event.target)) onClose();
     }
@@ -68,7 +70,7 @@ export default function EmojiPicker({ customEmojis = [], onSelect, onClose, plac
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey, true);
     };
-  }, [onClose]);
+  }, [onClose, embedded]);
 
   const sections = useMemo(() => {
     if (query.trim()) {
@@ -124,8 +126,8 @@ export default function EmojiPicker({ customEmojis = [], onSelect, onClose, plac
   return (
     <div
       ref={rootRef}
-      className={`emoji-picker emoji-picker--${placement}`}
-      role="dialog"
+      className={`emoji-picker ${embedded ? 'emoji-picker--embedded' : `emoji-picker--${placement}`}`}
+      role={embedded ? 'group' : 'dialog'}
       aria-label="Emoji picker"
       onMouseDown={(event) => {
         // Keep the editor selection while clicking inside the picker

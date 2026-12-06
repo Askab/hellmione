@@ -91,8 +91,8 @@ export function useConversation(groupId) {
   }, [groupId, state.messages, state.loadingOlder, state.hasMore]);
 
   const send = useCallback(
-    async (html, replyToId, fileIds = []) => {
-      const message = await chatApi.sendMessage(groupId, html, replyToId, fileIds);
+    async (html, replyToId, fileIds = [], gif = null) => {
+      const message = await chatApi.sendMessage(groupId, html, replyToId, fileIds, gif);
       dispatch({ type: 'upserted', message });
       lastTypingSent.current = 0;
       return message;

@@ -61,6 +61,10 @@ class GroupSummaryResource extends JsonResource
     {
         $text = Str::limit(trim(html_entity_decode((string) $latest->clean_content, ENT_QUOTES | ENT_HTML5, 'UTF-8')), 80);
 
+        if ($text === '' && ! empty($latest->gif)) {
+            return 'GIF';
+        }
+
         // A message with only attachments
         if ($text === '' && (int) ($latest->files_count ?? 0) > 0) {
             return '📎 '.trans_choice('{1} Attachment|[2,*] :count attachments', (int) $latest->files_count);

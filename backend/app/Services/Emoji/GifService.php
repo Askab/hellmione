@@ -3,20 +3,23 @@
 namespace App\Services\Emoji;
 
 use App\Api\Gif\Interfaces\IGifProvider;
-use App\Services\Interfaces\Common\IConfigService;
-use App\Services\Interfaces\Emoji\IGifService;
-
 use App\Models\Gif;
 use App\Repositories\Interfaces\Emoji\IGifRepository;
-
+use App\Services\Interfaces\Common\IConfigService;
+use App\Services\Interfaces\Emoji\IGifService;
 use App\Services\Interfaces\User\IUserService;
-
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
-class GifService implements IGifService {
+class GifService implements IGifService
+{
+    // Trending changes slowly; a search is repeated while people type and scroll
+    private const TRENDING_TTL_MINUTES = 30;
+
+    private const SEARCH_TTL_MINUTES = 10;
+
+    private const CATEGORIES_TTL_HOURS = 24;
 
     public function __construct(
         protected IGifRepository $repository,
@@ -25,117 +28,99 @@ class GifService implements IGifService {
         protected IConfigService $configService
     ) {}
 
-    public function getAll() : Collection {
-
+    public function getAll(): Collection
+    {
         return $this->repository->getAll();
     }
 
-    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator {
-
+    public function getAllPaginate(array $parameters, array $searchData = []): LengthAwarePaginator
+    {
         return $this->repository->getAllPaginate($parameters, $searchData);
     }
 
-    public function getById(int $id) : Gif {
-        
+    public function getById(int $id): Gif
+    {
         return $this->repository->getById($id);
     }
 
-    public function getFavorites() : SupportCollection {
+    public function create(array $data): ?Gif
+    {
+        return $this->repository->create($data);
+    }
 
-        $userId = $this->userService->getCurrentUser()->id;
+    public function update(int $id, array $data): bool
+    {
+        return $this->repository->update($id, $data);
+    }
 
-        $gifs = $this->repository->getFavorites($userId);
+    public function delete(int $id): bool
+    {
+        return $this->repository->delete($id);
+    }
 
-        $gifMeta = [];
+    public function trending(int $page = 1): array
+    {
+        return Cache::remember(
+            "gifs:trending:{$page}",
+            now()->addMinutes(self::TRENDING_TTL_MINUTES),
+            fn () => $this->provider->trending($page)
+        );
+    }
 
-        foreach($gifs as $gif){
+    public function search(string $query, int $page = 1): array
+    {
+        $query = trim($query);
 
-            $gifMeta[] = [
+        return Cache::remember(
+            'gifs:search:'.md5(mb_strtolower($query)).":{$page}",
+            now()->addMinutes(self::SEARCH_TTL_MINUTES),
+            fn () => $this->provider->search($query, $page)
+        );
+    }
+
+    public function categories(): array
+    {
+        return Cache::remember('gifs:categories', now()->addHours(self::CATEGORIES_TTL_HOURS), function () {
+            $tiles = [];
+
+            foreach ((array) $this->configService->getConfigValue('api.klipy.categories') as $term) {
+                $first = $this->provider->search($term, 1, 1)['items'][0] ?? null;
+
+                $tiles[] = [
+                    'term' => $term,
+                    'preview_url' => $first['preview_url'] ?? null,
+                    'poster_url' => $first['poster_url'] ?? null,
+                ];
+            }
+
+            return $tiles;
+        });
+    }
+
+    public function favorites(int $userId): array
+    {
+        return $this->repository->getFavorites($userId)
+            ->map(fn (Gif $gif) => [
                 'id' => $gif->external_id,
-                'file' => [
-                    'hd' => [
-                        'gif' => [
-                            'url' => $gif->url
-                        ]
-                    ],
-                    'sm' => [
-                        'gif' => [
-                            'url' => $gif->tiny_url
-                        ]
-                    ]
-                ],
-                'slug' => $gif->slug,
-                'title' => $gif->title
-            ];
-        }
-
-        return collect($gifMeta);
+                'title' => (string) $gif->title,
+                'url' => $gif->url,
+                'preview_url' => $gif->tiny_url ?: $gif->url,
+                'poster_url' => $gif->poster_url,
+                // Favourites saved by the old UI have no size: square tiles
+                'width' => (int) ($gif->width ?: 1),
+                'height' => (int) ($gif->height ?: 1),
+            ])
+            ->values()
+            ->all();
     }
 
-    public function getFavoriteExternalIds() : array {
-
-        $userId = $this->userService->getCurrentUser()->id;
-
-        return $this->repository->getFavoriteExternalIds($userId);
+    public function addFavorite(int $userId, array $gif): void
+    {
+        $this->repository->addFavorite($userId, $gif);
     }
 
-    public function create(array $data) : Gif|null {
-
-        $model = $this->repository->create($data);
-
-        if($model !== null){
-            return $model;
-        }
-
-        return null;
-    }
-
-    public function update(int $id, array $data) : bool {
-        
-        if($this->repository->update($id, $data)){
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public function delete(int $id) : bool {
-        
-        if($this->repository->delete($id)){
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public function popular() : SupportCollection {
-
-        $popularGifs = Cache::get('popular_gifs');
-
-        if($popularGifs !== null){
-            return $popularGifs;
-        }
-
-        $popularGifs = $this->provider->popular();
-
-        Cache::put('popular_gifs', $popularGifs, now()->addHour());
-
-        return $popularGifs;
-    }
-
-    public function search(string $query) : SupportCollection {
-
-        $query = urlencode($query);
-        
-        return $this->provider->search($query);
-    }
-
-    public function toggleFavorite(array $gifData) : int {
-
-        $userId = $this->userService->getCurrentUser()->id;
-
-        return $this->repository->toggleFavorite($userId, $gifData);
+    public function removeFavorite(int $userId, string $externalId): void
+    {
+        $this->repository->removeFavorite($userId, $externalId);
     }
 }

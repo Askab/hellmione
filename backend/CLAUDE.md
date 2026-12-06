@@ -37,7 +37,13 @@ Controller → Validator → Service → Repository → Eloquent model
 - Repositories: `App\Repositories\Interfaces\<Domain>\I<Name>Repository` – all DB queries.
 - Each domain has its own `app/Providers/<Name>ServiceProvider.php` that binds the
   interfaces as `singleton`s; new providers must be added to `bootstrap/providers.php`.
-- External GIF APIs: `app/Api/Gif` (`IGifProvider`, Klipy/Tenor), bound in `ApiProvider`.
+- External GIF APIs: `app/Api/Gif` (`IGifProvider`, Klipy/Tenor), bound in `ApiProvider`. Providers return
+  normalized pages `{ items: [{ id, title, url, preview_url, poster_url, width, height }], has_next }` –
+  `url`/`preview_url` are mp4 videos (a .gif is 10–100× bigger). GIF picker: `Api\Emoji\GifController`
+  (`gifs/trending`, `gifs/search?q=&page=`, `gifs/categories` – first result of each term in
+  `api.klipy.categories`, cached a day –, `gifs/favorites` + `PUT/DELETE gifs/favorites/{id}`).
+  A GIF message: `POST groups/{id}/messages` with `gif` (stored in the `messages.gif` JSON column, returned
+  as `gif`); `Validators\Emoji\GifPayload` only accepts https URLs of `api.klipy.media_hosts`.
 - File uploads always go through `IFileService::upload(UploadedFile, $attributes)` (stores the file for
   the current user and creates the `File` record). Serve files to the SPA via `GET /api/files/{id}`;
   build URLs with `App\Http\Resources\FileUrl::for($fileId)`.

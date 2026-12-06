@@ -339,3 +339,11 @@ export const ChevronRightIcon = (props) => (
 export const FolderIcon = (props) => (
   <Icon {...props}><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></Icon>
 );
+export const StarIcon = ({ filled = false, ...props }) => (
+  <Icon {...props}>
+    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" fill={filled ? 'currentColor' : 'none'} />
+  </Icon>
+);
+export const TrendingIcon = (props) => (
+  <Icon {...props}><path d="m3 17 6-6 4 4 8-8" /><path d="M14 7h7v7" /></Icon>
+);

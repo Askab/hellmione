@@ -81,7 +81,10 @@ interface IMessageService
      * Sends editor HTML (sanitized with sanitizeMessage(), URLs linked) as the current user;
      * broadcasts message.new.
      */
-    public function sendFormatted(int $groupId, string $html, ?int $replyToId = null, array $fileIds = []): ?Message;
+    /**
+     * Sends editor HTML, with attachments (own unsent uploads) and/or a GIF (GifPayload).
+     */
+    public function sendFormatted(int $groupId, string $html, ?int $replyToId = null, array $fileIds = [], ?array $gif = null): ?Message;
 
     /**
      * Removes an attachment from a message and deletes the file; deletes the message when

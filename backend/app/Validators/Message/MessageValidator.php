@@ -4,6 +4,7 @@ namespace App\Validators\Message;
 
 use App\Enums\GroupFileSortEnum;
 use App\Services\Message\GroupFileCursor;
+use App\Validators\Emoji\GifPayload;
 use App\Validators\Helpers\Interfaces\IValidatorHelper;
 use App\Validators\Interfaces\Message\IMessageValidator;
 use Illuminate\Http\Request;
@@ -126,7 +127,8 @@ class MessageValidator implements IMessageValidator
     {
 
         // With attachments the text may be empty
-        $hasFiles = $withFiles && ! empty($request->input('file_ids'));
+        // With attachments or a GIF the text may be empty
+        $hasFiles = $withFiles && (! empty($request->input('file_ids')) || ! empty($request->input('gif')));
 
         $rules = [
             'html' => [
@@ -145,6 +147,10 @@ class MessageValidator implements IMessageValidator
         ];
 
         if ($withFiles) {
+            // A GIF from the picker (Klipy CDN only, see GifPayload)
+            $rules['gif'] = ['nullable', 'array'];
+            $rules += GifPayload::rules('gif.', required: false);
+
             // Own, uploaded as attachment, not sent yet
             $rules['file_ids'] = ['nullable', 'array', 'max:'.(int) config('file.max_attachments')];
             $rules['file_ids.*'] = [

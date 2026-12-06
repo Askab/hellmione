@@ -18,7 +18,7 @@ class GifRepositoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repository = new GifRepository();
+        $this->repository = new GifRepository;
     }
 
     private function makeGif(array $overrides = []): Gif
@@ -112,43 +112,6 @@ class GifRepositoryTest extends TestCase
         $this->assertContains('ext_abc', $result);
     }
 
-    public function test_toggle_favorite_creates_connection_when_not_exists_and_returns_one(): void
-    {
-        $user = User::factory()->create();
-        $gifData = [
-            'external_id' => 'toggle_new',
-            'url' => 'https://example.com/gif.gif',
-            'tiny_url' => 'https://example.com/tiny.gif',
-            'title' => 'Toggle GIF',
-        ];
-
-        $result = $this->repository->toggleFavorite($user->id, $gifData);
-
-        $this->assertEquals(1, $result);
-        $this->assertDatabaseHas('gifs', ['external_id' => 'toggle_new']);
-        $this->assertDatabaseHas('users_gifs_connections', ['user_id' => $user->id]);
-    }
-
-    public function test_toggle_favorite_removes_connection_when_exists_and_returns_zero(): void
-    {
-        $user = User::factory()->create();
-        $gif = $this->makeGif(['external_id' => 'toggle_del']);
-
-        UsersGifsConnection::create(['user_id' => $user->id, 'gif_id' => $gif->id]);
-
-        $gifData = [
-            'external_id' => 'toggle_del',
-            'url' => 'https://example.com/gif.gif',
-            'tiny_url' => 'https://example.com/tiny.gif',
-            'title' => 'Toggle GIF',
-        ];
-
-        $result = $this->repository->toggleFavorite($user->id, $gifData);
-
-        $this->assertEquals(0, $result);
-        $this->assertDatabaseMissing('users_gifs_connections', ['user_id' => $user->id, 'gif_id' => $gif->id]);
-    }
-
     public function test_update_modifies_existing_record(): void
     {
         $gif = $this->makeGif(['title' => 'Old Title']);
@@ -179,5 +142,53 @@ class GifRepositoryTest extends TestCase
     {
         $this->expectException(\TypeError::class);
         $this->repository->delete(999);
+    }
+
+    private function payload(string $id, array $overrides = []): array
+    {
+        return array_merge([
+            'id' => $id, 'title' => 'Hi', 'url' => 'https://static.klipy.com/a.mp4',
+            'preview_url' => 'https://static.klipy.com/s.mp4', 'poster_url' => 'https://static.klipy.com/p.jpg',
+            'width' => 498, 'height' => 332,
+        ], $overrides);
+    }
+
+    public function test_add_favorite_saves_the_gif_once_and_links_it_once(): void
+    {
+        $user = User::factory()->create();
+
+        $this->repository->addFavorite($user->id, $this->payload('k1'));
+        $this->repository->addFavorite($user->id, $this->payload('k1', ['title' => 'Renamed']));
+
+        $this->assertDatabaseCount('gifs', 1);
+        $this->assertDatabaseHas('gifs', [
+            'external_id' => 'k1', 'title' => 'Renamed', 'tiny_url' => 'https://static.klipy.com/s.mp4',
+            'poster_url' => 'https://static.klipy.com/p.jpg', 'width' => 498, 'height' => 332,
+        ]);
+        $this->assertSame(1, UsersGifsConnection::where('user_id', $user->id)->count());
+    }
+
+    public function test_favorites_come_newest_first(): void
+    {
+        $user = User::factory()->create();
+        $this->repository->addFavorite($user->id, $this->payload('first'));
+        $this->repository->addFavorite($user->id, $this->payload('second'));
+
+        $this->assertSame(['second', 'first'], $this->repository->getFavorites($user->id)->pluck('external_id')->all());
+    }
+
+    public function test_remove_favorite_unlinks_only_that_users_gif(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+        $this->repository->addFavorite($me->id, $this->payload('k1'));
+        $this->repository->addFavorite($other->id, $this->payload('k1'));
+
+        $this->assertTrue($this->repository->removeFavorite($me->id, 'k1'));
+        $this->assertFalse($this->repository->removeFavorite($me->id, 'k1'));
+        $this->assertFalse($this->repository->removeFavorite($me->id, 'unknown'));
+
+        $this->assertSame([], $this->repository->getFavoriteExternalIds($me->id));
+        $this->assertSame(['k1'], $this->repository->getFavoriteExternalIds($other->id));
     }
 }

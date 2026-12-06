@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\MessageTypeEnum;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,20 +22,22 @@ class Message extends Model
         'group_id',
         'reply_to_id',
         'message',
+        'gif',
         'metadata',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 
     protected $casts = [
         'metadata' => 'array',
+        'gif' => 'array',
         'created_at' => 'datetime',
-        'updated_at' => 'datetime'
+        'updated_at' => 'datetime',
     ];
 
     protected $appends = [
         'clean_content',
-        'created_unix_timestamp'
+        'created_unix_timestamp',
     ];
 
     public function author(): BelongsTo
@@ -52,7 +53,7 @@ class Message extends Model
     public function files(): HasManyThrough
     {
         return $this->hasManyThrough(
-            File::class, 
+            File::class,
             MessagesFilesConnection::class,
 
             'message_id',
@@ -72,7 +73,8 @@ class Message extends Model
         return $this->hasMany(MessageReaction::class);
     }
 
-    public function reactionsGroupedByEmoji(): HasMany {
+    public function reactionsGroupedByEmoji(): HasMany
+    {
 
         return $this->reactions()
             ->selectRaw('BINARY emoji as emoji, COUNT(*) as count')
@@ -97,15 +99,15 @@ class Message extends Model
         $grouped = $this->reactionsGroupedByEmoji()->get();
 
         return collect($grouped)
-        ->map(function ($reaction) {
-            return [
-                'emoji' => $reaction->emoji,
-                'count' => $reaction->count,
-                'users' => $this->reactionUsers($reaction->emoji)
-                            ->pluck('name'), // vagy avatar, id
-            ];
-        })
-        ->toArray();
+            ->map(function ($reaction) {
+                return [
+                    'emoji' => $reaction->emoji,
+                    'count' => $reaction->count,
+                    'users' => $this->reactionUsers($reaction->emoji)
+                        ->pluck('name'), // vagy avatar, id
+                ];
+            })
+            ->toArray();
     }
 
     public function mentions(): HasMany
@@ -120,7 +122,7 @@ class Message extends Model
 
     public function getCleanContentAttribute(): string
     {
-        if($this->message != null && $this->message != ''){
+        if ($this->message != null && $this->message != '') {
             // Custom emoticons show as their :name: (alt text) in previews and notifications
             $withEmoticons = preg_replace('/<img\b[^>]*\balt="([^"]*)"[^>]*>/i', '$1', $this->message);
 

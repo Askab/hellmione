@@ -324,7 +324,7 @@ class MessageService implements IMessageService
         return $this->repository->getPageForUser($groupId, $userId, $beforeId, self::PAGE_SIZE);
     }
 
-    public function sendFormatted(int $groupId, string $html, ?int $replyToId = null, array $fileIds = []): ?Message
+    public function sendFormatted(int $groupId, string $html, ?int $replyToId = null, array $fileIds = [], ?array $gif = null): ?Message
     {
 
         $message = $this->sendMessage([
@@ -333,6 +333,7 @@ class MessageService implements IMessageService
             'message' => trim($html) === '' ? '' : $this->formattedToStored($html),
             'reply_to_id' => $replyToId,
             'files' => $fileIds,
+            'gif' => $gif,
         ], includeCurrentUser: true);
 
         return $message?->id ? $this->repository->getById($message->id) : null;
@@ -370,7 +371,7 @@ class MessageService implements IMessageService
         $message->load('files');
         $text = trim(html_entity_decode(strip_tags((string) $message->message), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
-        if ($message->files->isEmpty() && $text === '' && ! str_contains((string) $message->message, 'custom-emoticon')) {
+        if ($message->files->isEmpty() && empty($message->gif) && $text === '' && ! str_contains((string) $message->message, 'custom-emoticon')) {
             return $this->delete($messageId);
         }
 

@@ -18,10 +18,13 @@ import {
 } from '../../../src/api/chat';
 import { deleteAttachment, uploadAttachment } from '../../../src/api/attachments';
 import { ApiError } from '../../../src/api/client';
+import { fetchFavoriteGifs, fetchGifCategories, fetchTrendingGifs, searchGifs } from '../../../src/api/gifs';
+import { resetGifFavorites } from '../../../src/components/gifs/gifFavorites';
 import { renderWithProviders } from '../../support/renderWithProviders';
 import ChatView from '../../../src/features/chat/ChatView';
 
 vi.mock('../../../src/api/chat');
+vi.mock('../../../src/api/gifs');
 vi.mock('../../../src/api/attachments', async (importOriginal) => ({
   ...(await importOriginal()),
   uploadAttachment: vi.fn(),
@@ -110,7 +113,7 @@ describe('ChatView', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello there{Enter}');
 
-    expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined, []);
+    expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined, [], null);
     expect(await screen.findByText('Hello there')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeEmptyDOMElement();
   });
@@ -135,7 +138,7 @@ describe('ChatView', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'ok{Enter}');
 
-    expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2, []);
+    expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2, [], null);
     expect(screen.queryByText('Replying to Leon')).not.toBeInTheDocument();
   });
 
@@ -459,7 +462,7 @@ describe('ChatView', () => {
       await act(async () => finish(uploaded(9, 'report.pdf')));
       await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
-      expect(sendMessage).toHaveBeenCalledWith(5, '', undefined, [9]);
+      expect(sendMessage).toHaveBeenCalledWith(5, '', undefined, [9], null);
       expect(screen.queryByRole('list', { name: 'Attachments' })).not.toBeInTheDocument();
       expect(await screen.findByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
     });
@@ -531,5 +534,71 @@ describe('ChatView', () => {
 
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('GIFs', () => {
+    const GIF = {
+      id: '77', title: 'Party cat', url: 'https://static.klipy.com/77/hd', preview_url: 'https://static.klipy.com/77/sm',
+      poster_url: 'https://static.klipy.com/77/p', width: 400, height: 300,
+    };
+
+    beforeEach(() => {
+      resetGifFavorites();
+      vi.mocked(fetchGifCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(fetchTrendingGifs).mockResolvedValue({ items: [], has_next: false });
+      vi.mocked(fetchFavoriteGifs).mockResolvedValue({ items: [] });
+      vi.mocked(searchGifs).mockResolvedValue({ items: [GIF], has_next: false });
+    });
+
+    it('sends a GIF from the picker as its own message and keeps the typed text', async () => {
+      vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '', { gif: GIF }));
+      renderChat();
+      await screen.findByText('Megyek');
+      await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'draft');
+
+      await userEvent.click(screen.getByRole('button', { name: 'GIF' }));
+      expect(screen.getByRole('tab', { name: 'GIFs' })).toHaveAttribute('aria-selected', 'true');
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search GIFs' }), 'party');
+      await userEvent.click(await screen.findByRole('button', { name: 'Send Party cat' }));
+
+      expect(sendMessage).toHaveBeenCalledWith(5, '', undefined, [], GIF);
+      expect(screen.queryByRole('dialog', { name: 'Expression picker' })).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent('draft');
+      expect(await screen.findByLabelText('Party cat', { selector: 'video' })).toHaveAttribute('src', GIF.url);
+    });
+
+    it('the emoji button opens the same picker on the Emoji tab', async () => {
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Emoji' }));
+
+      expect(screen.getByRole('tab', { name: 'Emoji' })).toHaveAttribute('aria-selected', 'true');
+      await userEvent.click(screen.getByRole('button', { name: 'GIF' }));
+      expect(screen.getByRole('tab', { name: 'GIFs' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('stars a GIF in a message', async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([message(1, LEON, '', { gif: GIF })]);
+      const { addFavoriteGif } = await import('../../../src/api/gifs');
+      vi.mocked(addFavoriteGif).mockResolvedValue(null);
+      renderChat();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add Party cat to favourites' }));
+
+      expect(addFavoriteGif).toHaveBeenCalledWith(GIF);
+      expect(screen.getByRole('button', { name: 'Remove Party cat from favourites' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('has no GIF button while editing a message', async () => {
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('textbox', { name: 'Message' }));
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(await screen.findByText('Editing message')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'GIF' })).not.toBeInTheDocument();
+    });
   });
 });

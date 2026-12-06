@@ -446,4 +446,43 @@ class MessageControllerTest extends ChatApiTestCase
         $fresh = Message::withoutGlobalScopes()->find($message->id);
         $this->assertTrue($fresh === null || (method_exists($fresh, 'trashed') && $fresh->trashed()));
     }
+
+    private function gifPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'id' => '7119836544728823', 'title' => 'Happy Birthday Cat DJ',
+            'url' => 'https://static.klipy.com/ii/hd.mp4', 'preview_url' => 'https://static.klipy.com/ii/sm.mp4',
+            'poster_url' => 'https://static.klipy.com/ii/sm.jpg', 'width' => 498, 'height' => 332,
+        ], $overrides);
+    }
+
+    public function test_store_sends_a_gif(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => '', 'gif' => $this->gifPayload(['extra' => 'dropped'])])
+            ->assertCreated()
+            ->assertJsonPath('html', '')
+            ->assertJsonPath('gif', $this->gifPayload());
+
+        $this->getJson('/api/groups')->assertJsonPath('0.last_message.text', 'GIF');
+    }
+
+    public function test_store_rejects_gifs_from_other_hosts(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+
+        foreach (['url' => 'https://evil.example/x.mp4', 'poster_url' => 'javascript:alert(1)', 'preview_url' => 'https://static.klipy.com.evil.example/x'] as $field => $value) {
+            $this->postJson("/api/groups/{$group->id}/messages", ['html' => '', 'gif' => $this->gifPayload([$field => $value])])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors("gif.{$field}");
+        }
+    }
+
+    public function test_messages_without_gif_have_null(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => 'hi'])->assertCreated()->assertJsonPath('gif', null);
+    }
 }

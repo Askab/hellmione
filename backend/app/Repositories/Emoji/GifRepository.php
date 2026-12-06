@@ -6,27 +6,25 @@ use App\Models\Gif;
 use App\Models\User;
 use App\Models\UsersGifsConnection;
 use App\Repositories\Interfaces\Emoji\IGifRepository;
-
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
-class GifRepository implements IGifRepository {
+class GifRepository implements IGifRepository
+{
+    public function __construct(
 
-	public function __construct(
-		
     ) {}
-	
-	/**
+
+    /**
      * Returns a Gif query builder with category and cover image.
-     *
-     * @return Builder
      */
-    protected function getBuilder(array $searchData = []) : Builder {
-        
+    protected function getBuilder(array $searchData = []): Builder
+    {
+
         $builder = Gif::select();
 
-        if(! empty($searchData) && isset($searchData['query'])){
+        if (! empty($searchData) && isset($searchData['query'])) {
 
             $builder->where('name', 'LIKE', "%{$searchData['query']}%");
         }
@@ -34,147 +32,134 @@ class GifRepository implements IGifRepository {
         return $builder;
     }
 
-	/**
-	 * Get all Gifs
-	 *
-	 * @return Collection
-	 */
-    public function getAll() : Collection {
+    /**
+     * Get all Gifs
+     */
+    public function getAll(): Collection
+    {
 
         return Gif::all();
     }
-	
-	/**
-	 * Get all Gifs models in a paginated form
-	 *
-	 * @param array $parameters
-	 * @param array $searchData
-	 * @return LengthAwarePaginator $searchData
-	 */
-    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator {
-		
-		$builder = $this->getBuilder($searchData);
+
+    /**
+     * Get all Gifs models in a paginated form
+     *
+     * @return LengthAwarePaginator $searchData
+     */
+    public function getAllPaginate(array $parameters, array $searchData = []): LengthAwarePaginator
+    {
+
+        $builder = $this->getBuilder($searchData);
 
         return $builder->paginate($parameters['itemsPerPage']);
     }
-	
-	/**
-	 * Get a Gif record by id
-	 *
-	 * @param int $id
-	 * @return Gif
-	 */
-    public function getById(int $id) : Gif {
+
+    /**
+     * Get a Gif record by id
+     */
+    public function getById(int $id): Gif
+    {
 
         return Gif::find($id);
     }
 
     /**
      * Retrieves a collection of the Gifs favorited by the given user id.
-     *
-     * @param int $userId
-     * @return Collection
      */
-    public function getFavorites(int $userId) : Collection {
+    public function getFavorites(int $userId): Collection
+    {
 
-        return User::find($userId)->favoriteGifs()->get();
+        // Newest favourite first
+        return User::find($userId)->favoriteGifs()->orderByDesc('users_gifs_connections.id')->get();
     }
 
     /**
      * Retrieves an array of the external ids of the Gifs favorited by the given user id.
-     *
-     * @param int $userId
-     * @return array
      */
-    public function getFavoriteExternalIds(int $userId) : array {
+    public function getFavoriteExternalIds(int $userId): array
+    {
 
         return User::find($userId)->favoriteGifs()->pluck('external_id')->toArray();
     }
-	
-	/**
+
+    /**
      * Creates a Gif record
-     *
-     * @param array $data
-     * @return Gif|null
      */
-    public function create(array $data) : Gif|null {
+    public function create(array $data): ?Gif
+    {
 
         $entity = Gif::create($data);
 
-        if($entity){
+        if ($entity) {
 
             return $entity;
         }
 
         return null;
     }
-	
-	/**
+
+    /**
      * Updates a Gif record
-     *
-     * @param int $id
-     * @param array $data
-     * @return bool
      */
-    public function update(int $id, array $data) : bool {
+    public function update(int $id, array $data): bool
+    {
 
         $entity = $this->getById($id);
 
         if ($entity) {
-			
+
             $entity->fill($data);
-			
-			if($entity->save()){
-				
-				return true;
-			} else {
-				return false;
-			}
+
+            if ($entity->save()) {
+
+                return true;
+            } else {
+                return false;
+            }
         }
+
         return false;
     }
-	
-	/**
+
+    /**
      * Deletes a Gif record by id
-     *
-     * @param int $id
-     * @return bool
      */
-    public function delete(int $id) : bool {
+    public function delete(int $id): bool
+    {
 
         $entity = $this->getById($id);
 
-        if (!$entity) {
+        if (! $entity) {
             return false;
         }
 
         return $entity && $entity->delete();
     }
 
-    public function toggleFavorite(int $userId, array $gifData) : int {
+    public function addFavorite(int $userId, array $gif): void
+    {
 
-        // 1. Megkeressük vagy létrehozzuk a GIF-et az adatbázisunkban
-        $gif = Gif::firstOrCreate(
-            ['external_id' => $gifData['external_id']],
+        $model = Gif::updateOrCreate(
+            ['external_id' => $gif['id']],
             [
-                'url' => $gifData['url'],
-                'tiny_url' => $gifData['tiny_url'],
-                'title' => $gifData['title']
+                'url' => $gif['url'],
+                'tiny_url' => $gif['preview_url'],
+                'poster_url' => $gif['poster_url'] ?? null,
+                'width' => $gif['width'],
+                'height' => $gif['height'],
+                'title' => $gif['title'] ?? null,
             ]
         );
 
-        // 2. Hozzáadjuk vagy eltávolítjuk a user kedvencei közül (toggle)
-        $result = UsersGifsConnection::where('user_id', $userId)->where('gif_id', $gif->id)->get();
+        UsersGifsConnection::firstOrCreate(['user_id' => $userId, 'gif_id' => $model->id]);
+    }
 
-        $status = 0; //Default: deleted
+    public function removeFavorite(int $userId, string $externalId): bool
+    {
 
-        if($result->count() > 0){
-            $result->each->delete();
-        } else {
-            UsersGifsConnection::create(['user_id' => $userId, 'gif_id' => $gif->id]);
-            $status = 1; //Added
-        }
+        $gifId = Gif::where('external_id', $externalId)->value('id');
 
-        return $status;
+        return $gifId !== null
+            && UsersGifsConnection::where('user_id', $userId)->where('gif_id', $gifId)->delete() > 0;
     }
 }

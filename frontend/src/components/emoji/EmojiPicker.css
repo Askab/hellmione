@@ -21,6 +21,19 @@
   top: calc(100% + 8px);
 }
 
+/* Inside the expression picker: fill its panel */
+.emoji-picker--embedded {
+  position: static;
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .emoji-picker__header {
   display: flex;
   gap: 8px;

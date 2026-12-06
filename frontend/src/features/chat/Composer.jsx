@@ -67,6 +67,22 @@ export default function Composer({
     }
   }
 
+  // A GIF goes out at once as its own message (like Discord); typed text stays in the box
+  async function sendGif(gif) {
+    if (sending) return;
+    setSending(true);
+    setError('');
+    try {
+      await onSend('', replyTo?.id, [], gif);
+      if (replyTo) onCancel();
+    } catch {
+      setError('Could not send the GIF. Please try again.');
+    } finally {
+      setSending(false);
+      editorRef.current?.focus();
+    }
+  }
+
   function handleKeyDown(event) {
     if (event.key === 'Escape' && (replyTo || editing)) {
       event.preventDefault();
@@ -145,6 +161,7 @@ export default function Composer({
           className="composer__editor"
           emoji
           customEmojis={customEmojis}
+          onGifSelect={editing ? undefined : sendGif}
           onChange={(html) => {
             // Text or custom emoticons (images)
             const filled = html.replace(/<(?!img\b)[^>]*>/g, '').trim() !== '';

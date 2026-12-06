@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\MessageTypeEnum;
 use App\Models\Message;
 use App\Services\Interfaces\Common\IHtmlSanitizerService;
+use App\Validators\Emoji\GifPayload;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -47,6 +48,8 @@ class MessageResource extends JsonResource
                 'author_name' => $reply->relationLoaded('author') ? $reply->author?->name : null,
                 'text' => Str::limit($this->plainText($reply->clean_content), 120),
             ] : null,
+            // A GIF from the picker (video), shown under the text
+            'gif' => is_array($this->gif) ? GifPayload::only($this->gif) : null,
             'files' => $this->relationLoaded('files')
                 ? AttachmentResource::collection($this->files)->resolve($request)
                 : [],

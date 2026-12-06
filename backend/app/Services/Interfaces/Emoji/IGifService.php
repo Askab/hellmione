@@ -3,38 +3,44 @@
 namespace App\Services\Interfaces\Emoji;
 
 use App\Models\Gif;
-
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
-interface IGifService {
+interface IGifService
+{
+    public function getAll(): Collection;
 
-    public function getAll() : Collection;
+    public function getAllPaginate(array $parameters, array $searchData = []): LengthAwarePaginator;
 
-    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
+    public function getById(int $id): Gif;
 
-    public function getById(int $id) : Gif;
+    public function create(array $data): ?Gif;
 
-    public function getFavorites() : SupportCollection;
+    public function update(int $id, array $data): bool;
+
+    public function delete(int $id): bool;
 
     /**
-     * Retrieves an array of the external ids of the Gifs favorited by the given user id.
-     *
-     * @param int $userId
-     * @return array
+     * A page of trending GIFs: ['items' => [GIF…], 'has_next' => bool] (see IGifProvider).
      */
-    public function getFavoriteExternalIds() : array;
+    public function trending(int $page = 1): array;
 
-    public function create(array $data) : Gif | null;
+    public function search(string $query, int $page = 1): array;
 
-    public function update(int $id, array $data) : bool;
+    /**
+     * The picker's category tiles: [['term', 'preview_url', 'poster_url'], …] (cached for a day).
+     */
+    public function categories(): array;
 
-    public function delete(int $id) : bool;
+    /**
+     * The user's favourite GIFs, newest first, in the picker's GIF shape.
+     */
+    public function favorites(int $userId): array;
 
-    public function popular() : SupportCollection;
+    /**
+     * Adds a GIF (GifPayload fields) to the user's favourites.
+     */
+    public function addFavorite(int $userId, array $gif): void;
 
-    public function search(string $query) : SupportCollection;
-
-    public function toggleFavorite(array $gifData) : int;
+    public function removeFavorite(int $userId, string $externalId): void;
 }

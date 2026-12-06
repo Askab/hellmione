@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Customize\NameplateController;
 use App\Http\Controllers\Api\Customize\ProfilePictureBorderController;
 use App\Http\Controllers\Api\Customize\ThemeController;
 use App\Http\Controllers\Api\Emoji\CustomEmojiController;
+use App\Http\Controllers\Api\Emoji\GifController;
 use App\Http\Controllers\Api\Emoji\ReactionController;
 use App\Http\Controllers\Api\File\AttachmentController;
 use App\Http\Controllers\Api\File\FileController;
@@ -68,6 +69,16 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Each limit has its own prefix: unnamed throttles share one counter per user otherwise
+
+    // GIF picker (Klipy)
+    Route::middleware('throttle:120,1,gifs:')->group(function () {
+        Route::get('/gifs/trending', [GifController::class, 'trending']);
+        Route::get('/gifs/search', [GifController::class, 'search']);
+        Route::get('/gifs/categories', [GifController::class, 'categories']);
+        Route::get('/gifs/favorites', [GifController::class, 'favorites']);
+        Route::put('/gifs/favorites/{id}', [GifController::class, 'addFavorite'])->where('id', '[A-Za-z0-9_-]{1,64}');
+        Route::delete('/gifs/favorites/{id}', [GifController::class, 'removeFavorite'])->where('id', '[A-Za-z0-9_-]{1,64}');
+    });
 
     // Voice/video calls (WebRTC signaling is chatty: own, higher limits)
     Route::middleware('throttle:600,1,calls:')->group(function () {

@@ -19,11 +19,13 @@ export function fetchMessage(id) {
 }
 
 // `html` comes from the mini editor; the server sanitizes it
-export function sendMessage(groupId, html, replyToId, fileIds = []) {
+// `gif`: a GIF from the picker ({ id, title, url, preview_url, poster_url, width, height })
+export function sendMessage(groupId, html, replyToId, fileIds = [], gif = null) {
   return api.post(`/api/groups/${groupId}/messages`, {
     html,
     ...(replyToId ? { reply_to_id: replyToId } : {}),
     ...(fileIds.length ? { file_ids: fileIds } : {}),
+    ...(gif ? { gif } : {}),
   });
 }
 

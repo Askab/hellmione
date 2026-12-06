@@ -10,6 +10,9 @@ class Gif extends Model
         'external_id',
         'url',
         'tiny_url',
+        'poster_url',
+        'width',
+        'height',
         'title',
         'slug',
     ];

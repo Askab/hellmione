@@ -7,6 +7,7 @@ use App\Http\Resources\MessageResource;
 use App\Models\Message;
 use App\Services\Interfaces\Message\IGroupService;
 use App\Services\Interfaces\Message\IMessageService;
+use App\Validators\Emoji\GifPayload;
 use App\Validators\Interfaces\Message\IMessageValidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,8 @@ class MessageController extends Controller
             $groupId,
             (string) ($data['html'] ?? ''),
             $data['reply_to_id'] ?? null,
-            array_map('intval', $data['file_ids'] ?? [])
+            array_map('intval', $data['file_ids'] ?? []),
+            ! empty($data['gif']) ? GifPayload::only($data['gif']) : null
         );
 
         abort_if($message === null, 500);

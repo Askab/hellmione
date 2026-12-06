@@ -5,6 +5,7 @@ import { LogoutIcon, SmileIcon } from '../../components/icons';
 import { sanitizeRichHtml } from '../../utils/sanitizeHtml';
 import { formatMessageTime } from '../../utils/time';
 import MessageAttachments from './attachments/MessageAttachments';
+import MessageGif from './MessageGif';
 import MessageReactions from './MessageReactions';
 
 const SYSTEM_TEXT = {
@@ -83,6 +84,8 @@ function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onT
             dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(message.html) }}
           />
         )}
+
+        {message.gif && <MessageGif gif={message.gif} />}
 
         <MessageAttachments
           files={message.files}

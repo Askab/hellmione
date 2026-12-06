@@ -384,3 +384,51 @@
 .chat-header__actions .chat-header__call {
   margin-left: 0;
 }
+
+/* A GIF sent from the picker */
+.message-gif {
+  position: relative;
+  margin-top: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.message-gif .gif-media {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.message-gif__star {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.75);
+  color: #fff;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.message-gif:hover .message-gif__star,
+.message-gif__star:focus-visible,
+.message-gif__star.is-favorite {
+  opacity: 1;
+}
+
+.message-gif__star.is-favorite {
+  color: #ffd23f;
+}
+
+/* GIFs of the old UI (stored as images in the text) */
+.message__content img.gif-message-thumbnail {
+  max-width: min(100%, 360px);
+  max-height: 300px;
+  border-radius: 8px;
+}
