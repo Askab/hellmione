@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\MessagesFilesConnection;
 use App\Models\Nameplate;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -94,6 +95,17 @@ class GroupControllerTest extends ChatApiTestCase
         $leon = collect($response->json('members'))->firstWhere('id', $friend->id);
         $this->assertSame('/api/files/30', $leon['nameplate_url']);
         $this->assertArrayNotHasKey('email', $leon);
+    }
+
+    public function test_show_returns_when_i_last_read_the_group(): void
+    {
+        $group = $this->makeGroup([$this->me, User::factory()->create()]);
+        GroupsUsersConnection::where('group_id', $group->id)->where('user_id', $this->me->id)
+            ->update(['last_read_at' => '2026-03-01 10:00:00']);
+
+        $this->getJson("/api/groups/{$group->id}")
+            ->assertOk()
+            ->assertJsonPath('last_read_at', Carbon::parse('2026-03-01 10:00:00')->toIso8601String());
     }
 
     public function test_show_returns_404_for_group_i_am_not_in(): void

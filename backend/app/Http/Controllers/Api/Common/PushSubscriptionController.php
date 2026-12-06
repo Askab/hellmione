@@ -11,6 +11,14 @@ use Illuminate\Http\Request;
  */
 class PushSubscriptionController extends Controller
 {
+    /**
+     * The public VAPID key the browser subscribes with (null: push is not configured).
+     */
+    public function config(): JsonResponse
+    {
+        return response()->json(['public_key' => config('webpush.vapid.public_key') ?: null]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([

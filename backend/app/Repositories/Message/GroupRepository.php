@@ -187,6 +187,12 @@ class GroupRepository implements IGroupRepository
 
                 $query->where('groups_users_connections.user_id', $parameters['additional']['userId']);
             })
+            // Where my unread messages start (the "New messages" line)
+            ->addSelect(['last_read_at' => GroupsUsersConnection::select('last_read_at')
+                ->whereColumn('group_id', 'groups.id')
+                ->where('user_id', $parameters['additional']['userId'])
+                ->limit(1),
+            ])
             ->withCount('members')
             ->with(['latestMessage.mentions', 'members.profilePicture.border'])
             ->get()

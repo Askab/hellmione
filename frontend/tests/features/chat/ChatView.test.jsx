@@ -112,6 +112,28 @@ describe('ChatView', () => {
     expect(items[2]).not.toHaveClass('message--compact');
   });
 
+  it('marks where the unread messages start until I write', async () => {
+    vi.mocked(fetchGroup).mockResolvedValue({ ...GROUP, last_read_at: '2026-06-27T21:01:30Z' });
+    vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>Jövök</p>'));
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    const line = screen.getByRole('separator', { name: 'New messages' });
+    expect(line.nextElementSibling).toHaveTextContent('Gyere call');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Jövök{Enter}');
+    await screen.findByText('Jövök');
+    expect(screen.queryByRole('separator', { name: 'New messages' })).not.toBeInTheDocument();
+  });
+
+  it('shows no unread line when everything was read', async () => {
+    vi.mocked(fetchGroup).mockResolvedValue({ ...GROUP, last_read_at: '2026-06-27T22:00:00Z' });
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    expect(screen.queryByRole('separator', { name: 'New messages' })).not.toBeInTheDocument();
+  });
+
   it('sends a message with Enter and shows it', async () => {
     vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>Hello there</p>'));
     renderChat();

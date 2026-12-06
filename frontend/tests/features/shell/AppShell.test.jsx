@@ -71,6 +71,18 @@ describe('AppShell', () => {
     expect(screen.getByLabelText('2 unread')).toBeInTheDocument();
   });
 
+  it('shows unread messages in the tab title, like Discord', () => {
+    const chat = { ...GROUPS[0], id: 6, type: 'conversation', name: 'Leon', name_html: 'Leon', unread_count: 3 };
+    const { unmount } = renderShell({ groups: { groups: [GROUPS[0], chat] } });
+    // Private messages count, plain group messages don't
+    expect(document.title).toBe('(3) Hellmione');
+    unmount();
+    expect(document.title).toBe('Hellmione');
+
+    renderShell({ groups: { groups: GROUPS } });
+    expect(document.title).toBe('• Hellmione');
+  });
+
   it('opens settings over the current page from the gear button', async () => {
     vi.mocked(fetchBorders).mockResolvedValue([]);
     renderShell();

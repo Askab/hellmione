@@ -128,6 +128,15 @@
   `ImageViewer`); both fed by `useGroupFiles()` (debounced search, stale answers ignored, reloads on
   message events). File type badges: `components/FileTypeIcon`.
 
+- Notifications (`features/notifications/`): Settings → Notifications (`NotificationSettings`) and the
+  `PushPromptBanner` (under the app header, dismissable) use `usePushNotifications()` (status `loading` /
+  `unsupported` / `unavailable` – no server key / `ready`; `enable()`, `disable()`), built on the
+  framework-free `pushClient.js` (service worker `public/notifications-sw.js`, subscription, `env` for tests).
+  Unread indicator (Discord-like): `unreadSummary()` – count = mentions + unread private messages (muted:
+  mentions only), plain group messages only make a dot; `useUnreadIndicator()` (in `AppShell`) sets the tab
+  title ("(3) Hellmione" / "• Hellmione") and the favicon badge (`faviconBadge.js`, canvas).
+  "New messages" line in the chat: `firstUnreadId()` from the group's `last_read_at` at opening; gone once I write.
+
 ## Conventions
  
 - Function components and hooks only.

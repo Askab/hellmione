@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import {
+  BellIcon,
   BrushIcon,
   CloseIcon,
   GearIcon,
@@ -10,6 +11,7 @@ import {
   SmileIcon,
   UserIcon,
 } from '../../components/icons';
+import NotificationSettings from '../notifications/NotificationSettings';
 import EmoticonSettings from './EmoticonSettings';
 import PasswordSettings from './PasswordSettings';
 import ProfileSettings from './ProfileSettings';
@@ -22,6 +24,7 @@ const PAGES = [
   { id: 'password', label: 'Password', Icon: LockIcon, Component: PasswordSettings },
   { id: 'style', label: 'Style', Icon: BrushIcon, Component: StyleSettings },
   { id: 'emoticons', label: 'Emoticons', Icon: SmileIcon, Component: EmoticonSettings },
+  { id: 'notifications', label: 'Notifications', Icon: BellIcon, Component: NotificationSettings },
 ];
 
 // Settings dialog, rendered over the current page at {basePath}/settings/:page

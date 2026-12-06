@@ -46,6 +46,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/realtime/config', [RealtimeController::class, 'config']);
 
+    Route::get('/push/config', [PushSubscriptionController::class, 'config']);
     Route::post('/push-subscription', [PushSubscriptionController::class, 'update'])->middleware('throttle:20,1,push:');
     Route::delete('/push-subscription', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1,push:');
 

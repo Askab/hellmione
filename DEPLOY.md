@@ -40,6 +40,8 @@ Required `.env` values for production (names only):
 | `SESSION_SECURE_COOKIE` | `true` |
 | `BROADCAST_CONNECTION` | `pusher` (+ the `PUSHER_*` keys) |
 | `CACHE_STORE` | a shared store (`redis`/`database`) – voice call state lives in the cache |
+| `QUEUE_CONNECTION` | `database` or `redis` – push notifications are queued (needs the worker below) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | web push keys (`php artisan webpush:vapid` generates them); without them desktop notifications are off |
 
 Voice calls (optional, `config/webrtc.php`): `WEBRTC_STUN_URLS` (comma separated, Google STUN by
 default), `WEBRTC_TURN_URLS` (e.g. `turn:turn.hellmione.de:3478,turns:turn.hellmione.de:5349`) with
@@ -66,6 +68,13 @@ Laravel scheduler – a cron entry on the server:
 
 ```cron
 * * * * * cd /absolute/path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Push notifications are sent by a queue worker – keep it running (systemd / supervisor) and restart it
+after each deploy (`php artisan queue:restart`):
+
+```bash
+php artisan queue:work --tries=3
 ```
 
 ## Checks after deploying

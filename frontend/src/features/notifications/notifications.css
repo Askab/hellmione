@@ -1,0 +1,64 @@
+.push-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 6px 16px;
+  background: color-mix(in srgb, var(--accent, #2ee62e) 85%, #000);
+  color: #f4fff4;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.push-banner__enable {
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.push-banner__enable:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.push-banner__close {
+  color: inherit;
+}
+
+.notification-settings__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0;
+  cursor: pointer;
+}
+
+.notification-settings__toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.notification-settings__toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notification-settings__toggle small,
+.notification-settings__rules {
+  color: var(--muted, #9aa3ab);
+}
+
+.notification-settings__hint {
+  color: #ff8a7a;
+}
+
+.notification-settings h3 {
+  margin-top: 24px;
+  font-size: 16px;
+}

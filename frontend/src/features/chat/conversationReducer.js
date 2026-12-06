@@ -16,6 +16,8 @@ export const initialConversation = {
   loadingNewer: false,
   jump: null, // { id (null: the bottom), nonce } – where the list should scroll
   typing: {}, // userId -> { name, until }
+  meId: null,
+  unreadSince: null, // my last_read_at when the conversation was opened ("New messages" line)
 };
 
 function sortById(messages) {
@@ -38,6 +40,8 @@ export function conversationReducer(state, action) {
         group: action.group,
         messages: sortById(action.messages),
         hasMore: action.messages.length >= PAGE_SIZE,
+        meId: action.meId ?? null,
+        unreadSince: action.group?.last_read_at ?? null,
       };
 
     // The page around a message (from search)
@@ -113,7 +117,14 @@ export function conversationReducer(state, action) {
       // An update of an older message that isn't loaded (e.g. someone pinned it): not ours to show
       const oldest = state.messages[0];
       if (!known && oldest && action.message.id < oldest.id) return { ...state, typing };
-      return { ...state, messages: upsert(state.messages, [action.message]), typing };
+      // Sending a message means I've read everything: the "New messages" line goes away
+      const mine = !known && state.meId !== null && action.message.author?.id === state.meId;
+      return {
+        ...state,
+        messages: upsert(state.messages, [action.message]),
+        typing,
+        unreadSince: mine ? null : state.unreadSince,
+      };
     }
 
     case 'removed':
@@ -154,6 +165,21 @@ export function conversationReducer(state, action) {
 
 // "Leon is typing…", "Leon and Santy are typing…", "Several people are typing…"
 // `exceptUserId`: leave out myself (my own typing shows in the member list only)
+// The first message I haven't read (someone else's, newer than my last read): the
+// "New messages" line goes above it. Null when everything is read or the line would be
+// above the loaded messages.
+export function firstUnreadId({ messages, unreadSince, meId, hasMore }) {
+  if (!unreadSince) return null;
+  const since = new Date(unreadSince).getTime();
+  const index = messages.findIndex(
+    (message) => message.author?.id !== meId && new Date(message.created_at).getTime() > since,
+  );
+  if (index === -1) return null;
+  // The first loaded message is unread and there are older ones: the line isn't loaded yet
+  if (index === 0 && hasMore) return null;
+  return messages[index].id;
+}
+
 export function typingText(typing, exceptUserId) {
   const names = Object.entries(typing)
     .filter(([userId]) => Number(userId) !== exceptUserId)

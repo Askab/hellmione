@@ -49,6 +49,30 @@
   list-style: none;
 }
 
+/* "New messages" line above the first unread message (Discord-like) */
+.message-list__new {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 0;
+  margin: 10px 16px;
+  border-top: 1px solid #ed4245;
+}
+
+.message-list__new span {
+  position: relative;
+  top: -1px;
+  padding: 0 6px;
+  border-radius: 0 3px 3px 0;
+  background: #ed4245;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
 .message {
   position: relative;
   display: grid;

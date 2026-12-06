@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conversationReducer, HALF_PAGE, initialConversation, PAGE_SIZE, typingText } from '../../../src/features/chat/conversationReducer';
+import { conversationReducer, firstUnreadId, HALF_PAGE, initialConversation, PAGE_SIZE, typingText } from '../../../src/features/chat/conversationReducer';
 
 const msg = (id, authorId = 1) => ({ id, author: { id: authorId, name: `User ${authorId}` }, type: 'message' });
 const page = (from, count) => Array.from({ length: count }, (_, i) => msg(from + i));
@@ -136,5 +136,44 @@ describe('typingText', () => {
 
     expect(pinnedOld.messages.some((message) => message.id === 5)).toBe(false);
     expect(conversationReducer(ready, { type: 'upserted', message: msg(200) }).messages.at(-1).id).toBe(200);
+  });
+});
+
+describe('firstUnreadId', () => {
+  const at = (id, authorId, minute) => ({ ...msg(id, authorId), created_at: `2026-06-27T21:${String(minute).padStart(2, '0')}:00Z` });
+  const messages = [at(1, 2, 1), at(2, 1, 2), at(3, 2, 3), at(4, 2, 4)];
+  const find = (extra) => firstUnreadId({ messages, meId: 1, hasMore: false, ...extra });
+
+  it("is the first message of someone else after my last read", () => {
+    expect(find({ unreadSince: '2026-06-27T21:01:30Z' })).toBe(3);
+  });
+
+  it('is null when everything is read or nothing was ever read', () => {
+    expect(find({ unreadSince: '2026-06-27T21:30:00Z' })).toBeNull();
+    expect(find({ unreadSince: null })).toBeNull();
+  });
+
+  it('is null when the line would be above the loaded messages', () => {
+    expect(find({ unreadSince: '2026-06-27T20:00:00Z', hasMore: true })).toBeNull();
+    expect(find({ unreadSince: '2026-06-27T20:00:00Z', hasMore: false })).toBe(1);
+  });
+});
+
+describe('conversationReducer unread line', () => {
+  const loaded = () =>
+    conversationReducer(initialConversation, { type: 'loaded', group: { last_read_at: '2026-01-01T00:00:00Z' }, messages: [msg(1, 2)], meId: 1 });
+
+  it('remembers my last read and me on load', () => {
+    expect(loaded()).toMatchObject({ unreadSince: '2026-01-01T00:00:00Z', meId: 1 });
+  });
+
+  it('keeps the line for messages of others and updates, drops it when I send', () => {
+    let state = conversationReducer(loaded(), { type: 'upserted', message: msg(2, 2) });
+    expect(state.unreadSince).not.toBeNull();
+    state = conversationReducer(state, { type: 'upserted', message: { ...msg(1, 2), pinned: true } });
+    expect(state.unreadSince).not.toBeNull();
+
+    state = conversationReducer(state, { type: 'upserted', message: msg(3, 1) });
+    expect(state.unreadSince).toBeNull();
   });
 });

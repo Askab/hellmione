@@ -14,6 +14,8 @@
 - Tests: `php artisan test` – single file/test: `php artisan test --filter=ProfileControllerTest`
 - Format changed files: `vendor/bin/pint --dirty`
 - Routes: `php artisan route:list`
+- Queue worker (web push notifications are queued – needed locally too unless `QUEUE_CONNECTION=sync`):
+  `php artisan queue:work`
 - Scaffold a new domain (model, migration, provider, repository, service, validator + interfaces and an
   `Api\<Namespace>` JSON controller; register its routes in `routes/api.php` yourself):
   `php artisan app:apply-crud-pattern --name=Foo --namespace=Common`
@@ -100,7 +102,12 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   one pin per message, any member can pin/unpin), `groups/{id}/pins` (the pinned messages a member can see,
   latest pin first, `PinnedMessageResource`: + `pinned_by`, `pinned_at`). `message_reactions.emoji` is `utf8mb4_bin`:
   the default collation treats different emoji as equal.
-  Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
+  Other: `push-subscription` (POST save / DELETE `?endpoint=`), `push/config` (`{ public_key }`, null without
+  VAPID keys), `proxy/image` (allowlisted link-preview images).
+  Web push: `MessageService::notifyByPush()` after a normal message – every member except the author and
+  Busy users; muted members only when mentioned. `NewMessageNotification` (queued, `tag` = `group-{id}`, so a
+  conversation has one notification; text from `MessagePushText`). VAPID keys: `config/webpush.php`.
+  `GroupSummaryResource` has `last_read_at` (sidebar and `groups/{id}`; the SPA's "New messages" line).
   Groups (`Api\Message\GroupManagementController`, `IGroupManagementService`): POST `groups` (name, title,
   `user_ids` – friends only, max 50 members), PATCH `groups/{id}`, POST/DELETE `groups/{id}/picture`,
   POST `groups/{id}/members`, DELETE `groups/{id}/members/{userId}`, POST `groups/{id}/leave`; my own

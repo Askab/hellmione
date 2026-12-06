@@ -16,7 +16,7 @@ import MessageSearchBox from './search/MessageSearchBox';
 import SearchResultsPanel from './search/SearchResultsPanel';
 import { useMessageSearch } from './search/useMessageSearch';
 import { MentionContext } from './mentions/MentionContext';
-import { typingText } from './conversationReducer';
+import { firstUnreadId, typingText } from './conversationReducer';
 import MemberList from './MemberList';
 import MessageContextMenu from './MessageContextMenu';
 import { messageToPlainText } from './messageText';
@@ -51,6 +51,10 @@ function Conversation({ groupId }) {
   const dragDepth = useRef(0);
 
   const { status, group, messages, typing, remove, react, setPinned, jumpTo } = conversation;
+  const newMessagesFromId = useMemo(
+    () => firstUnreadId({ messages, unreadSince: conversation.unreadSince, meId: conversation.meId, hasMore: conversation.hasMore }),
+    [messages, conversation.unreadSince, conversation.meId, conversation.hasMore],
+  );
   const members = useMemo(() => group?.members ?? [], [group]);
   const [searchText, setSearchText] = useState('');
   const search = useMessageSearch(groupId, members);
@@ -268,6 +272,7 @@ function Conversation({ groupId }) {
           loadingNewer={conversation.loadingNewer}
           onLoadNewer={conversation.loadNewer}
           jump={conversation.jump}
+          newMessagesFromId={newMessagesFromId}
         />
         </MentionContext>
 

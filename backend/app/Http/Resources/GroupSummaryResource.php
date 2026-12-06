@@ -47,6 +47,8 @@ class GroupSummaryResource extends JsonResource
             'member_count' => (int) ($this->members_count ?? $this->members?->count() ?? 0),
             'unread_count' => (int) ($this->unread_count ?? 0),
             'unread_mentions_count' => (int) ($this->unread_mentions_count ?? 0),
+            // Where my unread messages start ("New messages" line)
+            'last_read_at' => $this->last_read_at ? Carbon::parse($this->last_read_at)->toIso8601String() : null,
             // Groups have an owner (who edits it and removes members)
             'owner_id' => $isConversation ? null : (int) $this->creator_id,
             'pinned' => $this->pinned_at !== null,

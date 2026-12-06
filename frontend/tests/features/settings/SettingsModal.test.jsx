@@ -32,6 +32,7 @@ describe('SettingsModal', () => {
     ['password', 'Password'],
     ['style', 'Style'],
     ['emoticons', 'Emoticons'],
+    ['notifications', 'Notifications'],
   ])('shows the %s page and marks it in the navigation', async (page, title) => {
     renderModal(page);
 

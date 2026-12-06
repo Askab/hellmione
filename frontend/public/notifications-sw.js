@@ -31,8 +31,11 @@ self.addEventListener('push', (event) => {
 
     return self.registration.showNotification(data.title, {
       body: data.body,
-      icon: '/favicon-32x32.png',
-      badge: '/favicon-32x32.png',
+      icon: data.icon ?? '/favicon-32x32.png',
+      badge: data.badge ?? '/favicon-32x32.png',
+      // One per conversation: a newer message replaces the older notification (and alerts again)
+      tag: data.tag,
+      renotify: Boolean(data.tag && data.renotify),
       vibrate: [100, 50, 100],
       data: { url: sameOriginUrl(data.data?.url ?? '/') },
     });

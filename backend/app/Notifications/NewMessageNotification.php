@@ -1,45 +1,47 @@
 <?php
 
-// app/Notifications/NewMessageNotification.php
-
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
-class NewMessageNotification extends Notification
+/**
+ * Web push about a new message (shown by frontend/public/notifications-sw.js).
+ * Queued: sending to the push services must not slow down sending the message.
+ * One notification per conversation (`tag`): a newer one replaces the older.
+ */
+class NewMessageNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    protected $senderName;
+    public function __construct(
+        public readonly string $title,
+        public readonly string $body,
+        public readonly int $groupId,
+        public readonly bool $mention = false,
+    ) {}
 
-    protected $messageText;
-
-    protected int $groupId = 0;
-
-    public function __construct($senderName, $messageText, $groupId)
-    {
-        $this->senderName = $senderName;
-        $this->messageText = $messageText;
-        $this->groupId = $groupId;
-    }
-
-    // Meghatározzuk, hogy WebPush csatornán küldjük
-    public function via($notifiable)
+    public function via($notifiable): array
     {
         return [WebPushChannel::class];
     }
 
-    // Itt állítjuk össze az értesítés tartalmát
-    public function toWebPush($notifiable, $notification)
+    public function toWebPush($notifiable, $notification): WebPushMessage
     {
         return (new WebPushMessage)
-            ->title($this->senderName)
+            ->title($this->title)
             ->icon('/favicon-32x32.png')
-            ->body($this->messageText)
+            ->badge('/favicon-32x32.png')
+            ->body($this->body)
+            ->tag('group-'.$this->groupId)
+            ->renotify()
             // Opened by notifications-sw.js when the notification is clicked
-            ->data(['url' => rtrim(config('app.frontend_url'), '/').'/groups/'.$this->groupId]);
+            ->data([
+                'url' => rtrim((string) config('app.frontend_url'), '/').'/groups/'.$this->groupId,
+                'mention' => $this->mention,
+            ]);
     }
 }

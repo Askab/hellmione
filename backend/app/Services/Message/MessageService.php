@@ -3,6 +3,7 @@
 namespace App\Services\Message;
 
 use App\Enums\GroupTypeEnum;
+use App\Enums\MessageTypeEnum;
 use App\Enums\UserStatusesEnum;
 use App\Events\PrivateWebsocket;
 use App\Jobs\LinkCrawlerJob;
@@ -151,14 +152,6 @@ class MessageService implements IMessageService
                 $message->group->setRelation('profilePicture', $message->author->profilePicture);
             }
 
-            $notificationSenderName = $message->group->type === GroupTypeEnum::CONVERSATION->value
-                ? $message->author->name
-                : $message->group->name;
-
-            $notificationSenderMessage = $message->group->type === GroupTypeEnum::CONVERSATION->value
-                ? $message->cleanContent
-                : $message->author->name.': '.$message->cleanContent;
-
             foreach ($message->group->members as $member) {
 
                 if ($includeCurrentUser === false && $member->id === $currentUser->id) {
@@ -167,34 +160,41 @@ class MessageService implements IMessageService
                 }
 
                 event(new PrivateWebsocket($member->id, 'message.new', ['id' => $message->id, 'group_id' => $message->group_id, 'user_id' => $message->user_id]));
-
-                /**
-                 * Push notification
-                 */
-                if ($includeCurrentUser === true && $member->id === $currentUser->id) {
-                    continue;
-                }
-
-                // Check if the member is muted the group
-                $isGroupMuted = $member->pivot->muted_until !== null && $member->pivot->muted_until >= now();
-
-                if ($isGroupMuted === true) {
-                    continue;
-                }
-
-                // Send the notification
-                if ($member->user_status_id !== UserStatusesEnum::BUSY->value) {
-
-                    $this->userService->getById($member->id)->notify(
-                        new NewMessageNotification($notificationSenderName, $notificationSenderMessage, $message->group_id)
-                    );
-                }
             }
+
+            $this->notifyByPush($message);
 
             return $message;
         }
 
         return null;
+    }
+
+    /**
+     * Web push to the members about a new message: never to the author or about system messages,
+     * nobody who is Busy (do not disturb), and from muted conversations only when mentioned.
+     */
+    protected function notifyByPush(Message $message): void
+    {
+        if ((int) $message->type !== MessageTypeEnum::NORMAL->value) {
+            return;
+        }
+
+        $mentioned = $message->mentions()->pluck('mentioned_user_id')->map(fn ($id) => (int) $id)->all();
+
+        foreach ($message->group->members as $member) {
+            $isMentioned = in_array((int) $member->id, $mentioned, true);
+            $muted = $member->pivot->muted_until !== null && $member->pivot->muted_until >= now();
+
+            if ((int) $member->id === (int) $message->user_id
+                || (int) $member->user_status_id === UserStatusesEnum::BUSY->value
+                || ($muted && ! $isMentioned)) {
+                continue;
+            }
+
+            $text = MessagePushText::for($message, $isMentioned);
+            $member->notify(new NewMessageNotification($text['title'], $text['body'], (int) $message->group_id, $isMentioned));
+        }
     }
 
     public function update(int $id, array $data): bool

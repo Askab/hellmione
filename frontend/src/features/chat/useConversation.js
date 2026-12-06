@@ -12,6 +12,7 @@ export function useConversation(groupId) {
   const { user } = useAuth();
   const [state, dispatch] = useReducer(conversationReducer, initialConversation);
   const lastTypingSent = useRef(0);
+  const meId = user?.id ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -19,7 +20,7 @@ export function useConversation(groupId) {
     Promise.all([chatApi.fetchGroup(groupId), chatApi.fetchMessages(groupId)])
       .then(([group, messages]) => {
         if (cancelled) return;
-        dispatch({ type: 'loaded', group, messages });
+        dispatch({ type: 'loaded', group, messages, meId });
         chatApi.markGroupRead(groupId).catch(() => {});
       })
       .catch(() => {
@@ -29,7 +30,7 @@ export function useConversation(groupId) {
     return () => {
       cancelled = true;
     };
-  }, [groupId]);
+  }, [groupId, meId]);
 
   // Expire typing indicators
   useEffect(() => {

@@ -19,6 +19,9 @@ import FriendsButton from '../friends/FriendsButton';
 import ConversationFilter from '../groups/ConversationFilter';
 import CreateGroupButton from '../groups/CreateGroupButton';
 import { useProfile } from '../profile/useProfile';
+import { useGroups } from '../chat/useGroups';
+import PushPromptBanner from '../notifications/PushPromptBanner';
+import { useUnreadIndicator } from '../notifications/useUnreadIndicator';
 import SettingsModal from '../settings/SettingsModal';
 import './AppShell.css';
 
@@ -32,6 +35,8 @@ export default function AppShell() {
   const { groupId, page } = useParams();
   const basePath = groupId ? `/groups/${groupId}` : '';
   const [listFilter, setListFilter] = useState('all'); // all | groups | chats
+  // "(3) Hellmione" and the favicon badge
+  useUnreadIndicator(useGroups().groups);
 
   return (
     <div className="app-shell">
@@ -45,6 +50,8 @@ export default function AppShell() {
           </button>
         </nav>
       </header>
+
+      <PushPromptBanner />
 
       <div className="app-body">
         <aside className="app-sidebar" aria-label="Conversations">

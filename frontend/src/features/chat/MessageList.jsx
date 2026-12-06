@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import MessageItem from './MessageItem';
 
 const COMPACT_WINDOW_MS = 5 * 60 * 1000;
@@ -32,6 +32,7 @@ export default function MessageList({
   loadingNewer = false,
   onLoadNewer,
   jump = null,
+  newMessagesFromId = null,
 }) {
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -92,8 +93,13 @@ export default function MessageList({
 
       <ol className="message-list__items">
         {messages.map((message, index) => (
+          <Fragment key={message.id}>
+          {message.id === newMessagesFromId && (
+            <li className="message-list__new" role="separator" aria-label="New messages">
+              <span>New</span>
+            </li>
+          )}
           <MessageItem
-            key={message.id}
             message={message}
             compact={isCompact(messages[index - 1], message)}
             onReply={onReply}
@@ -103,6 +109,7 @@ export default function MessageList({
             onRemoveAttachment={onRemoveAttachment}
             highlighted={jump?.id === message.id}
           />
+          </Fragment>
         ))}
       </ol>
       {loadingNewer && <p className="message-list__hint" role="status">Loading newer messages…</p>}
