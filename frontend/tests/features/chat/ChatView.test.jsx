@@ -1,0 +1,535 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  deleteMessage,
+  editMessage,
+  fetchFrequentReactions,
+  fetchGroup,
+  fetchGroupFiles,
+  fetchMessage,
+  fetchMessages,
+  markGroupRead,
+  sendMessage,
+  sendTyping,
+  setMessagePinned,
+  toggleReaction,
+} from '../../../src/api/chat';
+import { deleteAttachment, uploadAttachment } from '../../../src/api/attachments';
+import { ApiError } from '../../../src/api/client';
+import { renderWithProviders } from '../../support/renderWithProviders';
+import ChatView from '../../../src/features/chat/ChatView';
+
+vi.mock('../../../src/api/chat');
+vi.mock('../../../src/api/attachments', async (importOriginal) => ({
+  ...(await importOriginal()),
+  uploadAttachment: vi.fn(),
+  deleteAttachment: vi.fn(),
+  fetchTextPreview: vi.fn(async () => ({ text: '', truncated: false })),
+}));
+
+const SANTY = { id: 1, name: 'Santy', html_name: 'Santy', title: 'Lowcost Dev', status_id: 1, avatar_url: null, nameplate_url: null };
+const LEON = { id: 2, name: 'Leon', html_name: '<b>Leon</b>', title: 'DSO Agent', status_id: 7, avatar_url: null, nameplate_url: '/api/files/30' };
+
+const GROUP = {
+  id: 5,
+  type: 'group',
+  name: 'Sörösdisznaj',
+  name_html: 'Sörösdisznaj',
+  title: 'Összeröffenő',
+  avatar_url: null,
+  members: [SANTY, LEON],
+};
+
+function message(id, author, html, extra = {}) {
+  return {
+    id,
+    group_id: 5,
+    type: 'message',
+    html,
+    author,
+    is_own: author.id === SANTY.id,
+    reply_to: null,
+    files: [],
+    reactions: [],
+    pinned: false,
+    created_at: `2026-06-27T21:${String(id).padStart(2, '0')}:00Z`,
+    edited: false,
+    ...extra,
+  };
+}
+
+function renderChat() {
+  return renderWithProviders(null, {
+    url: '/groups/5',
+    auth: { user: { id: 1, name: 'Santy' } },
+    routes: <Route path="/groups/:groupId" element={<ChatView />} />,
+  });
+}
+
+describe('ChatView', () => {
+  beforeEach(() => {
+    vi.mocked(fetchGroup).mockResolvedValue(GROUP);
+    vi.mocked(fetchMessages).mockResolvedValue([
+      message(1, LEON, '<p>Awwww Yeah</p>'),
+      message(2, LEON, '<p>Gyere call</p>'),
+      message(3, SANTY, '<p>Megyek</p>'),
+    ]);
+    vi.mocked(markGroupRead).mockResolvedValue(null);
+    vi.mocked(sendTyping).mockResolvedValue(null);
+    vi.mocked(fetchFrequentReactions).mockResolvedValue({ emojis: ['😂'] });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  });
+
+  it('shows the group, its messages and members', async () => {
+    const { groups } = renderChat();
+
+    expect(await screen.findByRole('heading', { name: 'Sörösdisznaj' })).toBeInTheDocument();
+    expect(screen.getByText('Awwww Yeah')).toBeInTheDocument();
+    expect(screen.getByText('Megyek').closest('.message__content')).toHaveClass('is-own');
+    expect(screen.getByRole('heading', { name: 'Members: 2 (Available: 1)' })).toBeInTheDocument();
+    expect(markGroupRead).toHaveBeenCalledWith(5);
+    expect(groups.markReadLocally).toHaveBeenCalledWith(5);
+  });
+
+  it('groups consecutive messages of the same author', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    const items = screen.getAllByRole('listitem').filter((item) => item.classList.contains('message'));
+    expect(items[0]).not.toHaveClass('message--compact');
+    expect(items[1]).toHaveClass('message--compact');
+    expect(items[2]).not.toHaveClass('message--compact');
+  });
+
+  it('sends a message with Enter and shows it', async () => {
+    vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>Hello there</p>'));
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello there{Enter}');
+
+    expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined, []);
+    expect(await screen.findByText('Hello there')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeEmptyDOMElement();
+  });
+
+  it('adds a new line with Shift+Enter instead of sending', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'a{Shift>}{Enter}{/Shift}b');
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Message' }).innerHTML).toMatch(/^a<br>b/);
+  });
+
+  it('replies to a message', async () => {
+    vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>ok</p>'));
+    renderChat();
+    const original = (await screen.findByText('Gyere call')).closest('li');
+
+    await userEvent.click(within(original).getByRole('button', { name: 'Reply' }));
+    expect(screen.getByText('Replying to Leon')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'ok{Enter}');
+
+    expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2, []);
+    expect(screen.queryByText('Replying to Leon')).not.toBeInTheDocument();
+  });
+
+  // Opens the message menu with a right click and returns it
+  function openMenu(text) {
+    fireEvent.contextMenu(screen.getByText(text));
+    return screen.getByRole('menu', { name: 'Message actions' });
+  }
+
+  it('edits own messages only', async () => {
+    vi.mocked(editMessage).mockResolvedValue(message(3, SANTY, '<p>Megyek már</p>', { edited: true }));
+    renderChat();
+    await screen.findByText('Megyek');
+
+    expect(within(openMenu('Gyere call')).queryByRole('menuitem', { name: /edit message/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+
+    await userEvent.click(within(openMenu('Megyek')).getByRole('menuitem', { name: /edit message/i }));
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    expect(input).toHaveTextContent('Megyek');
+
+    await userEvent.type(input, ' már{Enter}');
+
+    expect(editMessage).toHaveBeenCalledWith(3, 'Megyek már');
+    expect(await screen.findByText('Megyek már')).toBeInTheDocument();
+    expect(screen.getByText('(edited)')).toBeInTheDocument();
+  });
+
+  it('edits the last own message with Arrow Up', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '{ArrowUp}');
+
+    expect(screen.getByText('Editing message')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent('Megyek');
+  });
+
+  it('deletes own messages after confirmation', async () => {
+    vi.mocked(deleteMessage).mockResolvedValue(null);
+    renderChat();
+    await screen.findByText('Megyek');
+
+    expect(within(openMenu('Gyere call')).queryByRole('menuitem', { name: /delete/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+
+    await userEvent.click(within(openMenu('Megyek')).getByRole('menuitem', { name: /delete message/i }));
+
+    expect(deleteMessage).toHaveBeenCalledWith(3);
+    expect(screen.queryByText('Megyek')).not.toBeInTheDocument();
+  });
+
+  // ── Message menu ───────────────────────────────────────────────────────
+
+  it('opens the menu on right click with quick reactions first', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    const menu = openMenu('Gyere call');
+
+    const items = within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('aria-label') ?? item.textContent.trim());
+    expect(items).toEqual(['React with 😂', 'React with 👍', 'React with 😱', 'React with 🤔', 'Reply', 'Pin Message', 'Copy Text']);
+    expect(within(menu).getAllByRole('menuitem')[0]).toHaveFocus();
+  });
+
+  it('opens the menu from the keyboard and the "More" button', async () => {
+    renderChat();
+    const item = (await screen.findByText('Gyere call')).closest('li');
+
+    fireEvent.keyDown(item, { key: 'F10', shiftKey: true });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await userEvent.click(within(item).getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('moves through the menu with the arrow keys', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+    const menu = openMenu('Gyere call');
+
+    fireEvent.keyDown(menu, { key: 'ArrowRight' });
+    expect(within(menu).getByRole('menuitem', { name: 'React with 👍' })).toHaveFocus();
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitem', { name: /reply/i })).toHaveFocus();
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitem', { name: /pin message/i })).toHaveFocus();
+  });
+
+  it('closes the menu on outside click', async () => {
+    renderChat();
+    await screen.findByText('Gyere call');
+    openMenu('Gyere call');
+
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('has no menu for system messages', async () => {
+    vi.mocked(fetchMessages).mockResolvedValue([message(1, LEON, '', { type: 'joined' })]);
+    renderChat();
+
+    fireEvent.contextMenu(await screen.findByText('joined the group'));
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('reacts from the quick reaction row and shows the reaction', async () => {
+    vi.mocked(toggleReaction).mockResolvedValue(
+      message(2, LEON, '<p>Gyere call</p>', { reactions: [{ emoji: '😂', count: 1, me: true, users: ['Santy'] }] }),
+    );
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    await userEvent.click(within(openMenu('Gyere call')).getByRole('menuitem', { name: 'React with 😂' }));
+
+    expect(toggleReaction).toHaveBeenCalledWith(2, '😂');
+    const chip = await screen.findByRole('button', { name: /😂 1 reaction/ });
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(fetchFrequentReactions).toHaveBeenCalledTimes(2);
+  });
+
+  it('toggles a reaction by clicking its chip', async () => {
+    vi.mocked(fetchMessages).mockResolvedValue([
+      message(1, LEON, '<p>Hi</p>', { reactions: [{ emoji: '❤️', count: 2, me: false, users: ['Leon', 'Ada'] }] }),
+    ]);
+    vi.mocked(toggleReaction).mockResolvedValue(message(1, LEON, '<p>Hi</p>', { reactions: [] }));
+    renderChat();
+
+    const chip = await screen.findByRole('button', { name: '❤️ 2 reactions (Leon, Ada)' });
+    expect(chip).toHaveAttribute('title', 'Reacted by Leon, Ada');
+
+    await userEvent.click(chip);
+
+    expect(toggleReaction).toHaveBeenCalledWith(1, '❤️');
+  });
+
+  it('pins and unpins a message', async () => {
+    vi.mocked(setMessagePinned).mockResolvedValue(message(2, LEON, '<p>Gyere call</p>', { pinned: true }));
+    renderChat();
+    await screen.findByText('Gyere call');
+
+    await userEvent.click(within(openMenu('Gyere call')).getByRole('menuitem', { name: /pin message/i }));
+
+    expect(setMessagePinned).toHaveBeenCalledWith(2, true);
+    expect(await screen.findAllByText('📌 Pinned')).not.toHaveLength(0);
+    expect(within(openMenu('Gyere call')).getByRole('menuitem', { name: /unpin message/i })).toBeInTheDocument();
+  });
+
+  it('copies the text with custom emoticons as :name:', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    vi.mocked(fetchMessages).mockResolvedValue([
+      message(1, LEON, '<p>lol <img src="/api/files/2" alt=":trollface:" class="custom-emoticon"><br>next</p><p>second</p>'),
+    ]);
+    renderChat();
+    await screen.findByText(/second/);
+
+    await userEvent.click(within(openMenu('second')).getByRole('menuitem', { name: /copy text/i }));
+
+    expect(writeText).toHaveBeenCalledWith('lol :trollface:\nnext\n\nsecond');
+    expect(await screen.findByText('Copied to clipboard.')).toBeInTheDocument();
+  });
+
+  it('refreshes a message when someone reacts or pins it', async () => {
+    vi.mocked(fetchMessage).mockResolvedValue(
+      message(2, LEON, '<p>Gyere call</p>', { reactions: [{ emoji: '🔥', count: 1, me: false, users: ['Leon'] }] }),
+    );
+    const { realtime } = renderChat();
+    await screen.findByText('Gyere call');
+
+    act(() => realtime.bus.emit('reaction.toggle', { message_id: 2, group_id: 5, emoji: '🔥' }));
+    expect(await screen.findByRole('button', { name: /🔥 1 reaction/ })).toBeInTheDocument();
+
+    act(() => realtime.bus.emit('message.pinned', { id: 2, group_id: 5, pinned: true }));
+    expect(fetchMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a send error and keeps the text', async () => {
+    vi.mocked(sendMessage).mockRejectedValue(new ApiError(500, null));
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'lost?{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not send/i);
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent('lost?');
+  });
+
+  it('sends a throttled typing notification', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'abc');
+
+    expect(sendTyping).toHaveBeenCalledTimes(1);
+    expect(sendTyping).toHaveBeenCalledWith(5);
+  });
+
+  // ── Realtime ─────────────────────────────────────────────────────────────
+
+  it('adds messages from realtime events of this group only', async () => {
+    vi.mocked(fetchMessage).mockResolvedValue(message(10, LEON, '<p>Live!</p>'));
+    const { realtime } = renderChat();
+    await screen.findByText('Megyek');
+
+    act(() => realtime.bus.emit('message.new', { id: 99, group_id: 6 }));
+    expect(fetchMessage).not.toHaveBeenCalled();
+
+    act(() => realtime.bus.emit('message.new', { id: 10, group_id: 5 }));
+
+    expect(await screen.findByText('Live!')).toBeInTheDocument();
+    expect(fetchMessage).toHaveBeenCalledWith(10);
+  });
+
+  it('removes messages deleted elsewhere', async () => {
+    const { realtime } = renderChat();
+    await screen.findByText('Gyere call');
+
+    act(() => realtime.bus.emit('message.deleted', { id: 2, group_id: 5 }));
+
+    expect(screen.queryByText('Gyere call')).not.toBeInTheDocument();
+  });
+
+  it('shows who is typing, but not myself', async () => {
+    const { realtime } = renderChat();
+    await screen.findByText('Megyek');
+
+    act(() => realtime.bus.emit('message.typing', { group_id: 5, user_id: 1, user_name: 'Santy' }));
+    expect(screen.queryByText(/is typing/)).not.toBeInTheDocument();
+
+    act(() => realtime.bus.emit('message.typing', { group_id: 5, user_id: 2, user_name: 'Leon' }));
+    expect(screen.getByText('Leon is typing…')).toBeInTheDocument();
+  });
+
+  // The member list row of a member (avatar + name)
+  const memberRow = (name) =>
+    within(screen.getByRole('complementary', { name: 'Members' })).getByText(name).closest('li');
+
+  it('shows "…" in the member list for members who are typing', async () => {
+    const { realtime } = renderChat();
+    await screen.findByText('Megyek');
+    expect(within(memberRow('Leon')).queryByLabelText('typing')).not.toBeInTheDocument();
+
+    act(() => realtime.bus.emit('message.typing', { group_id: 5, user_id: 2, user_name: 'Leon' }));
+
+    expect(within(memberRow('Leon')).getByLabelText('typing')).toBeInTheDocument();
+    expect(within(memberRow('Santy')).queryByLabelText('typing')).not.toBeInTheDocument();
+  });
+
+  it('shows my own typing in the member list but not in the typing line', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi');
+
+    expect(within(memberRow('Santy')).getByLabelText('typing')).toBeInTheDocument();
+    expect(screen.queryByText(/is typing/)).not.toBeInTheDocument();
+  });
+
+  it('removes my typing dots when the message is sent', async () => {
+    vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '<p>hi</p>'));
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi{Enter}');
+
+    await screen.findByText('hi');
+    expect(within(memberRow('Santy')).queryByLabelText('typing')).not.toBeInTheDocument();
+  });
+
+  it('updates member status live', async () => {
+    const { realtime } = renderChat();
+    await screen.findByText('Megyek');
+
+    act(() => realtime.bus.emit('user.statusUpdated', { user_id: 2, status_id: 1 }));
+
+    expect(screen.getByRole('heading', { name: 'Members: 2 (Available: 2)' })).toBeInTheDocument();
+  });
+
+  it('shows the nameplate of members', async () => {
+    renderChat();
+    await screen.findByText('Megyek');
+
+    const members = screen.getByRole('complementary', { name: 'Members' });
+    const plates = within(members).getAllByTestId('nameplate');
+    expect(plates.some((plate) => plate.classList.contains('nameplate--has-image'))).toBe(true);
+    // Each member row (avatar + name) sits on its nameplate
+    plates.forEach((plate) => expect(plate.querySelector('.avatar')).not.toBeNull());
+  });
+
+  it('shows an error when the conversation cannot be loaded', async () => {
+    vi.mocked(fetchGroup).mockRejectedValue(new ApiError(404, null));
+    renderChat();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+  });
+
+  describe('attachments', () => {
+    const uploaded = (id, name) => ({ id, name, ext: name.split('.').pop(), kind: 'file', size: 10, url: `/api/files/${id}` });
+
+    it('attaches files with the paperclip and sends them without text', async () => {
+      let finish;
+      vi.mocked(uploadAttachment).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+      vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '', { files: [uploaded(9, 'report.pdf')] }));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.upload(screen.getByTestId('attachment-input'), new File(['pdf'], 'report.pdf'));
+
+      const tray = screen.getByRole('list', { name: 'Attachments' });
+      expect(within(tray).getByText('report.pdf')).toBeInTheDocument();
+      expect(within(tray).getByRole('progressbar', { name: 'Uploading report.pdf' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+
+      await act(async () => finish(uploaded(9, 'report.pdf')));
+      await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      expect(sendMessage).toHaveBeenCalledWith(5, '', undefined, [9]);
+      expect(screen.queryByRole('list', { name: 'Attachments' })).not.toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
+    });
+
+    it('attaches pasted screenshots', async () => {
+      vi.mocked(uploadAttachment).mockResolvedValue(uploaded(10, 'pasted.png'));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
+        clipboardData: { files: [new File(['png'], 'image.png', { type: 'image/png' })], getData: () => '' },
+      });
+
+      expect(await screen.findByRole('list', { name: 'Attachments' })).toBeInTheDocument();
+      expect(uploadAttachment).toHaveBeenCalledWith(expect.objectContaining({ name: expect.stringMatching(/^pasted-/) }), expect.any(Object));
+    });
+
+    it('attaches files dropped on the conversation', async () => {
+      vi.mocked(uploadAttachment).mockResolvedValue(uploaded(11, 'notes.txt'));
+      renderChat();
+      await screen.findByText('Megyek');
+      const chat = screen.getByRole('main');
+      const dataTransfer = { types: ['Files'], files: [new File(['hi'], 'notes.txt')] };
+
+      fireEvent.dragEnter(chat, { dataTransfer });
+      expect(screen.getByText('Drop files to send them')).toBeInTheDocument();
+      fireEvent.drop(chat, { dataTransfer });
+
+      expect(screen.queryByText('Drop files to send them')).not.toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Attachments' })).getByText('notes.txt')).toBeInTheDocument();
+    });
+
+    it('deletes an attachment of my message after confirming', async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([message(3, SANTY, '<p>Megyek</p>', { files: [uploaded(9, 'report.pdf')] })]);
+      vi.mocked(deleteAttachment).mockResolvedValue(null);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete report.pdf' }));
+
+      expect(window.confirm).toHaveBeenCalledWith('Delete report.pdf?');
+      expect(deleteAttachment).toHaveBeenCalledWith(3, 9);
+    });
+
+    it("can't delete attachments of others", async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([message(1, LEON, '<p>Awwww Yeah</p>', { files: [uploaded(9, 'report.pdf')] })]);
+      renderChat();
+      await screen.findByText('Awwww Yeah');
+
+      expect(screen.queryByRole('button', { name: 'Delete report.pdf' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('opens the Files window from the header', async () => {
+    vi.mocked(fetchGroupFiles).mockResolvedValue({
+      files: [{ id: 9, cursor: 1, name: 'report.pdf', ext: 'pdf', size: 10, url: '/api/files/9', uploaded_at: '2026-12-05T10:00:00Z', uploader: { id: 2, name: 'Leon' } }],
+      has_more: false,
+      extensions: ['pdf'],
+      uploaders: [{ id: 2, name: 'Leon' }],
+    });
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }));
+
+    const dialog = screen.getByRole('dialog', { name: /files/i });
+    expect(await within(dialog).findByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
+    expect(fetchGroupFiles).toHaveBeenCalledWith(5, { q: '', ext: [], uploader_id: '', from: '', to: '', sort: 'date', direction: 'desc' });
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

@@ -17,7 +17,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.js'],
+    // Tests live in tests/, mirroring src/ (helpers in tests/support/)
+    include: ['tests/**/*.test.{js,jsx}'],
+    setupFiles: ['./tests/support/setup.js'],
     // Lets Testing Library register its automatic cleanup after each test
     globals: true,
     restoreMocks: true,

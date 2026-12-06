@@ -108,9 +108,12 @@
 
 ## Tests
 
-- Test file next to the code: `Foo.jsx` → `Foo.test.jsx`.
-- Mock API modules with `vi.mock('../../api/auth')`, not `fetch` (except in `src/api/client.test.js`).
-- Render pages with `renderWithRouter(element, { path, url })` from `src/test/`; other routes render
+- Tests live in `tests/`, mirroring `src/` (like the backend's `tests/` mirrors `app/`):
+  `src/features/chat/ChatView.jsx` → `tests/features/chat/ChatView.test.jsx`. Never put tests in `src/`.
+  Shared helpers and the Vitest setup are in `tests/support/`; WebRTC test doubles in `tests/features/call/rtc/fakes.js`.
+- Import the code under test relatively (`../../../src/features/chat/ChatView`). `vi.mock()` paths are relative
+  to the test file too (`vi.mock('../../src/api/auth')`). Mock API modules, not `fetch` (except in `tests/api/client.test.js`).
+- Render pages with `renderWithRouter(element, { path, url })` from `tests/support/`; other routes render
   `route:<pathname>`, so navigation can be asserted. Provide auth with `<AuthContext value={…}>`.
 - Logged-in pages: `renderWithProviders(element, { auth, profile, theme, groups, routes })` gives
   auth, realtime, profile, theme and groups contexts with mock functions (returned for assertions).
