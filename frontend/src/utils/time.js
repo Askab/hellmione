@@ -23,3 +23,10 @@ const messageFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', t
 export function formatMessageTime(iso) {
   return iso ? messageFormat.format(new Date(iso)) : '';
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// "Dec 6, 2026, 10:20" in the user's locale ('' without a date)
+export function formatDateTime(iso) {
+  return iso ? dateTimeFormat.format(new Date(iso)) : '';
+}

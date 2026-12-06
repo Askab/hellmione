@@ -58,3 +58,20 @@ export function setMessagePinned(messageId, pinned) {
 export function fetchFrequentReactions() {
   return api.get('/api/reactions/frequent');
 }
+
+// The files of a group: { files, has_more, extensions?, uploaders? } (filter lists on the first page)
+// filters: { q, ext: [], uploader_id, from, to (YYYY-MM-DD), sort: name|size|date|uploader, direction: asc|desc },
+// cursor: the last file's `cursor` for the next page
+export function fetchGroupFiles(groupId, filters = {}, cursor = null) {
+  const params = new URLSearchParams();
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  (filters.ext ?? []).forEach((ext) => params.append('ext[]', ext));
+  if (filters.uploader_id) params.set('uploader_id', filters.uploader_id);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.sort) params.set('sort', filters.sort);
+  if (filters.direction) params.set('direction', filters.direction);
+  if (cursor) params.set('cursor', cursor);
+  const query = params.toString();
+  return api.get(`/api/groups/${groupId}/files${query ? `?${query}` : ''}`);
+}

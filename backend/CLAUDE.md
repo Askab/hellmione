@@ -51,6 +51,12 @@ Controller → Validator → Service → Repository → Eloquent model
   everyone. `/api/files/{id}` sends `CSP: sandbox`, text/code as `text/plain`, SVG and other files as
   downloads (`?download=1` forces it), supports Range. `app:prune-pending-attachments` (hourly)
   deletes unsent uploads older than `file.pending_attachment_ttl_hours`.
+- Files window: `GET groups/{id}/files` (`Api\Message\GroupFileController`, `GroupFileResource`) – the
+  files of the group's messages the member can see (`last_deleted_at`); `sort` name|size|date|uploader
+  (`GroupFileSortEnum`, default date desc) + `direction`; keyset paging: each row's opaque `cursor`
+  (`GroupFileCursor`: sort value + link id) is sent back as `?cursor=`; page size
+  `file.files_window_page_size`. Filters `q` (name, `%`/`_` literal), `ext[]`, `uploader_id`,
+  `from`/`to` (Y-m-d, message date); the first page adds `extensions` and `uploaders` for the filters.
 - `FileService` depends on `UserService`, so `UserService` must not depend on `FileService`
   (circular). Profile logic that needs uploads lives in `User\ProfileService`.
 - User-provided HTML (formatted names) goes through `IHtmlSanitizerService::sanitizeInline()`

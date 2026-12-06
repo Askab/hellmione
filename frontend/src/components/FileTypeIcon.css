@@ -1,0 +1,48 @@
+.file-type-icon {
+  --size: 36px;
+  --band: #8b95a1;
+
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(var(--size) * 0.8);
+  height: var(--size);
+  padding-bottom: calc(var(--size) * 0.12);
+  border-radius: 4px 10px 4px 4px;
+  background: #e9edf0;
+}
+
+/* The folded corner */
+.file-type-icon::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--size) * 0.28);
+  height: calc(var(--size) * 0.28);
+  border-radius: 0 6px 0 4px;
+  background: #c3cad1;
+}
+
+.file-type-icon__label {
+  min-width: 100%;
+  padding: 1px 2px;
+  background: var(--band);
+  color: #fff;
+  font-size: calc(var(--size) * 0.24);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.file-type-icon--pdf { --band: #e5463b; }
+.file-type-icon--doc { --band: #2f7de1; }
+.file-type-icon--sheet { --band: #1f9d55; }
+.file-type-icon--archive { --band: #d9a514; }
+.file-type-icon--image { --band: #a259e6; }
+.file-type-icon--video { --band: #e0457b; }
+.file-type-icon--audio { --band: #f08a24; }
+.file-type-icon--code { --band: #3a4452; }

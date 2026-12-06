@@ -40,6 +40,8 @@ return [
 
     // Chat attachments
     'max_attachments' => 10,
+    // Files window of a conversation (GET groups/{id}/files): rows per page
+    'files_window_page_size' => 50,
     // Uploaded but never sent attachments are deleted after this (app:prune-pending-attachments)
     'pending_attachment_ttl_hours' => 24,
 ];

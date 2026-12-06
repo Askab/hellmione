@@ -89,6 +89,18 @@ interface IMessageService
      */
     public function removeAttachment(int $messageId, int $fileId): bool;
 
+    /**
+     * One page of the files of a group for the current member (see IMessageRepository), after
+     * `$cursor` (GroupFileCursor of the previous page's last row; null: first page).
+     * Returns ['files' => Collection, 'has_more' => bool]; page size: file.files_window_page_size.
+     */
+    public function getGroupFiles(int $groupId, int $userId, array $filters, ?string $cursor = null): array;
+
+    /**
+     * ['extensions' => [...], 'uploaders' => [[id, name], ...]] of a group's files.
+     */
+    public function getGroupFileFacets(int $groupId, int $userId): array;
+
     /** Replaces the content of the current user's own message; broadcasts message.edited. */
     public function editFormatted(int $id, string $html): bool;
 

@@ -7,6 +7,7 @@ import {
   editMessage,
   fetchFrequentReactions,
   fetchGroup,
+  fetchGroupFiles,
   fetchMessage,
   fetchMessages,
   markGroupRead,
@@ -510,5 +511,25 @@ describe('ChatView', () => {
 
       expect(screen.queryByRole('button', { name: 'Delete report.pdf' })).not.toBeInTheDocument();
     });
+  });
+
+  it('opens the Files window from the header', async () => {
+    vi.mocked(fetchGroupFiles).mockResolvedValue({
+      files: [{ id: 9, cursor: 1, name: 'report.pdf', ext: 'pdf', size: 10, url: '/api/files/9', uploaded_at: '2026-12-05T10:00:00Z', uploader: { id: 2, name: 'Leon' } }],
+      has_more: false,
+      extensions: ['pdf'],
+      uploaders: [{ id: 2, name: 'Leon' }],
+    });
+    renderChat();
+    await screen.findByText('Megyek');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }));
+
+    const dialog = screen.getByRole('dialog', { name: /files/i });
+    expect(await within(dialog).findByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
+    expect(fetchGroupFiles).toHaveBeenCalledWith(5, { q: '', ext: [], uploader_id: '', from: '', to: '', sort: 'date', direction: 'desc' });
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

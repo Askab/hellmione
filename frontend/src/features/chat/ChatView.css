@@ -374,3 +374,13 @@
 .app-chat {
   position: relative;
 }
+
+.chat-header__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.chat-header__actions .chat-header__call {
+  margin-left: 0;
+}

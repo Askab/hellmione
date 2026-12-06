@@ -1,0 +1,224 @@
+.files-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.files-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 920px);
+  max-height: min(100%, 760px);
+  border: 1px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 14px;
+  background: #14181d;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  color: var(--text, #eef2f4);
+}
+
+.files-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 8px;
+}
+
+.files-modal__header h2 {
+  margin: 0;
+  color: var(--accent, #2ee62e);
+  font-size: 20px;
+}
+
+.files-modal__group {
+  margin-left: 8px;
+  color: var(--muted, #9aa3ab);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.files-modal__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 8px 20px 14px;
+  border-bottom: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+}
+
+.files-modal__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.files-modal__label {
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.files-modal__filters input,
+.files-modal__filters select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.8);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.files-modal__search {
+  flex: 1 1 220px;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0 !important;
+  padding-left: 10px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.8);
+  color: var(--muted, #9aa3ab);
+}
+
+.files-modal__filters .files-modal__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.files-modal__clear {
+  height: 36px;
+  color: var(--accent, #2ee62e);
+}
+
+.files-modal__body {
+  flex: 1;
+  min-height: 200px;
+  overflow-y: auto;
+  padding: 8px 20px 16px;
+}
+
+.files-modal__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.files-modal__table th {
+  position: sticky;
+  top: 0;
+  padding: 8px;
+  background: #14181d;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.files-modal__table td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--line, rgba(154, 163, 171, 0.12));
+  white-space: nowrap;
+}
+
+.files-modal__table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.files-modal__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.files-modal__sort svg {
+  opacity: 0;
+  transition: transform 0.15s ease;
+}
+
+.files-modal__sort:hover svg {
+  opacity: 0.5;
+}
+
+.files-modal__sort.is-active {
+  color: var(--accent, #2ee62e);
+}
+
+.files-modal__sort.is-active svg {
+  opacity: 1;
+}
+
+.files-modal__sort.is-asc svg {
+  transform: rotate(180deg);
+}
+
+.files-modal__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.files-modal__name a {
+  overflow: hidden;
+  color: var(--text, #eef2f4);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.files-modal__name a:hover {
+  color: var(--accent, #2ee62e);
+  text-decoration: underline;
+}
+
+.files-modal__muted {
+  color: var(--muted, #9aa3ab);
+  font-size: 14px;
+}
+
+.files-modal__hint {
+  margin: 32px 0;
+  color: var(--muted, #9aa3ab);
+  text-align: center;
+}
+
+.files-modal__more {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 18px;
+  border: 1px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent, #2ee62e);
+  font: inherit;
+  cursor: pointer;
+}
+
+.files-modal button:focus-visible,
+.files-modal a:focus-visible,
+.files-modal input:focus-visible,
+.files-modal select:focus-visible {
+  outline: 2px solid var(--accent, #2ee62e);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .files-modal__table th:nth-child(4),
+  .files-modal__table td:nth-child(4) {
+    display: none;
+  }
+}

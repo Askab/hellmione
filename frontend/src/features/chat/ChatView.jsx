@@ -9,6 +9,7 @@ import { useCall } from '../call/useCall';
 import { deleteAttachment } from '../../api/attachments';
 import { useAttachmentUploads } from './attachments/useAttachmentUploads';
 import Composer from './Composer';
+import GroupFilesButton from './files/GroupFilesButton';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
 import MessageContextMenu from './MessageContextMenu';
@@ -193,7 +194,10 @@ function Conversation({ groupId }) {
             />
             {group.title && <p className="chat-header__title">{group.title}</p>}
           </div>
-          <CallButton groupId={groupId} />
+          <div className="chat-header__actions">
+            <GroupFilesButton groupId={groupId} groupName={group.name} />
+            <CallButton groupId={groupId} />
+          </div>
         </header>
 
         <CallPanel groupId={groupId} members={group.members} />

@@ -2,6 +2,8 @@
 
 namespace App\Validators\Message;
 
+use App\Enums\GroupFileSortEnum;
+use App\Services\Message\GroupFileCursor;
 use App\Validators\Helpers\Interfaces\IValidatorHelper;
 use App\Validators\Interfaces\Message\IMessageValidator;
 use Illuminate\Http\Request;
@@ -169,6 +171,26 @@ class MessageValidator implements IMessageValidator
 
         return $this->helper->validateOrFail($request, [
             'before' => ['nullable', 'integer', 'min:1'],
+        ]);
+    }
+
+    public function validateApiGroupFiles(Request $request): array
+    {
+
+        return $this->helper->validateOrFail($request, [
+            'q' => ['nullable', 'string', 'max:100'],
+            'ext' => ['nullable', 'array', 'max:30'],
+            'ext.*' => ['string', 'alpha_num', 'max:10'],
+            'uploader_id' => ['nullable', 'integer', 'min:1'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::enum(GroupFileSortEnum::class)],
+            'direction' => ['nullable', 'in:asc,desc'],
+            'cursor' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
+                if (GroupFileCursor::decode((string) $value) === null) {
+                    $fail(__('validation.invalid'));
+                }
+            }],
         ]);
     }
 }

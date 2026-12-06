@@ -338,6 +338,24 @@ class MessageService implements IMessageService
         return $message?->id ? $this->repository->getById($message->id) : null;
     }
 
+    public function getGroupFiles(int $groupId, int $userId, array $filters, ?string $cursor = null): array
+    {
+        $pageSize = max(1, (int) config('file.files_window_page_size'));
+
+        // One more than a page tells whether there is a next page
+        $files = $this->repository->getGroupFilesForUser($groupId, $userId, $filters, GroupFileCursor::decode($cursor), $pageSize + 1);
+
+        return [
+            'files' => $files->take($pageSize)->values(),
+            'has_more' => $files->count() > $pageSize,
+        ];
+    }
+
+    public function getGroupFileFacets(int $groupId, int $userId): array
+    {
+        return $this->repository->getGroupFileFacets($groupId, $userId);
+    }
+
     public function removeAttachment(int $messageId, int $fileId): bool
     {
 

@@ -3,38 +3,32 @@
 namespace App\Repositories\Interfaces\Message;
 
 use App\Models\Message;
-
 use App\Models\MessagePinnedItem;
 use App\Repositories\Interfaces\Common\ICommonRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
-interface IMessageRepository extends ICommonRepository {
-
-	/**
-	* Returns the data in a paginated form
-	*
-	* @param array $parameters
-	* @param array $searchData
-	* @return LengthAwarePaginator $searchData
-	*/
-    public function getAllPaginate(array $parameters, array $searchData) : LengthAwarePaginator;
-
-	/**
-     * Return with a Message model
+interface IMessageRepository extends ICommonRepository
+{
+    /**
+     * Returns the data in a paginated form
      *
-     * @param int $id
-     * @return Message
+     * @return LengthAwarePaginator $searchData
      */
-    public function getById(int $id) : Message|null;
+    public function getAllPaginate(array $parameters, array $searchData): LengthAwarePaginator;
+
+    /**
+     * Return with a Message model
+     */
+    public function getById(int $id): ?Message;
 
     /**
      * Returns a collection of Message records that belong to a given group and have a larger id than a given last message id.
      *
      * This function is used for infinite scrolling in the chat.
      *
-     * @param int $groupId The ID of the group to get messages from.
-     * @param int $timestamp The timestamp to get messages newer than.
+     * @param  int  $groupId  The ID of the group to get messages from.
+     * @param  int  $timestamp  The timestamp to get messages newer than.
      * @return Collection A collection of Message records.
      */
     public function getMessagesByScrolling(int $groupId, int $timestamp): Collection;
@@ -47,77 +41,74 @@ interface IMessageRepository extends ICommonRepository {
      * - count: The number of users who reacted with the given emoji.
      * - users: An array of User records who reacted with the given emoji.
      *
-     * @param int $messageId The ID of the message to get reactions for.
+     * @param  int  $messageId  The ID of the message to get reactions for.
      * @return array An array of MessageReaction records.
      */
-    public function getMessageReactions(int $messageId) : array;
+    public function getMessageReactions(int $messageId): array;
 
     /**
      * Search for messages in a given group that belong to a given user and match a given query.
      *
-     * @param int $groupId The ID of the group to search in.
-     * @param int $userId The ID of the user to search for.
-     * @param string $searchQuery The query to search for.
-     *
+     * @param  int  $groupId  The ID of the group to search in.
+     * @param  int  $userId  The ID of the user to search for.
+     * @param  string  $searchQuery  The query to search for.
      * @return Collection A collection of Message records that match the query.
      */
-    public function search(int $groupId, int $userId, string $searchQuery) : Collection;
+    public function search(int $groupId, int $userId, string $searchQuery): Collection;
 
     /**
      * Pins the message
-     * 
-     * @param array $data
+     *
      * @return void
      */
-    public function togglePin(array $data) : MessagePinnedItem;
+    public function togglePin(array $data): MessagePinnedItem;
 
     /**
      * Checks if there are any unseen messages
-     *
-     * @param int $groupId
-     * @param int $userId
-     * @return bool
      */
     public function hasAnyUnseenMessages(int $groupId, int $userId): bool;
-	
-	/**
+
+    /**
      * Creates a new Message record
-     *
-     * @param array $data
-     * @return Message|null
      */
-    public function create(array $data): Message|null;
+    public function create(array $data): ?Message;
 
     /**
      * Updates a Message record
      *
-     * @param int $id
-     * @param array $data
      * @return Message
      */
     public function update(int $id, array $data): bool;
 
     /**
      * Deletes a Message record by id
-     *
-     * @param int $id
-     * @return bool
      */
     public function delete(int $id): bool;
 
     /**
      * Deletes a Message attachment by message id and file_id
-     *
-     * @param array $data
-     * @return bool
      */
     public function deleteAttachment(array $data): bool;
 
     /**
      * Newest-first page of a group's messages visible to the user, older than $beforeId.
      */
-    public function getPageForUser(int $groupId, int $userId, int|null $beforeId, int $limit) : Collection;
+    public function getPageForUser(int $groupId, int $userId, ?int $beforeId, int $limit): Collection;
 
     /** Group-level pin: pinning adds the message once, unpinning removes all its pins. */
-    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned) : void;
+    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned): void;
+
+    /**
+     * Files sent in a group that the member can see (respecting their last_deleted_at),
+     * sorted by `sort` (GroupFileSortEnum, default date) and `direction`, keyset paged after
+     * `$after` (['value' => last sort value, 'id' => last link id]). Filters: q (name), ext[],
+     * uploader_id, from/to (Y-m-d, by message date). Rows are File models with extra `link_id`,
+     * `sort_value`, `message_id`, `sent_at`, `author_id`, `author_name` attributes.
+     */
+    public function getGroupFilesForUser(int $groupId, int $userId, array $filters, ?array $after, int $limit): Collection;
+
+    /**
+     * The extensions and uploaders ([id, name]) among those files, for the filter lists.
+     */
+    public function getGroupFileFacets(int $groupId, int $userId): array;
 }

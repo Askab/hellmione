@@ -2,32 +2,32 @@
 
 namespace App\Repositories\Message;
 
+use App\Enums\GroupFileSortEnum;
+use App\Models\File;
 use App\Models\Message;
 use App\Models\MessagePinnedItem;
 use App\Models\MessagesFilesConnection;
 use App\Repositories\Interfaces\Message\IMessageRepository;
-
-use Illuminate\Database\Eloquent\Collection;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
-class MessageRepository implements IMessageRepository {
+class MessageRepository implements IMessageRepository
+{
+    public function __construct(
 
-	public function __construct(
-		
     ) {}
-	
-	/**
+
+    /**
      * Returns a Message query builder with category and cover image.
-     *
-     * @return Builder
      */
-    protected function getBuilder(array $searchData = []) : Builder {
-        
+    protected function getBuilder(array $searchData = []): Builder
+    {
+
         $builder = Message::select();
 
-        if(! empty($searchData) && isset($searchData['query'])){
+        if (! empty($searchData) && isset($searchData['query'])) {
 
             $builder->where('name', 'LIKE', "%{$searchData['query']}%");
         }
@@ -35,37 +35,33 @@ class MessageRepository implements IMessageRepository {
         return $builder;
     }
 
-	/**
-	 * Get all Messages
-	 *
-	 * @return Collection
-	 */
-    public function getAll() : Collection {
+    /**
+     * Get all Messages
+     */
+    public function getAll(): Collection
+    {
 
         return Message::all();
     }
-	
-	/**
-	 * Get all Messages models in a paginated form
-	 *
-	 * @param array $parameters
-	 * @param array $searchData
-	 * @return LengthAwarePaginator $searchData
-	 */
-    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator {
-		
-		$builder = $this->getBuilder($searchData);
+
+    /**
+     * Get all Messages models in a paginated form
+     *
+     * @return LengthAwarePaginator $searchData
+     */
+    public function getAllPaginate(array $parameters, array $searchData = []): LengthAwarePaginator
+    {
+
+        $builder = $this->getBuilder($searchData);
 
         return $builder->paginate($parameters['itemsPerPage']);
     }
-	
-	/**
-	 * Get a Message record by id
-	 *
-	 * @param int $id
-	 * @return Message
-	 */
-    public function getById(int $id) : Message|null {
+
+    /**
+     * Get a Message record by id
+     */
+    public function getById(int $id): ?Message
+    {
 
         return Message::find($id);
     }
@@ -75,11 +71,12 @@ class MessageRepository implements IMessageRepository {
      *
      * This function is used for infinite scrolling in the chat.
      *
-     * @param int $groupId The ID of the group to get messages from.
-     * @param int $timestamp The timestamp of the last message to get messages newer than.
+     * @param  int  $groupId  The ID of the group to get messages from.
+     * @param  int  $timestamp  The timestamp of the last message to get messages newer than.
      * @return Collection A collection of Message records.
      */
-    public function getMessagesByScrolling(int $groupId, int $timestamp): Collection {
+    public function getMessagesByScrolling(int $groupId, int $timestamp): Collection
+    {
 
         return Message::query()
             ->join('groups_users_connections as guc', function ($join) {
@@ -87,7 +84,7 @@ class MessageRepository implements IMessageRepository {
                     ->where('guc.user_id', auth()->id());
             })
             ->where('messages.group_id', $groupId)
-            ->where('messages.created_at', '<=', gmdate("Y-m-d H:i:s", $timestamp))
+            ->where('messages.created_at', '<=', gmdate('Y-m-d H:i:s', $timestamp))
             ->where(function ($query) {
                 $query->whereNull('guc.last_deleted_at')
                     ->orWhereColumn('messages.created_at', '>', 'guc.last_deleted_at');
@@ -104,8 +101,8 @@ class MessageRepository implements IMessageRepository {
                 'group.latestMessage',
                 'reactions',
                 'replyTo.author.status',
-                'replyTo.author.profilePicture.border', 
-                'mentions.mentionedUser'
+                'replyTo.author.profilePicture.border',
+                'mentions.mentionedUser',
             ])
             ->get();
     }
@@ -118,10 +115,11 @@ class MessageRepository implements IMessageRepository {
      * - count: The number of users who reacted with the given emoji.
      * - users: An array of User records who reacted with the given emoji.
      *
-     * @param int $messageId The ID of the message to get reactions for.
+     * @param  int  $messageId  The ID of the message to get reactions for.
      * @return array An array of MessageReaction records.
      */
-    public function getMessageReactions(int $messageId) : array {
+    public function getMessageReactions(int $messageId): array
+    {
 
         return Message::find($messageId)->reactionsToArray();
     }
@@ -129,13 +127,13 @@ class MessageRepository implements IMessageRepository {
     /**
      * Search for messages in a given group that belong to a given user and match a given query.
      *
-     * @param int $groupId The ID of the group to search in.
-     * @param int $userId The ID of the user to search for.
-     * @param string $searchQuery The query to search for.
-     *
+     * @param  int  $groupId  The ID of the group to search in.
+     * @param  int  $userId  The ID of the user to search for.
+     * @param  string  $searchQuery  The query to search for.
      * @return Collection A collection of Message records that match the query.
      */
-    public function search(int $groupId, int $userId, string $searchQuery) : Collection {
+    public function search(int $groupId, int $userId, string $searchQuery): Collection
+    {
 
         return Message::query()
             ->join('groups_users_connections as guc', function ($join) use ($userId) {
@@ -159,14 +157,15 @@ class MessageRepository implements IMessageRepository {
                 'group.latestMessage',
                 'reactions',
                 'replyTo.author.status',
-                'mentions.mentionedUser'
+                'mentions.mentionedUser',
             ])
             ->orderBy('messages.created_at')
             ->get();
     }
 
-    public function togglePin(array $data) : MessagePinnedItem {
-        
+    public function togglePin(array $data): MessagePinnedItem
+    {
+
         $pin = MessagePinnedItem::where([
             'message_id' => $data['message_id'],
             'user_id' => $data['user_id'],
@@ -175,7 +174,8 @@ class MessageRepository implements IMessageRepository {
 
         if ($pin->exists()) {
             $pin->delete();
-            return new MessagePinnedItem();
+
+            return new MessagePinnedItem;
         }
 
         return MessagePinnedItem::create([
@@ -183,25 +183,22 @@ class MessageRepository implements IMessageRepository {
             'user_id' => $data['user_id'],
             'group_id' => $data['group_id'],
         ])
-        ->load([ 
-            'message.author.status',
-            'message.author.profilePicture.border', 
-            'message.author.coverPicture',
-            'message.reactions' ,
-            'message.replyTo.author.status',
-            'message.files',
-            'pinnedBy'
-        ]);
+            ->load([
+                'message.author.status',
+                'message.author.profilePicture.border',
+                'message.author.coverPicture',
+                'message.reactions',
+                'message.replyTo.author.status',
+                'message.files',
+                'pinnedBy',
+            ]);
     }
 
     /**
      * Checks if there are any unseen messages
-     *
-     * @param int $groupId
-     * @param int $userId
-     * @return bool
      */
-    public function hasAnyUnseenMessages(int $groupId, int $userId): bool {
+    public function hasAnyUnseenMessages(int $groupId, int $userId): bool
+    {
 
         return Message::where('group_id', $groupId)
             ->where('user_id', '!=', $userId)
@@ -211,27 +208,25 @@ class MessageRepository implements IMessageRepository {
             ', [$groupId, $userId])
             ->exists();
     }
-	
-	/**
+
+    /**
      * Creates a Message record
-     *
-     * @param array $data
-     * @return Message|null
      */
-    public function create(array $data) : Message|null {
+    public function create(array $data): ?Message
+    {
 
         $entity = Message::create($data);
 
-        if($entity){
+        if ($entity) {
 
-            //Store mentions
-            if(isset($data['mentions']) && is_array($data['mentions'])){
+            // Store mentions
+            if (isset($data['mentions']) && is_array($data['mentions'])) {
 
                 $this->handleMentions($entity, $data);
             }
 
-            //Store files
-            if(isset($data['files']) && is_array($data['files'])){
+            // Store files
+            if (isset($data['files']) && is_array($data['files'])) {
 
                 $this->handleFiles($entity, $data);
             }
@@ -240,111 +235,109 @@ class MessageRepository implements IMessageRepository {
                 'author.status',
                 'author.profilePicture.border',
                 'author.coverPicture',
-                'files', 
+                'files',
                 'group' => function ($query) {
                     $query->withCount('members');
                 },
                 'group.latestMessage',
                 'group.profilePicture',
                 'replyTo.author.status',
-                'mentions.mentionedUser'
+                'mentions.mentionedUser',
             ]);
         }
 
         return null;
     }
-	
-	/**
+
+    /**
      * Updates a Message record
-     *
-     * @param int $id
-     * @param array $data
-     * @return bool
      */
-    public function update(int $id, array $data) : bool {
+    public function update(int $id, array $data): bool
+    {
 
         $entity = $this->getById($id);
 
         if ($entity) {
-			
-            $entity->fill($data);
-			
-			if($entity->save()){
 
-                //Store files
-                if(isset($data['files']) && is_array($data['files'])){
+            $entity->fill($data);
+
+            if ($entity->save()) {
+
+                // Store files
+                if (isset($data['files']) && is_array($data['files'])) {
 
                     $this->handleFiles($entity, $data);
                 }
-				
-				return true;
-			} else {
-				return false;
-			}
+
+                return true;
+            } else {
+                return false;
+            }
         }
+
         return false;
     }
-	
-	/**
+
+    /**
      * Deletes a Message record by id
-     *
-     * @param int $id
-     * @return bool
      */
-    public function delete(int $id) : bool {
+    public function delete(int $id): bool
+    {
 
         $entity = $this->getById($id);
 
-        if (!$entity) {
+        if (! $entity) {
             return false;
         }
 
         return $entity && $entity->delete();
     }
 
-    public function deleteAttachment(array $data): bool {
-        
-        return MessagesFilesConnection::
-            where('message_id', $data['id'])
+    public function deleteAttachment(array $data): bool
+    {
+
+        return MessagesFilesConnection::where('message_id', $data['id'])
             ->where('file_id', $data['file_id'])
             ->delete() > 0;
     }
 
-    protected function handleMentions(Message $message, array $data = []) : int {
+    protected function handleMentions(Message $message, array $data = []): int
+    {
 
-        if(! isset($data['mentions']) || ! is_array($data['mentions'])){
-            
+        if (! isset($data['mentions']) || ! is_array($data['mentions'])) {
+
             return $message->mentions()->delete();
         }
 
         $data['mentions'] = array_map(
-            function($mention) use ($message) {
+            function ($mention) use ($message) {
 
                 return [
                     'message_id' => $message->id,
-                    'mentioned_user_id' => $mention
+                    'mentioned_user_id' => $mention,
                 ];
-            }, 
+            },
             $data['mentions']
         );
 
         return $message->mentions()->createMany($data['mentions'])->count();
     }
 
-    protected function handleFiles(Message $message, array $data = []) : int {
+    protected function handleFiles(Message $message, array $data = []): int
+    {
 
-        if(! isset($data['files']) || ! is_array($data['files'])){
-            
+        if (! isset($data['files']) || ! is_array($data['files'])) {
+
             return $message->files()->delete();
         }
 
-        foreach($data['files'] as $fileId){
+        foreach ($data['files'] as $fileId) {
 
             MessagesFilesConnection::create([
                 'message_id' => $message->id,
                 'file_id' => $fileId,
                 'created_at' => now(),
-                'updated_at' => now()
+                'updated_at' => now(),
             ]);
         }
 
@@ -356,7 +349,8 @@ class MessageRepository implements IMessageRepository {
      * `$beforeId` (id-based paging, so equal timestamps can't repeat or skip messages).
      * Messages the member deleted for themselves (`last_deleted_at`) are excluded.
      */
-    public function getPageForUser(int $groupId, int $userId, int|null $beforeId, int $limit) : Collection {
+    public function getPageForUser(int $groupId, int $userId, ?int $beforeId, int $limit): Collection
+    {
 
         return Message::query()
             ->join('groups_users_connections as guc', function ($join) use ($userId) {
@@ -386,19 +380,106 @@ class MessageRepository implements IMessageRepository {
     /**
      * Pins are per group: pinning adds the message once, unpinning removes every pin of it.
      */
-    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned) : void {
+    public function setPinned(int $messageId, int $groupId, int $userId, bool $pinned): void
+    {
 
-        if(! $pinned){
+        if (! $pinned) {
             MessagePinnedItem::where('message_id', $messageId)->delete();
+
             return;
         }
 
-        if(! MessagePinnedItem::where('message_id', $messageId)->exists()){
+        if (! MessagePinnedItem::where('message_id', $messageId)->exists()) {
             MessagePinnedItem::create([
                 'message_id' => $messageId,
-                'group_id'   => $groupId,
-                'user_id'    => $userId,
+                'group_id' => $groupId,
+                'user_id' => $userId,
             ]);
         }
+    }
+
+    /**
+     * Base query of the files a member can see in a group.
+     */
+    protected function groupFilesQuery(int $groupId, int $userId): Builder
+    {
+
+        return File::query()
+            ->join('messages_files_connections as mfc', 'mfc.file_id', '=', 'files.id')
+            ->join('messages', 'messages.id', '=', 'mfc.message_id')
+            ->join('groups_users_connections as guc', function ($join) use ($userId) {
+                $join->on('messages.group_id', '=', 'guc.group_id')
+                    ->where('guc.user_id', $userId);
+            })
+            ->where('messages.group_id', $groupId)
+            ->where(function ($query) {
+                $query->whereNull('guc.last_deleted_at')
+                    ->orWhereColumn('messages.created_at', '>', 'guc.last_deleted_at');
+            });
+    }
+
+    public function getGroupFilesForUser(int $groupId, int $userId, array $filters, ?array $after, int $limit): Collection
+    {
+        $sort = GroupFileSortEnum::tryFrom((string) ($filters['sort'] ?? '')) ?? GroupFileSortEnum::DATE;
+        $direction = ($filters['direction'] ?? $sort->defaultDirection()) === 'asc' ? 'asc' : 'desc';
+        $expression = $sort->expression();
+        $operator = $direction === 'asc' ? '>' : '<';
+
+        $search = trim((string) ($filters['q'] ?? ''));
+
+        return $this->groupFilesQuery($groupId, $userId)
+            ->leftJoin('users', 'users.id', '=', 'messages.user_id')
+            ->when($search !== '', function ($query) use ($search) {
+                // % and _ are literal characters in the user's search
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(fn ($inner) => $inner->where('files.original_name', 'like', $like)
+                    ->orWhere(fn ($legacy) => $legacy->whereNull('files.original_name')->where('files.name', 'like', $like)));
+            })
+            ->when(! empty($filters['ext']), fn ($query) => $query->whereIn('files.ext', $filters['ext']))
+            ->when(! empty($filters['uploader_id']), fn ($query) => $query->where('messages.user_id', (int) $filters['uploader_id']))
+            ->when(! empty($filters['from']), fn ($query) => $query->where('messages.created_at', '>=', Carbon::parse($filters['from'])->startOfDay()))
+            ->when(! empty($filters['to']), fn ($query) => $query->where('messages.created_at', '<=', Carbon::parse($filters['to'])->endOfDay()))
+            // Rows after the last one of the previous page (same sort value: by link id)
+            ->when($after !== null, fn ($query) => $query->whereRaw(
+                "({$expression} {$operator} ? OR ({$expression} = ? AND mfc.id {$operator} ?))",
+                [$after['value'], $after['value'], $after['id']]
+            ))
+            ->orderByRaw("{$expression} {$direction}")
+            ->orderBy('mfc.id', $direction)
+            ->select([
+                'files.*',
+                'mfc.id as link_id',
+                'messages.id as message_id',
+                'messages.created_at as sent_at',
+                'messages.user_id as author_id',
+                'users.name as author_name',
+            ])
+            ->selectRaw("{$expression} as sort_value")
+            ->take($limit)
+            ->get();
+    }
+
+    public function getGroupFileFacets(int $groupId, int $userId): array
+    {
+
+        $extensions = $this->groupFilesQuery($groupId, $userId)
+            ->distinct()
+            ->orderBy('files.ext')
+            ->pluck('files.ext')
+            ->map(fn ($ext) => strtolower((string) $ext))
+            ->unique()
+            ->values()
+            ->all();
+
+        $uploaders = $this->groupFilesQuery($groupId, $userId)
+            ->join('users', 'users.id', '=', 'messages.user_id')
+            ->select('users.id', 'users.name')
+            ->distinct()
+            ->orderBy('users.name')
+            ->get()
+            ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name])
+            ->all();
+
+        return ['extensions' => $extensions, 'uploaders' => $uploaders];
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Emoji\ReactionController;
 use App\Http\Controllers\Api\File\AttachmentController;
 use App\Http\Controllers\Api\File\FileController;
 use App\Http\Controllers\Api\Message\GroupController;
+use App\Http\Controllers\Api\Message\GroupFileController;
 use App\Http\Controllers\Api\Message\MessageController;
 use App\Http\Controllers\Api\Realtime\RealtimeController;
 use App\Http\Controllers\Api\User\ProfileController;
@@ -55,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1,typing:');
 
         Route::get('/groups/{groupId}/messages', [MessageController::class, 'index'])->whereNumber('groupId');
+        Route::get('/groups/{groupId}/files', [GroupFileController::class, 'index'])->whereNumber('groupId');
         Route::post('/groups/{groupId}/messages', [MessageController::class, 'store'])->whereNumber('groupId')->middleware('throttle:60,1,send:');
         Route::get('/messages/{id}', [MessageController::class, 'show'])->whereNumber('id');
         Route::patch('/messages/{id}', [MessageController::class, 'update'])->whereNumber('id');
