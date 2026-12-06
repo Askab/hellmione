@@ -10,14 +10,18 @@ class File extends Model
     protected $fillable = [
         'uploader_id',
         'name',
+        'original_name',
         'ext',
+        'mime',
         'size',
+        'is_attachment',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 
-    public function uploader(): BelongsTo {
-        
+    public function uploader(): BelongsTo
+    {
+
         return $this->belongsTo(User::class, 'uploader_id');
     }
 }

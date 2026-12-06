@@ -81,6 +81,13 @@
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
 
+- Attachments (`features/chat/attachments/`): `useAttachmentUploads()` (lives in `ChatView`; uploads
+  start at once via `api.uploadWithProgress` (XHR, progress, abort); paperclip, paste and drop on the
+  conversation), `AttachmentTray` (composer), `MessageAttachments` (image grid + `ImageViewer`, video,
+  `AudioPlayer`, `TextPreview` – first 64 KB via `api.getTextStart` (HTTP Range), code highlighted by
+  `codeHighlight.js` (highlight.js core + languages loaded on demand), `FileCard`). Allowed types and
+  limits in `attachmentTypes.js` – keep in sync with `backend/config/file.php`.
+
 ## Conventions
  
 - Function components and hooks only.

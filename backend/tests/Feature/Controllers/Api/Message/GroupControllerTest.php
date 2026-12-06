@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Controllers\Api\Message;
 
+use App\Models\File;
 use App\Models\GroupsUsersConnection;
 use App\Models\Message;
+use App\Models\MessagesFilesConnection;
 use App\Models\Nameplate;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -228,5 +230,17 @@ class GroupControllerTest extends ChatApiTestCase
             ['Pinned', 'Busy', 'Quiet'],
             array_column($this->getJson('/api/groups')->json(), 'name')
         );
+    }
+
+    public function test_index_previews_a_message_with_only_attachments(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+        $message = $this->makeMessage($group, $this->me, '');
+        foreach ([1, 2] as $n) {
+            $file = File::create(['uploader_id' => $this->me->id, 'name' => "f{$n}.png", 'ext' => 'png', 'size' => 1, 'is_attachment' => true]);
+            MessagesFilesConnection::create(['message_id' => $message->id, 'file_id' => $file->id]);
+        }
+
+        $this->getJson('/api/groups')->assertOk()->assertJsonPath('0.last_message.text', '📎 2 attachments');
     }
 }

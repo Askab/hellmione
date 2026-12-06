@@ -5,99 +5,110 @@ namespace App\Validators\Message;
 use App\Validators\Helpers\Interfaces\IValidatorHelper;
 use App\Validators\Interfaces\Message\IMessageValidator;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
-class MessageValidator implements IMessageValidator {
-
+class MessageValidator implements IMessageValidator
+{
     public function __construct(
         protected IValidatorHelper $helper
-    ){}
+    ) {}
 
-    public function validateGet(Request $request) : array {
+    public function validateGet(Request $request): array
+    {
 
         return [];
     }
 
-    public function validateNew(Request $request) : array {
-
-        return $this->helper->validate($request,[
-            'message'              => 'nullable|string|max:2000',
-            'group_id'             => 'required|integer|min:1',
-            'reply_to_id'          => 'nullable|integer|min:1',
-
-            'mentions'             => 'nullable|array|min:1',
-            'mentions.*'           => 'required|integer|min:1',
-
-            'files'                => 'nullable|array|min:1',
-            'files.*'              => 'required|integer|min:1',
-        ]);
-    }
-
-    public function validateUpdate(Request $request) : array {
-
-        return $this->helper->validate($request,[
-            'id'                => 'required|integer|min:1',
-            'message'              => 'required|string|max:2000',
-            'group_id'             => 'required|integer|min:1',
-            'reply_to_id'          => 'nullable|integer|min:1',
-
-            'mentions'             => 'nullable|array|min:1',
-            'mentions.*'           => 'required|integer|min:1',
-
-            'files'                => 'nullable|array|min:1',
-            'files.*'              => 'required|integer|min:1',
-        ]);
-    }
-
-    public function validateDelete(Request $request) : array {
-
-        return $this->helper->validate($request,[
-            'id'                => 'required|integer|min:1'
-        ]);
-    }
-
-    public function validateSearch(Request $request) : array {
+    public function validateNew(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'group_id'           => 'required|integer|min:1',
-            'query'              => 'nullable|string|max:100',
+            'message' => 'nullable|string|max:2000',
+            'group_id' => 'required|integer|min:1',
+            'reply_to_id' => 'nullable|integer|min:1',
+
+            'mentions' => 'nullable|array|min:1',
+            'mentions.*' => 'required|integer|min:1',
+
+            'files' => 'nullable|array|min:1',
+            'files.*' => 'required|integer|min:1',
         ]);
     }
 
-    public function validatePin(Request $request) : array {
+    public function validateUpdate(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'message_id'           => 'required|integer|min:1',
-            'group_id'             => 'required|integer|min:1',
+            'id' => 'required|integer|min:1',
+            'message' => 'required|string|max:2000',
+            'group_id' => 'required|integer|min:1',
+            'reply_to_id' => 'nullable|integer|min:1',
+
+            'mentions' => 'nullable|array|min:1',
+            'mentions.*' => 'required|integer|min:1',
+
+            'files' => 'nullable|array|min:1',
+            'files.*' => 'required|integer|min:1',
         ]);
     }
 
-    public function validateDeleteAttachment(Request $request) : array {
+    public function validateDelete(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'id'           => 'required|integer|min:1',
-            'file_id'      => 'required|integer|min:1',
+            'id' => 'required|integer|min:1',
         ]);
     }
 
-    public function validateScroll(Request $request) : array {
+    public function validateSearch(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'group_id'           => 'required|integer|min:1',
-            'last_message_id'    => 'required|integer|min:1',
+            'group_id' => 'required|integer|min:1',
+            'query' => 'nullable|string|max:100',
         ]);
     }
 
-    public function validateSeenNow(Request $request) : array {
+    public function validatePin(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'group_id'           => 'required|integer|min:1',
+            'message_id' => 'required|integer|min:1',
+            'group_id' => 'required|integer|min:1',
         ]);
     }
 
-    public function validateTyping(Request $request) : array {
+    public function validateDeleteAttachment(Request $request): array
+    {
 
         return $this->helper->validate($request, [
-            'group_id'           => 'required|integer|min:1',
+            'id' => 'required|integer|min:1',
+            'file_id' => 'required|integer|min:1',
+        ]);
+    }
+
+    public function validateScroll(Request $request): array
+    {
+
+        return $this->helper->validate($request, [
+            'group_id' => 'required|integer|min:1',
+            'last_message_id' => 'required|integer|min:1',
+        ]);
+    }
+
+    public function validateSeenNow(Request $request): array
+    {
+
+        return $this->helper->validate($request, [
+            'group_id' => 'required|integer|min:1',
+        ]);
+    }
+
+    public function validateTyping(Request $request): array
+    {
+
+        return $this->helper->validate($request, [
+            'group_id' => 'required|integer|min:1',
         ]);
     }
 
@@ -109,35 +120,52 @@ class MessageValidator implements IMessageValidator {
      * `html` from the editor (+ optional `reply_to_id` from the same group). The visible
      * text must not be empty and is limited to MAX_TEXT_LENGTH characters.
      */
-    public function validateApiMessage(Request $request, int $groupId, bool $withReply = true) : array {
+    public function validateApiMessage(Request $request, int $groupId, bool $withReply = true, bool $withFiles = false): array
+    {
+
+        // With attachments the text may be empty
+        $hasFiles = $withFiles && ! empty($request->input('file_ids'));
 
         $rules = [
             'html' => [
-                'required', 'string', 'max:30000',
-                function (string $attribute, mixed $value, \Closure $fail) {
+                $hasFiles ? 'nullable' : 'required', 'string', 'max:30000',
+                function (string $attribute, mixed $value, \Closure $fail) use ($hasFiles) {
                     $text = trim(html_entity_decode(strip_tags(str_ireplace(['<br>', '<br/>', '<br />'], ' ', (string) $value)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
                     // A message of only custom emoticons has no text but is not empty
-                    if($text === '' && ! preg_match('/<img\b[^>]*custom-emoticon/i', (string) $value)){
+                    if ($text === '' && ! $hasFiles && ! preg_match('/<img\b[^>]*custom-emoticon/i', (string) $value)) {
                         $fail(__('validation.required', ['attribute' => 'message']));
-                    } elseif(mb_strlen($text) > self::MAX_TEXT_LENGTH){
+                    } elseif (mb_strlen($text) > self::MAX_TEXT_LENGTH) {
                         $fail(__('validation.max.string', ['attribute' => 'message', 'max' => self::MAX_TEXT_LENGTH]));
                     }
                 },
             ],
         ];
 
-        if($withReply){
+        if ($withFiles) {
+            // Own, uploaded as attachment, not sent yet
+            $rules['file_ids'] = ['nullable', 'array', 'max:'.(int) config('file.max_attachments')];
+            $rules['file_ids.*'] = [
+                'integer', 'distinct',
+                Rule::exists('files', 'id')
+                    ->where('uploader_id', $request->user()?->id)
+                    ->where('is_attachment', true),
+                Rule::unique('messages_files_connections', 'file_id'),
+            ];
+        }
+
+        if ($withReply) {
             $rules['reply_to_id'] = [
                 'nullable', 'integer',
-                \Illuminate\Validation\Rule::exists('messages', 'id')->where('group_id', $groupId),
+                Rule::exists('messages', 'id')->where('group_id', $groupId),
             ];
         }
 
         return $this->helper->validateOrFail($request, $rules);
     }
 
-    public function validateApiPage(Request $request) : array {
+    public function validateApiPage(Request $request): array
+    {
 
         return $this->helper->validateOrFail($request, [
             'before' => ['nullable', 'integer', 'min:1'],

@@ -38,9 +38,19 @@ Controller → Validator → Service → Repository → Eloquent model
 - Each domain has its own `app/Providers/<Name>ServiceProvider.php` that binds the
   interfaces as `singleton`s; new providers must be added to `bootstrap/providers.php`.
 - External GIF APIs: `app/Api/Gif` (`IGifProvider`, Klipy/Tenor), bound in `ApiProvider`.
-- File uploads always go through `IFileService::upload(UploadedFile)` (stores the file for the
-  current user and creates the `File` record). Serve files to the SPA via `GET /api/files/{id}`;
+- File uploads always go through `IFileService::upload(UploadedFile, $attributes)` (stores the file for
+  the current user and creates the `File` record). Serve files to the SPA via `GET /api/files/{id}`;
   build URLs with `App\Http\Resources\FileUrl::for($fileId)`.
+- Chat attachments: `POST /api/attachments` (one file, `IFileValidator::validateApiAttachment` – allowed
+  extensions from `config/file.php` incl. `text_extensions`, content checked with finfo) creates a
+  `File` with `is_attachment`, `original_name`, `mime`; `POST groups/{id}/messages` takes `file_ids[]`
+  (own unsent uploads, max `file.max_attachments`; text may then be empty); `DELETE
+  messages/{id}/files/{fileId}` removes one (an empty message is deleted). Output: `AttachmentResource`
+  (`kind` from `FileKindEnum`: image/video/audio/text/file). `IFileService::canView()`: files attached
+  to messages only for those groups' members, unsent attachments only for the uploader, other files for
+  everyone. `/api/files/{id}` sends `CSP: sandbox`, text/code as `text/plain`, SVG and other files as
+  downloads (`?download=1` forces it), supports Range. `app:prune-pending-attachments` (hourly)
+  deletes unsent uploads older than `file.pending_attachment_ttl_hours`.
 - `FileService` depends on `UserService`, so `UserService` must not depend on `FileService`
   (circular). Profile logic that needs uploads lives in `User\ProfileService`.
 - User-provided HTML (formatted names) goes through `IHtmlSanitizerService::sanitizeInline()`

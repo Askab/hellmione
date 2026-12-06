@@ -15,11 +15,18 @@ import {
   setMessagePinned,
   toggleReaction,
 } from '../../api/chat';
+import { deleteAttachment, uploadAttachment } from '../../api/attachments';
 import { ApiError } from '../../api/client';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import ChatView from './ChatView';
 
 vi.mock('../../api/chat');
+vi.mock('../../api/attachments', async (importOriginal) => ({
+  ...(await importOriginal()),
+  uploadAttachment: vi.fn(),
+  deleteAttachment: vi.fn(),
+  fetchTextPreview: vi.fn(async () => ({ text: '', truncated: false })),
+}));
 
 const SANTY = { id: 1, name: 'Santy', html_name: 'Santy', title: 'Lowcost Dev', status_id: 1, avatar_url: null, nameplate_url: null };
 const LEON = { id: 2, name: 'Leon', html_name: '<b>Leon</b>', title: 'DSO Agent', status_id: 7, avatar_url: null, nameplate_url: '/api/files/30' };
@@ -102,7 +109,7 @@ describe('ChatView', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello there{Enter}');
 
-    expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined);
+    expect(sendMessage).toHaveBeenCalledWith(5, 'Hello there', undefined, []);
     expect(await screen.findByText('Hello there')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeEmptyDOMElement();
   });
@@ -127,7 +134,7 @@ describe('ChatView', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'ok{Enter}');
 
-    expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2);
+    expect(sendMessage).toHaveBeenCalledWith(5, 'ok', 2, []);
     expect(screen.queryByText('Replying to Leon')).not.toBeInTheDocument();
   });
 
@@ -429,5 +436,79 @@ describe('ChatView', () => {
     renderChat();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+  });
+
+  describe('attachments', () => {
+    const uploaded = (id, name) => ({ id, name, ext: name.split('.').pop(), kind: 'file', size: 10, url: `/api/files/${id}` });
+
+    it('attaches files with the paperclip and sends them without text', async () => {
+      let finish;
+      vi.mocked(uploadAttachment).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+      vi.mocked(sendMessage).mockResolvedValue(message(4, SANTY, '', { files: [uploaded(9, 'report.pdf')] }));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.upload(screen.getByTestId('attachment-input'), new File(['pdf'], 'report.pdf'));
+
+      const tray = screen.getByRole('list', { name: 'Attachments' });
+      expect(within(tray).getByText('report.pdf')).toBeInTheDocument();
+      expect(within(tray).getByRole('progressbar', { name: 'Uploading report.pdf' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+
+      await act(async () => finish(uploaded(9, 'report.pdf')));
+      await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      expect(sendMessage).toHaveBeenCalledWith(5, '', undefined, [9]);
+      expect(screen.queryByRole('list', { name: 'Attachments' })).not.toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'report.pdf' })).toBeInTheDocument();
+    });
+
+    it('attaches pasted screenshots', async () => {
+      vi.mocked(uploadAttachment).mockResolvedValue(uploaded(10, 'pasted.png'));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
+        clipboardData: { files: [new File(['png'], 'image.png', { type: 'image/png' })], getData: () => '' },
+      });
+
+      expect(await screen.findByRole('list', { name: 'Attachments' })).toBeInTheDocument();
+      expect(uploadAttachment).toHaveBeenCalledWith(expect.objectContaining({ name: expect.stringMatching(/^pasted-/) }), expect.any(Object));
+    });
+
+    it('attaches files dropped on the conversation', async () => {
+      vi.mocked(uploadAttachment).mockResolvedValue(uploaded(11, 'notes.txt'));
+      renderChat();
+      await screen.findByText('Megyek');
+      const chat = screen.getByRole('main');
+      const dataTransfer = { types: ['Files'], files: [new File(['hi'], 'notes.txt')] };
+
+      fireEvent.dragEnter(chat, { dataTransfer });
+      expect(screen.getByText('Drop files to send them')).toBeInTheDocument();
+      fireEvent.drop(chat, { dataTransfer });
+
+      expect(screen.queryByText('Drop files to send them')).not.toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Attachments' })).getByText('notes.txt')).toBeInTheDocument();
+    });
+
+    it('deletes an attachment of my message after confirming', async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([message(3, SANTY, '<p>Megyek</p>', { files: [uploaded(9, 'report.pdf')] })]);
+      vi.mocked(deleteAttachment).mockResolvedValue(null);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete report.pdf' }));
+
+      expect(window.confirm).toHaveBeenCalledWith('Delete report.pdf?');
+      expect(deleteAttachment).toHaveBeenCalledWith(3, 9);
+    });
+
+    it("can't delete attachments of others", async () => {
+      vi.mocked(fetchMessages).mockResolvedValue([message(1, LEON, '<p>Awwww Yeah</p>', { files: [uploaded(9, 'report.pdf')] })]);
+      renderChat();
+      await screen.findByText('Awwww Yeah');
+
+      expect(screen.queryByRole('button', { name: 'Delete report.pdf' })).not.toBeInTheDocument();
+    });
   });
 });

@@ -59,6 +59,13 @@ SPA_ROOT=/absolute/path/to/frontend/dist php artisan octane:frankenphp --caddyfi
 
 `SPA_ROOT` defaults to `../frontend/dist` (relative to `backend/`).
 
+Scheduled tasks (expired group mutes every minute, unsent chat attachments hourly) need the
+Laravel scheduler – a cron entry on the server:
+
+```cron
+* * * * * cd /absolute/path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
 ## Checks after deploying
 
 - `https://hellmione.de/` shows the login page; reloading `https://hellmione.de/groups/1` works.

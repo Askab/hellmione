@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import Avatar from '../../components/Avatar';
@@ -6,6 +6,8 @@ import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import CallButton from '../call/CallButton';
 import CallPanel from '../call/CallPanel';
 import { useCall } from '../call/useCall';
+import { deleteAttachment } from '../../api/attachments';
+import { useAttachmentUploads } from './attachments/useAttachmentUploads';
 import Composer from './Composer';
 import { typingText } from './conversationReducer';
 import MemberList from './MemberList';
@@ -37,6 +39,9 @@ function Conversation({ groupId }) {
   const quickReactions = useFrequentReactions();
   const reloadQuickReactions = quickReactions.reload;
   const { error: callError, clearError: clearCallError } = useCall();
+  const attachments = useAttachmentUploads();
+  const [dropping, setDropping] = useState(false);
+  const dragDepth = useRef(0);
 
   const { status, group, messages, typing, remove, react, setPinned } = conversation;
 
@@ -112,6 +117,17 @@ function Conversation({ groupId }) {
     if (message.type === 'message') setMenu({ message, position });
   }, []);
 
+  const removeAttachment = useCallback(async (message, file) => {
+    if (!window.confirm(`Delete ${file.name}?`)) return;
+    setError('');
+    try {
+      // The updated (or deleted) message arrives as a realtime event
+      await deleteAttachment(message.id, file.id);
+    } catch {
+      setError('Could not delete the attachment.');
+    }
+  }, []);
+
   const openReactionPicker = useCallback((message, anchor) => setReactionPicker({ message, anchor }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
   const closeReactionPicker = useCallback(() => setReactionPicker(null), []);
@@ -137,7 +153,36 @@ function Conversation({ groupId }) {
 
   return (
     <>
-      <main className="app-chat" aria-labelledby="chat-title">
+      <main
+        className="app-chat"
+        aria-labelledby="chat-title"
+        // Drop files anywhere on the conversation to attach them
+        onDragEnter={(event) => {
+          if (editing || !event.dataTransfer?.types?.includes('Files')) return;
+          event.preventDefault();
+          dragDepth.current += 1;
+          setDropping(true);
+        }}
+        onDragOver={(event) => {
+          if (!editing && event.dataTransfer?.types?.includes('Files')) event.preventDefault();
+        }}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (dragDepth.current === 0) setDropping(false);
+        }}
+        onDrop={(event) => {
+          if (!event.dataTransfer?.files?.length) return;
+          event.preventDefault();
+          dragDepth.current = 0;
+          setDropping(false);
+          if (!editing) attachments.add(event.dataTransfer.files);
+        }}
+      >
+        {dropping && (
+          <div className="drop-zone" aria-hidden="true">
+            Drop files to send them
+          </div>
+        )}
         <header className="chat-header">
           <Avatar user={{ name: group.name, avatar_url: group.avatar_url }} size={44} />
           <div className="chat-header__text">
@@ -171,6 +216,7 @@ function Conversation({ groupId }) {
           onOpenMenu={openMenu}
           onAddReaction={openReactionPicker}
           onToggleReaction={toggleReaction}
+          onRemoveAttachment={removeAttachment}
         />
 
         <p className="typing-indicator" aria-live="polite">{typingLine}</p>
@@ -187,6 +233,7 @@ function Conversation({ groupId }) {
           onSaveEdit={conversation.edit}
           onEditLast={editLast}
           onTyping={conversation.notifyTyping}
+          attachments={attachments}
         />
       </main>
 

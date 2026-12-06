@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import Avatar from '../../components/Avatar';
 import UserName from '../../components/UserName';
-import { FileIcon, LogoutIcon, SmileIcon } from '../../components/icons';
+import { LogoutIcon, SmileIcon } from '../../components/icons';
 import { sanitizeRichHtml } from '../../utils/sanitizeHtml';
 import { formatMessageTime } from '../../utils/time';
+import MessageAttachments from './attachments/MessageAttachments';
 import MessageReactions from './MessageReactions';
 
 const SYSTEM_TEXT = {
@@ -12,11 +13,9 @@ const SYSTEM_TEXT = {
   kicked: 'was removed from the group',
 };
 
-const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
-
 // One chat message. `compact` hides avatar and name for consecutive messages of the same author.
 // Right click (or the Menu key / Shift+F10) opens the message menu via `onOpenMenu`.
-function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction }) {
+function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onToggleReaction, onRemoveAttachment }) {
   if (message.type !== 'message') {
     return (
       <li className="message message--system">
@@ -77,29 +76,18 @@ function MessageItem({ message, compact, onReply, onOpenMenu, onAddReaction, onT
           </a>
         )}
 
-        <div
-          className={`message__content${message.is_own ? ' is-own' : ''}`}
-          // Sanitized on the server and again here (legacy rich content)
-          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(message.html) }}
-        />
-
-        {message.files.length > 0 && (
-          <ul className="message__files">
-            {message.files.map((file) => (
-              <li key={file.id}>
-                {IMAGE_EXTENSIONS.includes(file.ext?.toLowerCase()) ? (
-                  <a href={file.url} target="_blank" rel="noreferrer">
-                    <img src={file.url} alt={file.name} className="message__image" loading="lazy" />
-                  </a>
-                ) : (
-                  <a href={file.url} target="_blank" rel="noreferrer" className="message__file">
-                    <FileIcon size={20} /> {file.name}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+        {message.html && (
+          <div
+            className={`message__content${message.is_own ? ' is-own' : ''}`}
+            // Sanitized on the server and again here (legacy rich content)
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(message.html) }}
+          />
         )}
+
+        <MessageAttachments
+          files={message.files}
+          onRemove={message.is_own && onRemoveAttachment ? (file) => onRemoveAttachment(message, file) : undefined}
+        />
 
         {message.edited && <span className="message__edited">(edited)</span>}
 

@@ -3,18 +3,17 @@
 namespace App\Services\Interfaces\Message;
 
 use App\Models\Message;
-
 use App\Models\MessagePinnedItem;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
-interface IMessageService {
+interface IMessageService
+{
+    public function getAll(): Collection;
 
-    public function getAll() : Collection;
+    public function getAllPaginate(array $parameters, array $searchData = []): LengthAwarePaginator;
 
-    public function getAllPaginate(array $parameters, array $searchData = []) : LengthAwarePaginator;
-
-    public function getById(int $id) : Message|null;
+    public function getById(int $id): ?Message;
 
     /**
      * Returns an array of MessageReaction records that belong to a given message.
@@ -24,18 +23,18 @@ interface IMessageService {
      * - count: The number of users who reacted with the given emoji.
      * - users: An array of User records who reacted with the given emoji.
      *
-     * @param int $messageId The ID of the message to get reactions for.
+     * @param  int  $messageId  The ID of the message to get reactions for.
      * @return array An array of MessageReaction records.
      */
-    public function getMessageReactions(int $messageId) : array;
+    public function getMessageReactions(int $messageId): array;
 
     /**
      * Returns a collection of Message records that belong to a given group and have a larger id than a given last message id.
      *
      * This function is used for infinite scrolling in the chat.
      *
-     * @param int $groupId The ID of the group to get messages from.
-     * @param int $timestamp The timestamp of the last message to get messages newer than.
+     * @param  int  $groupId  The ID of the group to get messages from.
+     * @param  int  $timestamp  The timestamp of the last message to get messages newer than.
      * @return Collection A collection of Message records.
      */
     public function getMessagesByScrolling(int $groupId, int $timestamp): Collection;
@@ -43,55 +42,56 @@ interface IMessageService {
     /**
      * Search for messages in a given group that belong to a given user and match a given query.
      *
-     * @param int $groupId The ID of the group to search in.
-     * @param string $searchQuery The query to search for.
-     *
+     * @param  int  $groupId  The ID of the group to search in.
+     * @param  string  $searchQuery  The query to search for.
      * @return Collection A collection of Message records that match the query.
      */
-    public function search(int $groupId, string $searchQuery) : Collection;
+    public function search(int $groupId, string $searchQuery): Collection;
 
     /**
      * Pins the message
-     * 
-     * @param array $data
+     *
      * @return void
      */
-    public function togglePin(array $data) : MessagePinnedItem;
+    public function togglePin(array $data): MessagePinnedItem;
 
-    public function handleSeenAt(int $groupId) : bool;
+    public function handleSeenAt(int $groupId): bool;
 
-    public function create(array $data, int $type = 1) : Message | null;
+    public function create(array $data, int $type = 1): ?Message;
 
-    public function sendMessage(array $data, int $type = 1, bool $includeCurrentUser = false) : Message|null;
+    public function sendMessage(array $data, int $type = 1, bool $includeCurrentUser = false): ?Message;
 
-    public function update(int $id, array $data) : bool;
+    public function update(int $id, array $data): bool;
 
-    public function delete(int $id) : bool;
+    public function delete(int $id): bool;
 
     /**
      * Deletes a Message attachment by message id and file_id
-     *
-     * @param array $data
-     * @return bool
      */
     public function deleteAttachment(array $data): bool;
 
-    public function handleTyping(int $groupId) : bool;
+    public function handleTyping(int $groupId): bool;
 
     // /api methods
 
     /** Newest-first page (30) of messages visible to the user, older than $beforeId. */
-    public function getPageForUser(int $groupId, int $userId, int|null $beforeId = null) : Collection;
+    public function getPageForUser(int $groupId, int $userId, ?int $beforeId = null): Collection;
 
     /**
      * Sends editor HTML (sanitized with sanitizeMessage(), URLs linked) as the current user;
      * broadcasts message.new.
      */
-    public function sendFormatted(int $groupId, string $html, int|null $replyToId = null) : Message|null;
+    public function sendFormatted(int $groupId, string $html, ?int $replyToId = null, array $fileIds = []): ?Message;
+
+    /**
+     * Removes an attachment from a message and deletes the file; deletes the message when
+     * nothing is left in it. Members get 'message.edited' / 'message.deleted'.
+     */
+    public function removeAttachment(int $messageId, int $fileId): bool;
 
     /** Replaces the content of the current user's own message; broadcasts message.edited. */
-    public function editFormatted(int $id, string $html) : bool;
+    public function editFormatted(int $id, string $html): bool;
 
     /** Pins/unpins the message for its group and broadcasts message.pinned. */
-    public function setPinned(int $id, bool $pinned) : bool;
+    public function setPinned(int $id, bool $pinned): bool;
 }

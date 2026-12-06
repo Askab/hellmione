@@ -66,6 +66,71 @@ export async function request(method, path, body, options) {
   return data;
 }
 
+// XMLHttpRequest upload: fetch() can't report upload progress.
+// `onProgress(fraction 0–1)`; `signal` (AbortSignal) cancels with an AbortError.
+function xhrUpload(path, form, { onProgress, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', path);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    const xsrf = readCookie('XSRF-TOKEN');
+    if (xsrf) xhr.setRequestHeader('X-XSRF-TOKEN', xsrf);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      let data = null;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        // Not JSON (e.g. a proxy error page)
+      }
+      resolve({ status: xhr.status, data });
+    };
+    xhr.onerror = () => reject(new ApiError(0, { message: 'Network error' }));
+    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    if (signal?.aborted) {
+      xhr.abort();
+      return;
+    }
+    xhr.send(form);
+  });
+}
+
+async function uploadWithProgress(path, fields, options) {
+  const form = new FormData();
+  Object.entries(fields).forEach(([key, value]) => form.append(key, value));
+
+  let response = await xhrUpload(path, form, options);
+  if (response.status === 419) {
+    await ensureCsrfCookie();
+    response = await xhrUpload(path, form, options);
+  }
+  if (response.status >= 200 && response.status < 300) return response.data;
+  if (response.status === 401) window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  throw new ApiError(response.status, response.data);
+}
+
+// The beginning of a text file (HTTP Range): { text, truncated }
+async function getTextStart(path, maxBytes) {
+  const response = await fetch(path, {
+    credentials: 'include',
+    headers: { Range: `bytes=0-${maxBytes - 1}` },
+  });
+  if (!response.ok) throw new ApiError(response.status, null);
+
+  const total = Number(response.headers.get('Content-Range')?.split('/')[1]);
+  const buffer = await response.arrayBuffer();
+  // A cut may split a multi-byte character: the decoder replaces it instead of failing
+  const text = new TextDecoder('utf-8').decode(buffer.byteLength > maxBytes ? buffer.slice(0, maxBytes) : buffer);
+  const truncated = response.status === 206 ? total > maxBytes : buffer.byteLength > maxBytes;
+  return { text, truncated };
+}
+
 export const api = {
   get: (path) => request('GET', path),
   post: (path, body, options) => request('POST', path, body, options),
@@ -78,4 +143,8 @@ export const api = {
     Object.entries(fields).forEach(([key, value]) => form.append(key, value));
     return request('POST', path, form);
   },
+  // Multipart upload with progress (XMLHttpRequest)
+  uploadWithProgress,
+  // First `maxBytes` of a text file as a string
+  getTextStart,
 };

@@ -48,13 +48,7 @@ class MessageResource extends JsonResource
                 'text' => Str::limit($this->plainText($reply->clean_content), 120),
             ] : null,
             'files' => $this->relationLoaded('files')
-                ? $this->files->map(fn ($file) => [
-                    'id' => $file->id,
-                    'name' => basename($file->name),
-                    'ext' => $file->ext,
-                    'size_kb' => (float) $file->size,
-                    'url' => FileUrl::for($file->id),
-                ])->values()
+                ? AttachmentResource::collection($this->files)->resolve($request)
                 : [],
             'reactions' => $this->reactionSummary($request),
             'pinned' => $this->relationLoaded('pins') && $this->pins->isNotEmpty(),

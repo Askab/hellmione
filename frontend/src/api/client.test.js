@@ -119,4 +119,109 @@ describe('api client', () => {
     expect(options.headers['Content-Type']).toBeUndefined();
     expect(options.headers['X-XSRF-TOKEN']).toBe('abc=123');
   });
+
+  describe('uploadWithProgress', () => {
+    class FakeXHR {
+      static instances = [];
+
+      constructor() {
+        this.headers = {};
+        this.upload = {};
+        FakeXHR.instances.push(this);
+      }
+
+      open(method, path) {
+        Object.assign(this, { method, path });
+      }
+
+      setRequestHeader(name, value) {
+        this.headers[name] = value;
+      }
+
+      send(body) {
+        this.body = body;
+      }
+
+      abort() {
+        this.onabort?.();
+      }
+
+      respond(status, data) {
+        this.status = status;
+        this.responseText = data === undefined ? '' : JSON.stringify(data);
+        this.onload();
+      }
+    }
+
+    beforeEach(() => {
+      FakeXHR.instances = [];
+      vi.stubGlobal('XMLHttpRequest', FakeXHR);
+    });
+
+    it('posts the form with cookies and XSRF token, reports progress and resolves the JSON', async () => {
+      const onProgress = vi.fn();
+      const promise = api.uploadWithProgress('/api/attachments', { file: new Blob(['x']) }, { onProgress });
+      const xhr = FakeXHR.instances[0];
+
+      expect(xhr).toMatchObject({ method: 'POST', path: '/api/attachments', withCredentials: true });
+      expect(xhr.headers['X-XSRF-TOKEN']).toBe('abc=123');
+      expect(xhr.body).toBeInstanceOf(FormData);
+
+      xhr.upload.onprogress({ lengthComputable: true, loaded: 25, total: 100 });
+      expect(onProgress).toHaveBeenCalledWith(0.25);
+
+      xhr.respond(201, { id: 7 });
+      await expect(promise).resolves.toEqual({ id: 7 });
+    });
+
+    it('throws ApiError with the validation errors', async () => {
+      const promise = api.uploadWithProgress('/api/attachments', { file: new Blob(['x']) });
+      FakeXHR.instances[0].respond(422, { message: 'Bad', errors: { file: ['Bad'] } });
+
+      await expect(promise).rejects.toMatchObject({ status: 422, data: { errors: { file: ['Bad'] } } });
+    });
+
+    it('retries once after 419', async () => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+      const promise = api.uploadWithProgress('/api/attachments', { file: new Blob(['x']) });
+      FakeXHR.instances[0].respond(419, {});
+      await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
+      FakeXHR.instances[1].respond(201, { id: 1 });
+
+      await expect(promise).resolves.toEqual({ id: 1 });
+      expect(fetchMock).toHaveBeenCalledWith('/sanctum/csrf-cookie', { credentials: 'include' });
+    });
+
+    it('can be cancelled', async () => {
+      const controller = new AbortController();
+      const promise = api.uploadWithProgress('/api/attachments', { file: new Blob(['x']) }, { signal: controller.signal });
+
+      controller.abort();
+
+      await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    });
+  });
+
+  describe('getTextStart', () => {
+    it('asks only for the first bytes and tells when the file is longer', async () => {
+      fetchMock.mockResolvedValue(new Response('hello', { status: 206, headers: { 'Content-Range': 'bytes 0-4/5000' } }));
+
+      const result = await api.getTextStart('/api/files/3', 5);
+
+      expect(fetchMock).toHaveBeenCalledWith('/api/files/3', { credentials: 'include', headers: { Range: 'bytes=0-4' } });
+      expect(result).toEqual({ text: 'hello', truncated: true });
+    });
+
+    it('handles servers that send the whole (short) file', async () => {
+      fetchMock.mockResolvedValue(new Response('hi', { status: 200 }));
+
+      expect(await api.getTextStart('/api/files/3', 100)).toEqual({ text: 'hi', truncated: false });
+    });
+
+    it('throws on errors', async () => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+
+      await expect(api.getTextStart('/api/files/3', 100)).rejects.toMatchObject({ status: 404 });
+    });
+  });
 });

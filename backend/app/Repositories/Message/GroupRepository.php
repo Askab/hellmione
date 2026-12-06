@@ -667,6 +667,7 @@ class GroupRepository implements IGroupRepository
             ->get();
 
         $latest = Message::with('author')
+            ->withCount('files')
             ->whereIn('id', $groups->pluck('latest_message_id')->filter())
             ->get()
             ->keyBy('id');

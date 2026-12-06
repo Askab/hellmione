@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\GroupTypeEnum;
 use App\Models\Group;
+use App\Models\Message;
 use App\Models\User;
 use App\Services\Interfaces\Common\IHtmlSanitizerService;
 use Illuminate\Http\Request;
@@ -50,10 +51,22 @@ class GroupSummaryResource extends JsonResource
             'last_message' => $latest ? [
                 'id' => $latest->id,
                 'author_name' => $latest->relationLoaded('author') ? $latest->author?->name : null,
-                'text' => Str::limit(trim(html_entity_decode($latest->clean_content, ENT_QUOTES | ENT_HTML5, 'UTF-8')), 80),
+                'text' => $this->previewText($latest),
                 'created_at' => $latest->created_at?->toIso8601String(),
             ] : null,
         ];
+    }
+
+    private function previewText(Message $latest): string
+    {
+        $text = Str::limit(trim(html_entity_decode((string) $latest->clean_content, ENT_QUOTES | ENT_HTML5, 'UTF-8')), 80);
+
+        // A message with only attachments
+        if ($text === '' && (int) ($latest->files_count ?? 0) > 0) {
+            return '📎 '.trans_choice('{1} Attachment|[2,*] :count attachments', (int) $latest->files_count);
+        }
+
+        return $text;
     }
 
     private function otherMember(?int $currentUserId): ?User

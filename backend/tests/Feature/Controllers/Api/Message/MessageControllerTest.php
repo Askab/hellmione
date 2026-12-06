@@ -3,9 +3,11 @@
 namespace Tests\Feature\Controllers\Api\Message;
 
 use App\Events\PrivateWebsocket;
+use App\Models\File;
 use App\Models\GroupsUsersConnection;
 use App\Models\Message;
 use App\Models\MessagePinnedItem;
+use App\Models\MessagesFilesConnection;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 
@@ -320,5 +322,128 @@ class MessageControllerTest extends ChatApiTestCase
         $this->putJson("/api/messages/{$foreign->id}/pin", ['pinned' => true])->assertNotFound();
         $this->putJson("/api/messages/{$system->id}/pin", ['pinned' => true])->assertStatus(422);
         $this->putJson("/api/messages/{$normal->id}/pin", [])->assertStatus(422)->assertJsonValidationErrors('pinned');
+    }
+
+    private function upload(?User $owner = null, string $ext = 'png', bool $attachment = true): File
+    {
+        return File::create([
+            'uploader_id' => ($owner ?? $this->me)->id,
+            'name' => 'upload_1712345678.'.$ext,
+            'original_name' => 'holiday.'.$ext,
+            'ext' => $ext,
+            'size' => 3,
+            'is_attachment' => $attachment,
+        ]);
+    }
+
+    public function test_store_sends_attachments_without_text(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+        $photo = $this->upload();
+        $code = $this->upload(ext: 'php');
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => '', 'file_ids' => [$photo->id, $code->id]])
+            ->assertCreated()
+            ->assertJsonPath('files.0.id', $photo->id)
+            ->assertJsonPath('files.0.name', 'holiday.png')
+            ->assertJsonPath('files.0.kind', 'image')
+            ->assertJsonPath('files.0.size', 3072)
+            ->assertJsonPath('files.1.kind', 'text');
+
+        $this->assertSame(2, MessagesFilesConnection::count());
+    }
+
+    public function test_store_sends_text_with_an_attachment(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => 'look', 'file_ids' => [$this->upload()->id]])
+            ->assertCreated()
+            ->assertJsonPath('html', '<p>look</p>')
+            ->assertJsonCount(1, 'files');
+    }
+
+    public function test_store_rejects_attachments_that_are_not_my_unsent_uploads(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+        $others = $this->upload(User::factory()->create());
+        $avatar = $this->upload(attachment: false);
+        $sent = $this->upload();
+        MessagesFilesConnection::create(['message_id' => $this->makeMessage($group, $this->me)->id, 'file_id' => $sent->id]);
+
+        foreach ([$others, $avatar, $sent] as $file) {
+            $this->postJson("/api/groups/{$group->id}/messages", ['html' => 'x', 'file_ids' => [$file->id]])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('file_ids.0');
+        }
+    }
+
+    public function test_store_limits_the_number_of_attachments(): void
+    {
+        config(['file.max_attachments' => 2]);
+        $group = $this->makeGroup([$this->me]);
+        $ids = [$this->upload()->id, $this->upload()->id, $this->upload()->id];
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => 'x', 'file_ids' => $ids])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file_ids');
+    }
+
+    public function test_store_still_needs_text_without_attachments(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+
+        $this->postJson("/api/groups/{$group->id}/messages", ['html' => '', 'file_ids' => []])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('html');
+    }
+
+    public function test_destroy_attachment_removes_it_and_tells_the_members(): void
+    {
+        Event::fake([PrivateWebsocket::class]);
+        $group = $this->makeGroup([$this->me]);
+        $message = $this->makeMessage($group, $this->me, '<p>two files</p>');
+        $first = $this->upload();
+        $second = $this->upload();
+        MessagesFilesConnection::create(['message_id' => $message->id, 'file_id' => $first->id]);
+        MessagesFilesConnection::create(['message_id' => $message->id, 'file_id' => $second->id]);
+
+        $this->deleteJson("/api/messages/{$message->id}/files/{$first->id}")->assertNoContent();
+
+        $this->assertDatabaseMissing('files', ['id' => $first->id]);
+        $this->assertDatabaseHas('messages_files_connections', ['file_id' => $second->id]);
+        Event::assertDispatched(PrivateWebsocket::class, fn ($event) => $event->type() === 'message.edited');
+    }
+
+    public function test_destroying_the_last_attachment_of_an_empty_message_deletes_the_message(): void
+    {
+        $group = $this->makeGroup([$this->me]);
+        $message = $this->makeMessage($group, $this->me, '');
+        $file = $this->upload();
+        MessagesFilesConnection::create(['message_id' => $message->id, 'file_id' => $file->id]);
+
+        $this->deleteJson("/api/messages/{$message->id}/files/{$file->id}")->assertNoContent();
+
+        $this->assertSoftDeletedOrMissing($message);
+    }
+
+    public function test_destroy_attachment_only_on_own_messages_and_existing_files(): void
+    {
+        $friend = User::factory()->create();
+        $group = $this->makeGroup([$this->me, $friend]);
+        $message = $this->makeMessage($group, $friend);
+        $file = $this->upload($friend);
+        MessagesFilesConnection::create(['message_id' => $message->id, 'file_id' => $file->id]);
+
+        $this->deleteJson("/api/messages/{$message->id}/files/{$file->id}")->assertForbidden();
+
+        $own = $this->makeMessage($group, $this->me);
+        $this->deleteJson("/api/messages/{$own->id}/files/{$file->id}")->assertNotFound();
+    }
+
+    private function assertSoftDeletedOrMissing(Message $message): void
+    {
+        $fresh = Message::withoutGlobalScopes()->find($message->id);
+        $this->assertTrue($fresh === null || (method_exists($fresh, 'trashed') && $fresh->trashed()));
     }
 }

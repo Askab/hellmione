@@ -2,13 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 import RichTextEditor from '../../components/editor/RichTextEditor';
 import { messageToEditorHtml } from '../../components/editor/editorHtml';
 import { useCustomEmojis } from '../../components/emoji/useCustomEmojis';
-import { CloseIcon, SendIcon } from '../../components/icons';
+import { CloseIcon, PaperclipIcon, SendIcon } from '../../components/icons';
+import AttachmentTray from './attachments/AttachmentTray';
+import { ACCEPT_ATTRIBUTE } from './attachments/attachmentTypes';
+
+const NO_ATTACHMENTS = { items: [], fileIds: [], uploading: false, failed: false, add() {}, remove() {}, retry() {}, clear() {} };
 
 // Message input with the mini editor. Enter sends, Shift+Enter adds a line, Escape cancels
 // reply/edit, Arrow Up in an empty box edits your last message.
+// Files: paperclip button, paste (Ctrl+V) or drop on the conversation; `attachments` is
+// useAttachmentUploads() of the conversation (uploads start at once).
 // Remount it (key) when `editing` changes, so the editor loads that message.
-export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdit, onEditLast, onTyping, disabled }) {
+export default function Composer({
+  replyTo,
+  editing,
+  onCancel,
+  onSend,
+  onSaveEdit,
+  onEditLast,
+  onTyping,
+  disabled,
+  attachments = NO_ATTACHMENTS,
+}) {
   const editorRef = useRef(null);
+  const fileInputRef = useRef(null);
   const { emojis: customEmojis } = useCustomEmojis();
   const [hasContent, setHasContent] = useState(Boolean(editing));
   const [error, setError] = useState('');
@@ -18,20 +35,32 @@ export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdi
     if (replyTo || editing) editorRef.current?.focus();
   }, [replyTo, editing]);
 
+  const withFiles = !editing && attachments.items.length > 0;
+  const canSend = (hasContent || withFiles) && !attachments.uploading && !attachments.failed;
+
   async function submit() {
     const editor = editorRef.current;
-    if (!editor || editor.isEmpty() || sending) return;
+    if (!editor || sending) return;
+    const empty = editor.isEmpty();
+    if (empty && !withFiles) return;
+    if (withFiles && (attachments.uploading || attachments.failed)) {
+      setError(attachments.failed ? 'Remove or retry the files that failed to upload.' : 'Wait until the files are uploaded.');
+      return;
+    }
 
     setSending(true);
     setError('');
     try {
-      const html = editor.getHtml();
+      const html = empty ? '' : editor.getHtml();
       if (editing) await onSaveEdit(editing.id, html);
-      else await onSend(html, replyTo?.id);
+      else await onSend(html, replyTo?.id, attachments.fileIds);
       editor.clear();
+      attachments.clear();
       onCancel();
     } catch (requestError) {
-      setError(requestError?.data?.errors?.html?.[0] ?? 'Could not send the message. Please try again.');
+      const errors = requestError?.data?.errors ?? {};
+      const fileError = Object.entries(errors).find(([field]) => field.startsWith('file_ids'))?.[1]?.[0];
+      setError(errors.html?.[0] ?? (fileError ? 'Some files could not be sent. Remove and attach them again.' : null) ?? 'Could not send the message. Please try again.');
     } finally {
       setSending(false);
       editor.focus();
@@ -58,6 +87,14 @@ export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdi
         event.preventDefault();
         submit();
       }}
+      // Pasted files/screenshots become attachments (before the editor sees the paste)
+      onPasteCapture={(event) => {
+        const files = event.clipboardData?.files;
+        if (editing || !files?.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        attachments.add(files);
+      }}
     >
       {banner && (
         <div className="composer__banner">
@@ -68,7 +105,35 @@ export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdi
         </div>
       )}
       {error && <p className="field-error" role="alert">{error}</p>}
+      {attachments.problem && <p className="field-error" role="alert">{attachments.problem}</p>}
+      {!editing && <AttachmentTray items={attachments.items} onRemove={attachments.remove} onRetry={attachments.retry} />}
       <div className="composer__row">
+        {!editing && (
+          <>
+            <button
+              type="button"
+              className="composer__attach"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={disabled}
+              aria-label="Attach files"
+              title="Attach files"
+            >
+              <PaperclipIcon />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              hidden
+              accept={ACCEPT_ATTRIBUTE}
+              data-testid="attachment-input"
+              onChange={(event) => {
+                attachments.add(event.target.files);
+                event.target.value = '';
+              }}
+            />
+          </>
+        )}
         <RichTextEditor
           ref={editorRef}
           id="message-input"
@@ -92,7 +157,8 @@ export default function Composer({ replyTo, editing, onCancel, onSend, onSaveEdi
         <button
           type="submit"
           className="composer__send"
-          disabled={disabled || sending || !hasContent}
+          disabled={disabled || sending || !canSend}
+          title={attachments.uploading && withFiles ? 'Uploading…' : undefined}
           aria-label={editing ? 'Save message' : 'Send message'}
         >
           <SendIcon />

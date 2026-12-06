@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Customize\ProfilePictureBorderController;
 use App\Http\Controllers\Api\Customize\ThemeController;
 use App\Http\Controllers\Api\Emoji\CustomEmojiController;
 use App\Http\Controllers\Api\Emoji\ReactionController;
+use App\Http\Controllers\Api\File\AttachmentController;
 use App\Http\Controllers\Api\File\FileController;
 use App\Http\Controllers\Api\Message\GroupController;
 use App\Http\Controllers\Api\Message\MessageController;
@@ -36,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/files/{id}', [FileController::class, 'show'])->whereNumber('id')->name('api.files.show');
+    Route::post('/attachments', [AttachmentController::class, 'store'])->middleware('throttle:60,1,attachments:');
 
     Route::get('/realtime/config', [RealtimeController::class, 'config']);
 
@@ -57,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/messages/{id}', [MessageController::class, 'show'])->whereNumber('id');
         Route::patch('/messages/{id}', [MessageController::class, 'update'])->whereNumber('id');
         Route::delete('/messages/{id}', [MessageController::class, 'destroy'])->whereNumber('id');
+        Route::delete('/messages/{id}/files/{fileId}', [MessageController::class, 'destroyAttachment'])->whereNumber(['id', 'fileId']);
         Route::put('/messages/{id}/pin', [MessageController::class, 'pin'])->whereNumber('id');
         Route::post('/messages/{id}/reactions', [ReactionController::class, 'toggle'])->whereNumber('id')->middleware('throttle:120,1,reactions:');
         Route::get('/reactions/frequent', [ReactionController::class, 'frequent']);

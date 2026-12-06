@@ -43,9 +43,14 @@ class MessageController extends Controller
     {
         $this->ensureMember($request, $groupId);
 
-        $data = $this->validator->validateApiMessage($request, $groupId);
+        $data = $this->validator->validateApiMessage($request, $groupId, withFiles: true);
 
-        $message = $this->messageService->sendFormatted($groupId, $data['html'], $data['reply_to_id'] ?? null);
+        $message = $this->messageService->sendFormatted(
+            $groupId,
+            (string) ($data['html'] ?? ''),
+            $data['reply_to_id'] ?? null,
+            array_map('intval', $data['file_ids'] ?? [])
+        );
 
         abort_if($message === null, 500);
 
@@ -91,6 +96,19 @@ class MessageController extends Controller
         $this->findOwn($request, $id);
 
         abort_unless($this->messageService->delete($id), 500);
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * Removes an attachment from an own message (the file is deleted). A message left with
+     * neither text nor files is deleted too.
+     */
+    public function destroyAttachment(Request $request, int $id, int $fileId): JsonResponse
+    {
+        $this->findOwn($request, $id);
+
+        abort_unless($this->messageService->removeAttachment($id, $fileId), 404);
 
         return response()->json(null, 204);
     }

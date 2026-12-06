@@ -1,0 +1,462 @@
+/* --- Attachments under a message ------------------------------------------------ */
+
+.message-attachments {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  max-width: min(100%, 560px);
+}
+
+.attachment {
+  position: relative;
+  max-width: 100%;
+}
+
+.attachment__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 13, 16, 0.85);
+  color: #ff6b5c;
+  cursor: pointer;
+}
+
+.attachment:hover .attachment__remove,
+.attachment__remove:focus-visible {
+  display: grid;
+}
+
+.attachment__icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--muted, #9aa3ab);
+}
+
+.attachment__icon-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text, #eef2f4);
+}
+
+/* Images: one big, or a 2–3 column grid */
+.attachment-grid {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment-grid--1 {
+  grid-template-columns: minmax(0, 400px);
+}
+
+.attachment-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 220px));
+}
+
+.attachment-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 160px));
+}
+
+.attachment-grid__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.attachment-grid__open img {
+  display: block;
+  width: 100%;
+  max-height: 350px;
+  object-fit: cover;
+}
+
+.attachment-grid--1 .attachment-grid__open img {
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.attachment-grid--2 .attachment-grid__open img,
+.attachment-grid--3 .attachment-grid__open img {
+  aspect-ratio: 1;
+}
+
+.attachment-video {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+  background: #000;
+}
+
+/* Cards: audio, text, other files */
+.audio-player,
+.text-preview,
+.file-card {
+  width: 460px;
+  max-width: 100%;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.55);
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--accent, #2ee62e);
+}
+
+.file-card__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file-card__name,
+.audio-player__name,
+.text-preview__name {
+  overflow: hidden;
+  color: var(--text, #eef2f4);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-card__name:hover {
+  text-decoration: underline;
+}
+
+.file-card__size,
+.audio-player__size,
+.text-preview__size {
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.audio-player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.audio-player__head,
+.text-preview__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.audio-player__name,
+.text-preview__name {
+  flex: 1;
+}
+
+.audio-player__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted, #9aa3ab);
+}
+
+.audio-player__play {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+  cursor: pointer;
+}
+
+.audio-player__time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.audio-player__seek {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.audio-player__volume {
+  width: 64px;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.text-preview {
+  width: 560px;
+  overflow: hidden;
+}
+
+.text-preview__head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  color: var(--muted, #9aa3ab);
+}
+
+.text-preview__code {
+  max-height: calc(var(--collapsed-lines) * 1.45em + 16px);
+  margin: 0;
+  overflow: hidden;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  white-space: pre;
+}
+
+.text-preview__code.is-expanded {
+  max-height: 480px;
+  overflow: auto;
+}
+
+.text-preview__code code.hljs {
+  display: block;
+  min-height: 100%;
+  padding: 8px 12px;
+  overflow-x: auto;
+  background: transparent;
+}
+
+.text-preview__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 8px;
+  font-size: 13px;
+}
+
+.text-preview__foot .link-button {
+  color: var(--accent, #2ee62e);
+}
+
+.text-preview__hint {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+}
+
+/* --- Image viewer --------------------------------------------------------------- */
+
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.image-viewer__bar {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: #fff;
+}
+
+.image-viewer__name {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-viewer__count {
+  color: #c9d1d6;
+  font-size: 14px;
+}
+
+.image-viewer__button,
+.image-viewer__nav {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.image-viewer__button {
+  width: 38px;
+  height: 38px;
+}
+
+.image-viewer__nav {
+  width: 48px;
+  height: 48px;
+}
+
+.image-viewer__nav.is-prev {
+  grid-column: 1;
+}
+
+.image-viewer__nav.is-next {
+  grid-column: 3;
+}
+
+.image-viewer__button:hover,
+.image-viewer__nav:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.image-viewer__image {
+  grid-column: 2;
+  max-width: 100%;
+  max-height: calc(100vh - 80px);
+  object-fit: contain;
+}
+
+/* --- Composer: attachment tray and drop zone ----------------------------------- */
+
+.attachment-tray {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 4px 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.attachment-tray__item {
+  position: relative;
+  display: flex;
+  flex: 0 0 140px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.6);
+}
+
+.attachment-tray__item.is-error {
+  border-color: #ff5c5c;
+}
+
+.attachment-tray__thumb {
+  width: 100%;
+  height: 80px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.attachment-tray__thumb--icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent, #2ee62e);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.attachment-tray__name {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-tray__meta {
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+}
+
+.attachment-tray__error {
+  color: #ff6b5c;
+}
+
+.attachment-tray__progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent, #2ee62e);
+}
+
+.attachment-tray__remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #d93636;
+  color: #fff;
+  cursor: pointer;
+}
+
+.composer__attach {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent, #2ee62e);
+  cursor: pointer;
+}
+
+.composer__attach:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.composer__attach:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Shown over the conversation while files are dragged over it */
+.drop-zone {
+  position: absolute;
+  inset: 8px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent, #2ee62e);
+  border-radius: 16px;
+  background: rgba(10, 13, 16, 0.85);
+  color: var(--text, #eef2f4);
+  font-size: 20px;
+  font-weight: 700;
+  pointer-events: none;
+}

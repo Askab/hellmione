@@ -19,10 +19,11 @@ export function fetchMessage(id) {
 }
 
 // `html` comes from the mini editor; the server sanitizes it
-export function sendMessage(groupId, html, replyToId) {
+export function sendMessage(groupId, html, replyToId, fileIds = []) {
   return api.post(`/api/groups/${groupId}/messages`, {
     html,
     ...(replyToId ? { reply_to_id: replyToId } : {}),
+    ...(fileIds.length ? { file_ids: fileIds } : {}),
   });
 }
 
