@@ -320,6 +320,9 @@ class MessageService implements IMessageService
 
     public const SEARCH_PAGE_SIZE = 25;
 
+    // Discord allows 50 pins per channel; we show a little more
+    public const PINS_LIMIT = 100;
+
     public function getPageForUser(int $groupId, int $userId, ?int $beforeId = null): Collection
     {
 
@@ -453,5 +456,10 @@ class MessageService implements IMessageService
             'total' => empty($filters['cursor']) ? $this->repository->countSearchInGroup($groupId, $userId, $filters) : null,
             'has_more' => $messages->count() > self::SEARCH_PAGE_SIZE,
         ];
+    }
+
+    public function getPinnedForUser(int $groupId, int $userId): Collection
+    {
+        return $this->repository->getPinnedForUser($groupId, $userId, self::PINS_LIMIT);
     }
 }

@@ -10,6 +10,7 @@ import { deleteAttachment } from '../../api/attachments';
 import { useAttachmentUploads } from './attachments/useAttachmentUploads';
 import Composer from './Composer';
 import GroupFilesButton from './files/GroupFilesButton';
+import PinnedMessagesButton from './pins/PinnedMessagesButton';
 import MessageSearchBox from './search/MessageSearchBox';
 import SearchResultsPanel from './search/SearchResultsPanel';
 import { useMessageSearch } from './search/useMessageSearch';
@@ -133,6 +134,8 @@ function Conversation({ groupId }) {
     [jumpTo],
   );
 
+  const unpinMessage = useCallback((message) => setPinned(message.id, false), [setPinned]);
+
   const removeAttachment = useCallback(async (message, file) => {
     if (!window.confirm(`Delete ${file.name}?`)) return;
     setError('');
@@ -210,6 +213,7 @@ function Conversation({ groupId }) {
             {group.title && <p className="chat-header__title">{group.title}</p>}
           </div>
           <div className="chat-header__actions">
+            <PinnedMessagesButton groupId={groupId} onJump={jumpToMessage} onUnpin={unpinMessage} />
             <GroupFilesButton groupId={groupId} groupName={group.name} />
             <CallButton groupId={groupId} />
             <MessageSearchBox

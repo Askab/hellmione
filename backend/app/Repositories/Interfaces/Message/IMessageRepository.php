@@ -133,4 +133,10 @@ interface IMessageRepository extends ICommonRepository
      * The number of matches of searchInGroup() (without the cursor).
      */
     public function countSearchInGroup(int $groupId, int $userId, array $filters): int;
+
+    /**
+     * Pinned messages of a group the member can see, latest pin first, with extra `pinned_by_id`,
+     * `pinned_by_name` and `pinned_at` attributes.
+     */
+    public function getPinnedForUser(int $groupId, int $userId, int $limit): Collection;
 }

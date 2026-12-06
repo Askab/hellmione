@@ -1,0 +1,55 @@
+/* Compact message of search hits and pinned messages */
+
+.message-preview__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.message-preview__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.message-preview__author {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-preview__meta time {
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.message-preview__text {
+  max-height: 7.5em;
+  overflow: hidden;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.message-preview__text p {
+  margin: 0;
+}
+
+.message-preview__text img {
+  max-height: 22px;
+  vertical-align: middle;
+}
+
+.message-preview__extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+}
+
+.message-preview__gif {
+  font-weight: 700;
+}

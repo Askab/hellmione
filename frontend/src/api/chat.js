@@ -99,3 +99,8 @@ export function fetchGroupFiles(groupId, filters = {}, cursor = null) {
   const query = params.toString();
   return api.get(`/api/groups/${groupId}/files${query ? `?${query}` : ''}`);
 }
+
+// Pinned messages of a conversation, latest pin first (each with pinned_by and pinned_at)
+export function fetchPinnedMessages(groupId) {
+  return api.get(`/api/groups/${groupId}/pins`);
+}

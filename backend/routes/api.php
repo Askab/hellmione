@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1,typing:');
 
         Route::get('/groups/{groupId}/messages', [MessageController::class, 'index'])->whereNumber('groupId');
+        Route::get('/groups/{groupId}/pins', [MessageController::class, 'pins'])->whereNumber('groupId');
         Route::get('/groups/{groupId}/messages/search', [MessageController::class, 'search'])->whereNumber('groupId')->middleware('throttle:60,1,search:');
         Route::get('/groups/{groupId}/files', [GroupFileController::class, 'index'])->whereNumber('groupId');
         Route::post('/groups/{groupId}/messages', [MessageController::class, 'store'])->whereNumber('groupId')->middleware('throttle:60,1,send:');

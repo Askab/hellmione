@@ -97,7 +97,8 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   `before`/`after`/`during`, `sort`, `cursor`; `{ messages, total, has_more }`), `messages/{id}` (show/patch/delete own), `realtime/config` (public Pusher key).
   Reactions & pins: `messages/{id}/reactions` (toggle; unicode emoji or `:name:` of a custom
   emoticon), `reactions/frequent` (the user's most used), `messages/{id}/pin` (`pinned`: group-level –
-  one pin per message, any member can pin/unpin). `message_reactions.emoji` is `utf8mb4_bin`:
+  one pin per message, any member can pin/unpin), `groups/{id}/pins` (the pinned messages a member can see,
+  latest pin first, `PinnedMessageResource`: + `pinned_by`, `pinned_at`). `message_reactions.emoji` is `utf8mb4_bin`:
   the default collation treats different emoji as equal.
   Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
   Voice calls (`Api\Voice\CallController`, `ICallService`, config `config/webrtc.php`): WebRTC mesh,

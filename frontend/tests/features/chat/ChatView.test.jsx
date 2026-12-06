@@ -10,6 +10,7 @@ import {
   fetchGroupFiles,
   fetchMessagesAround,
   fetchNewerMessages,
+  fetchPinnedMessages,
   fetchMessage,
   fetchMessages,
   markGroupRead,
@@ -695,6 +696,81 @@ describe('ChatView', () => {
 
       expect(fetchMessagesAround).not.toHaveBeenCalled();
       expect(within(screen.getByRole('log')).getByText('Gyere call').closest('li')).toHaveClass('message--jump-target');
+    });
+  });
+
+  describe('pinned messages', () => {
+    const pinned = (id, author, html, extra = {}) =>
+      message(id, author, html, { pinned: true, pinned_by: { id: 1, name: 'Santy' }, pinned_at: '2026-12-05T10:00:00Z', ...extra });
+
+    it('lists the pinned messages with who pinned them', async () => {
+      vi.mocked(fetchPinnedMessages).mockResolvedValue([pinned(2, LEON, '<p>Gyere call</p>'), pinned(9, LEON, '', { files: [{ id: 1, name: 'plan.pdf' }] })]);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pinned messages' }));
+
+      const popover = screen.getByRole('dialog', { name: 'Pinned messages' });
+      expect(fetchPinnedMessages).toHaveBeenCalledWith(5);
+      expect(await within(popover).findByText('Gyere call')).toBeInTheDocument();
+      expect(within(popover).getByText('📎 plan.pdf')).toBeInTheDocument();
+      expect(within(popover).getAllByText(/Pinned by Santy/)).toHaveLength(2);
+      expect(screen.getByRole('button', { name: 'Pinned messages' })).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: 'Pinned messages' })).not.toBeInTheDocument();
+    });
+
+    it('jumps to a pinned message and closes', async () => {
+      vi.mocked(fetchPinnedMessages).mockResolvedValue([pinned(2, LEON, '<p>Gyere call</p>')]);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pinned messages' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Jump to the message of Leon' }));
+
+      expect(screen.queryByRole('dialog', { name: 'Pinned messages' })).not.toBeInTheDocument();
+      expect(within(screen.getByRole('log')).getByText('Gyere call').closest('li')).toHaveClass('message--jump-target');
+    });
+
+    it('unpins after confirming', async () => {
+      vi.mocked(fetchPinnedMessages).mockResolvedValue([pinned(2, LEON, '<p>Gyere call</p>')]);
+      vi.mocked(setMessagePinned).mockResolvedValue(message(2, LEON, '<p>Gyere call</p>'));
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pinned messages' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Unpin the message of Leon' }));
+
+      expect(window.confirm).toHaveBeenCalledWith('Unpin this message?');
+      expect(setMessagePinned).toHaveBeenCalledWith(2, false);
+      expect(await screen.findByText('This conversation has no pinned messages yet.')).toBeInTheDocument();
+    });
+
+    it('does nothing when unpinning is cancelled', async () => {
+      vi.mocked(fetchPinnedMessages).mockResolvedValue([pinned(2, LEON, '<p>Gyere call</p>')]);
+      window.confirm.mockReturnValue(false);
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pinned messages' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Unpin the message of Leon' }));
+
+      expect(setMessagePinned).not.toHaveBeenCalled();
+    });
+
+    it('refreshes while open when someone pins a message', async () => {
+      vi.mocked(fetchPinnedMessages).mockResolvedValueOnce([]).mockResolvedValueOnce([pinned(1, LEON, '<p>Awwww Yeah</p>')]);
+      const { realtime } = renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pinned messages' }));
+      expect(await screen.findByText('This conversation has no pinned messages yet.')).toBeInTheDocument();
+
+      act(() => realtime.bus.emit('message.pinned', { id: 1, group_id: 5, pinned: true }));
+
+      const popover = screen.getByRole('dialog', { name: 'Pinned messages' });
+      expect(await within(popover).findByText('Awwww Yeah')).toBeInTheDocument();
     });
   });
 });

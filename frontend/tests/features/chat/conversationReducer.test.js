@@ -128,4 +128,13 @@ describe('typingText', () => {
       expect(present.messages.at(-1).id).toBe(199);
     });
   });
+
+  it('ignores updates of older messages that are not loaded', () => {
+    const ready = conversationReducer(initialConversation, { type: 'loaded', group: {}, messages: page(100, 30) });
+
+    const pinnedOld = conversationReducer(ready, { type: 'upserted', message: { ...msg(5), pinned: true } });
+
+    expect(pinnedOld.messages.some((message) => message.id === 5)).toBe(false);
+    expect(conversationReducer(ready, { type: 'upserted', message: msg(200) }).messages.at(-1).id).toBe(200);
+  });
 });

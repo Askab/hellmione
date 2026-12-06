@@ -87,6 +87,9 @@
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
 
+- Pinned messages (`features/chat/pins/`): `PinnedMessagesButton` in the chat header opens a dropdown
+  (`usePinnedMessages()` – loaded when opened, reloaded on pin/edit/delete events) with Jump and Unpin.
+  Search hits and pins share `MessagePreview`.
 - Search (`features/chat/search/`): `MessageSearchBox` in the chat header (Discord-like `from:`,
   `has:`, `before:`/`after:`/`during:` filters with suggestions, parsed by `searchQuery.js`),
   `useMessageSearch()` and `SearchResultsPanel` (in place of the member list; hits highlighted by

@@ -347,3 +347,6 @@ export const StarIcon = ({ filled = false, ...props }) => (
 export const TrendingIcon = (props) => (
   <Icon {...props}><path d="m3 17 6-6 4 4 8-8" /><path d="M14 7h7v7" /></Icon>
 );
+export const PinIcon = (props) => (
+  <Icon {...props}><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3Z" /><path d="M12 15v6" /></Icon>
+);

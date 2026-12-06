@@ -126,4 +126,9 @@ interface IMessageService
      * ['messages' => Collection, 'total' => int, 'has_more' => bool].
      */
     public function searchInGroup(int $groupId, int $userId, array $filters): array;
+
+    /**
+     * The group's pinned messages for a member, latest pin first (see IMessageRepository).
+     */
+    public function getPinnedForUser(int $groupId, int $userId): Collection;
 }

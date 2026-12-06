@@ -157,60 +157,6 @@
   background: rgba(10, 13, 16, 0.55);
 }
 
-.search-result__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.search-result__meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.search-result__author {
-  overflow: hidden;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-result__meta time {
-  color: var(--muted, #9aa3ab);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.search-result__text {
-  max-height: 7.5em;
-  overflow: hidden;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.search-result__text p {
-  margin: 0;
-}
-
-.search-result__text img {
-  max-height: 22px;
-  vertical-align: middle;
-}
-
-.search-result__extras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 0;
-  color: var(--muted, #9aa3ab);
-  font-size: 12px;
-}
-
-.search-result__gif {
-  font-weight: 700;
-}
-
 .search-result__jump {
   position: absolute;
   top: 8px;

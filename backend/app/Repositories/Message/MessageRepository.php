@@ -600,4 +600,25 @@ class MessageRepository implements IMessageRepository
             ->when(! empty($filters['before']), fn ($query) => $query->where('messages.created_at', '<', Carbon::parse($filters['before'])->startOfDay()))
             ->when(! empty($filters['after']), fn ($query) => $query->where('messages.created_at', '>', Carbon::parse($filters['after'])->endOfDay()));
     }
+
+    public function getPinnedForUser(int $groupId, int $userId, int $limit): Collection
+    {
+        return $this->visibleMessagesQuery($groupId, $userId)
+            ->join('message_pinned_items as mpi', function ($join) {
+                $join->on('mpi.message_id', '=', 'messages.id')
+                    // Older data may hold more pins of one message: the latest counts
+                    ->whereRaw('mpi.id = (select max(p.id) from message_pinned_items as p where p.message_id = messages.id)');
+            })
+            ->leftJoin('users as pinner', 'pinner.id', '=', 'mpi.user_id')
+            ->addSelect([
+                'mpi.user_id as pinned_by_id',
+                'pinner.name as pinned_by_name',
+                'mpi.created_at as pinned_at',
+            ])
+            ->orderByDesc('mpi.created_at')
+            ->orderByDesc('mpi.id')
+            ->take($limit)
+            ->with(self::PAGE_RELATIONS)
+            ->get();
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Message;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageResource;
+use App\Http\Resources\PinnedMessageResource;
 use App\Models\Message;
 use App\Services\Interfaces\Message\IGroupService;
 use App\Services\Interfaces\Message\IMessageService;
@@ -41,6 +42,16 @@ class MessageController extends Controller
         };
 
         return MessageResource::collection($messages);
+    }
+
+    /**
+     * The conversation's pinned messages, latest pin first, with `pinned_by` and `pinned_at`.
+     */
+    public function pins(Request $request, int $groupId): AnonymousResourceCollection
+    {
+        $this->ensureMember($request, $groupId);
+
+        return PinnedMessageResource::collection($this->messageService->getPinnedForUser($groupId, $request->user()->id));
     }
 
     /**

@@ -110,6 +110,9 @@ export function conversationReducer(state, action) {
       // Viewing older messages: only update the loaded ones (new ones come with "Jump to present")
       const known = state.messages.some((message) => message.id === action.message.id);
       if (state.hasNewer && !known) return { ...state, typing };
+      // An update of an older message that isn't loaded (e.g. someone pinned it): not ours to show
+      const oldest = state.messages[0];
+      if (!known && oldest && action.message.id < oldest.id) return { ...state, typing };
       return { ...state, messages: upsert(state.messages, [action.message]), typing };
     }
 
