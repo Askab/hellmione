@@ -119,4 +119,23 @@ describe('AppShell', () => {
     expect(row.style.getPropertyValue('--nameplate-image')).toBe('url("/api/files/30")');
     expect(screen.getByRole('link', { name: /storage/i })).not.toHaveClass('nameplate--has-image');
   });
+
+  it('shows my chosen status on my avatar', () => {
+    renderShell({ profile: { profile: { ...testProfile, status_id: 3, preferred_status_id: 3 } } });
+
+    const userBar = screen.getByRole('region', { name: /your account/i });
+    expect(within(userBar).getByRole('img', { name: 'Busy' })).toHaveStyle({ background: '#ff4d4d' });
+  });
+
+  it('shows Invisible to me while others see me offline', () => {
+    renderShell({ profile: { profile: { ...testProfile, status_id: 7, preferred_status_id: 4 } } });
+
+    expect(within(screen.getByRole('region', { name: /your account/i })).getByRole('img', { name: 'Invisible' })).toBeInTheDocument();
+  });
+
+  it('falls back to the visible status for old profiles', () => {
+    renderShell({ profile: { profile: { ...testProfile, status_id: 2, preferred_status_id: 0 } } });
+
+    expect(within(screen.getByRole('region', { name: /your account/i })).getByRole('img', { name: 'Away' })).toBeInTheDocument();
+  });
 });

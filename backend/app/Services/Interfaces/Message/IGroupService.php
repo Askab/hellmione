@@ -178,4 +178,9 @@ interface IGroupService
 
     /** Ids of the groups the user is a member of. */
     public function getGroupIdsByUserId(int $userId): array;
+
+    /**
+     * The private conversation (type conversation, exactly these two members); created when none exists.
+     */
+    public function getOrCreateConversation(int $userId, int $otherUserId): Group;
 }

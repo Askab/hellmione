@@ -8,10 +8,12 @@ import { fetchThemes } from '../src/api/themes';
 import App from '../src/App';
 import { AuthContext } from '../src/auth/AuthContext';
 
+import { fetchFriends, sendPresenceHeartbeat, sendPresenceLeave } from '../src/api/friends';
 vi.mock('../src/api/auth');
 vi.mock('../src/api/profile');
 vi.mock('../src/api/themes');
 vi.mock('../src/api/chat');
+vi.mock('../src/api/friends');
 vi.mock('../src/api/client', async (importOriginal) => ({
   ...(await importOriginal()),
   // RealtimeProvider asks for the websocket config; no websocket in tests
@@ -37,6 +39,9 @@ describe('App routing', () => {
     vi.mocked(fetchThemes).mockResolvedValue({ themes: [], active_theme_id: null });
     vi.mocked(fetchBorders).mockResolvedValue([]);
     vi.mocked(fetchGroups).mockResolvedValue([]);
+    vi.mocked(fetchFriends).mockResolvedValue({ friends: [], incoming: [], outgoing: [] });
+    vi.mocked(sendPresenceHeartbeat).mockResolvedValue(null);
+    vi.mocked(sendPresenceLeave).mockResolvedValue(null);
   });
 
   it('renders nothing while the session check is running', () => {

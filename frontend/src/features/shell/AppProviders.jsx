@@ -3,6 +3,7 @@ import { CustomEmojiProvider } from '../../components/emoji/CustomEmojiProvider'
 import { RealtimeProvider } from '../../realtime/RealtimeProvider';
 import { CallProvider } from '../call/CallProvider';
 import { GroupsProvider } from '../chat/GroupsProvider';
+import { FriendsProvider } from '../friends/FriendsProvider';
 import { ProfileProvider } from '../profile/ProfileProvider';
 import { ThemeProvider } from '../theme/ThemeProvider';
 
@@ -13,11 +14,13 @@ export default function AppProviders() {
       <ProfileProvider>
         <ThemeProvider>
           <GroupsProvider>
-            <CustomEmojiProvider>
-              <CallProvider>
-                <Outlet />
-              </CallProvider>
-            </CustomEmojiProvider>
+            <FriendsProvider>
+              <CustomEmojiProvider>
+                <CallProvider>
+                  <Outlet />
+                </CallProvider>
+              </CustomEmojiProvider>
+            </FriendsProvider>
           </GroupsProvider>
         </ThemeProvider>
       </ProfileProvider>

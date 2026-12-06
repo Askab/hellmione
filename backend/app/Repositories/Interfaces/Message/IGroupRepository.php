@@ -215,4 +215,9 @@ interface IGroupRepository extends ICommonRepository
 
     /** Ids of the groups the user is a member of. */
     public function getGroupIdsByUserId(int $userId): array;
+
+    /** The conversation (type 1) whose only members are these two users. */
+    public function findConversation(int $userId, int $otherUserId): ?Group;
+
+    public function createConversation(int $userId, int $otherUserId): Group;
 }

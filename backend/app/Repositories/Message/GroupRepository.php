@@ -686,4 +686,29 @@ class GroupRepository implements IGroupRepository
 
         return GroupsUsersConnection::where('user_id', $userId)->pluck('group_id')->map(fn ($id) => (int) $id)->all();
     }
+
+    public function findConversation(int $userId, int $otherUserId): ?Group
+    {
+        return Group::query()
+            ->where('type', GroupTypeEnum::CONVERSATION->value)
+            ->whereHas('members', fn ($query) => $query->where('groups_users_connections.user_id', $userId))
+            ->whereHas('members', fn ($query) => $query->where('groups_users_connections.user_id', $otherUserId))
+            ->has('members', '=', 2)
+            ->orderBy('id')
+            ->first();
+    }
+
+    public function createConversation(int $userId, int $otherUserId): Group
+    {
+        return DB::transaction(function () use ($userId, $otherUserId) {
+            // Conversations are shown as the other member: no name of their own
+            $group = Group::create(['creator_id' => $userId, 'type' => GroupTypeEnum::CONVERSATION->value, 'name' => '']);
+
+            foreach ([$userId, $otherUserId] as $memberId) {
+                GroupsUsersConnection::create(['group_id' => $group->id, 'user_id' => $memberId, 'joined_at' => now()]);
+            }
+
+            return $group;
+        });
+    }
 }

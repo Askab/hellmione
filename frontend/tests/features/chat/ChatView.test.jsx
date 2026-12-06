@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,12 +92,14 @@ describe('ChatView', () => {
   it('shows the group, its messages and members', async () => {
     const { groups } = renderChat();
 
-    expect(await screen.findByRole('heading', { name: 'Sörösdisznaj' })).toBeInTheDocument();
+    // The first test of the file also pays for loading the modules: allow more time
+    expect(await screen.findByRole('heading', { name: 'Sörösdisznaj' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('Awwww Yeah')).toBeInTheDocument();
     expect(screen.getByText('Megyek').closest('.message__content')).toHaveClass('is-own');
     expect(screen.getByRole('heading', { name: 'Members: 2 (Available: 1)' })).toBeInTheDocument();
+    // Marked read by an effect after the render
+    await waitFor(() => expect(groups.markReadLocally).toHaveBeenCalledWith(5));
     expect(markGroupRead).toHaveBeenCalledWith(5);
-    expect(groups.markReadLocally).toHaveBeenCalledWith(5);
   });
 
   it('groups consecutive messages of the same author', async () => {

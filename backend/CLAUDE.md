@@ -101,6 +101,18 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   latest pin first, `PinnedMessageResource`: + `pinned_by`, `pinned_at`). `message_reactions.emoji` is `utf8mb4_bin`:
   the default collation treats different emoji as equal.
   Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
+  Friends (`Api\User\FriendController`, `IFriendService`/`IFriendRepository`, users_users_connections):
+  `friends` (friends, incoming, outgoing – `FriendResource` with `status_text`), `friends/requests` (POST by
+  exact `email`; a request to someone who asked me accepts it), `…/{userId}/accept|decline`, DELETE
+  `friends/requests/{userId}` (cancel), DELETE `friends/{userId}`, POST `friends/{userId}/conversation`
+  (`IGroupService::getOrCreateConversation`). Every change sends `friend.updated` to both users.
+  Presence (`Api\User\PresenceController`, `IPresenceService`): each SPA tab POSTs `presence/heartbeat`
+  (`tab_id`, every 30 s) and `presence/leave` when closing; tabs live in the cache, `users.last_seen_at`
+  feeds `app:prune-presence` (every minute). `user_preferred_status_id` = chosen status,
+  `user_status_id` = what others see (Offline without a tab or when Invisible). PATCH `profile/status`
+  (`status_id` 1–6, `status_text`). `user.statusUpdated` `{ user_id, status_id, status_text }` goes to the
+  audience only (`IUserRepository::audienceIds()`: friends + group mates + self; self also gets
+  `preferred_status_id`).
   Voice calls (`Api\Voice\CallController`, `ICallService`, config `config/webrtc.php`): WebRTC mesh,
   state in the cache (`call:{groupId}`, `call_user:{userId}`, lock `call_lock:{groupId}`; participants
   without a heartbeat for `heartbeat_ttl` are dropped). `calls/active`, `groups/{id}/call`

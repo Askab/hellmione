@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import './Avatar.css';
 
-// Profile picture with optional decorative border and online dot.
+// Profile picture with optional decorative border and status dot (`status`: { color, label }).
 // `borderUrl` overrides the user's border (used for the border picker preview).
 // Missing images fall back to the user's initial / no border.
-export default function Avatar({ user, size = 44, borderUrl, showStatus = false, className = '' }) {
+export default function Avatar({ user, size = 44, borderUrl, status = null, className = '' }) {
   const [failedUrl, setFailedUrl] = useState(null);
   const [failedBorder, setFailedBorder] = useState(null);
 
@@ -25,7 +25,9 @@ export default function Avatar({ user, size = 44, borderUrl, showStatus = false,
       {border && border !== failedBorder && (
         <img className="avatar__border" src={border} alt="" onError={() => setFailedBorder(border)} />
       )}
-      {showStatus && <span className="avatar__status" aria-hidden="true" />}
+      {status && (
+        <span className="avatar__status" style={{ background: status.color }} title={status.label} role="img" aria-label={status.label} />
+      )}
     </span>
   );
 }

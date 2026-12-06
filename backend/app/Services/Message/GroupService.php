@@ -301,4 +301,10 @@ class GroupService implements IGroupService
 
         return $this->repository->getGroupIdsByUserId($userId);
     }
+
+    public function getOrCreateConversation(int $userId, int $otherUserId): Group
+    {
+        return $this->repository->findConversation($userId, $otherUserId)
+            ?? $this->repository->createConversation($userId, $otherUserId);
+    }
 }

@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\Message\GroupController;
 use App\Http\Controllers\Api\Message\GroupFileController;
 use App\Http\Controllers\Api\Message\MessageController;
 use App\Http\Controllers\Api\Realtime\RealtimeController;
+use App\Http\Controllers\Api\User\FriendController;
+use App\Http\Controllers\Api\User\PresenceController;
 use App\Http\Controllers\Api\User\ProfileController;
 use App\Http\Controllers\Api\Voice\CallController;
 use Illuminate\Support\Facades\Route;
@@ -71,6 +73,24 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Each limit has its own prefix: unnamed throttles share one counter per user otherwise
+
+    // Friends window
+    Route::middleware('throttle:120,1,friends:')->group(function () {
+        Route::get('/friends', [FriendController::class, 'index']);
+        Route::post('/friends/requests', [FriendController::class, 'store'])->middleware('throttle:20,1,friend-requests:');
+        Route::post('/friends/requests/{userId}/accept', [FriendController::class, 'accept'])->whereNumber('userId');
+        Route::post('/friends/requests/{userId}/decline', [FriendController::class, 'decline'])->whereNumber('userId');
+        Route::delete('/friends/requests/{userId}', [FriendController::class, 'cancel'])->whereNumber('userId');
+        Route::delete('/friends/{userId}', [FriendController::class, 'destroy'])->whereNumber('userId');
+        Route::post('/friends/{userId}/conversation', [FriendController::class, 'conversation'])->whereNumber('userId');
+    });
+
+    // Presence (every open tab) and the chosen status / personal message
+    Route::middleware('throttle:60,1,presence:')->group(function () {
+        Route::post('/presence/heartbeat', [PresenceController::class, 'heartbeat']);
+        Route::post('/presence/leave', [PresenceController::class, 'leave']);
+        Route::patch('/profile/status', [PresenceController::class, 'update']);
+    });
 
     // GIF picker (Klipy)
     Route::middleware('throttle:120,1,gifs:')->group(function () {

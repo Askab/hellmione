@@ -87,6 +87,13 @@
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
 
+- Friends (`features/friends/`): `FriendsProvider` (in `AppProviders`: friends + requests, live via
+  `friend.updated` / `user.statusUpdated`, `setMyStatus()`; also runs `usePresence()` – heartbeats per tab,
+  goodbye on `pagehide`) and `useFriends()`. `FriendsButton` (header, badge = incoming requests) opens
+  `FriendsModal` – MSN-style: my card (nameplate, `StatusPicker`, `PersonalMessage` = `status_text`),
+  search, `AddFriendForm` (exact email), collapsible `FriendSection`s (Friend requests / Available / Offline /
+  Sent requests) of `FriendRow`s; double-click or Enter opens the private conversation, right click the menu.
+  Profile has `status_id` (what others see) and `preferred_status_id` (what I chose).
 - Pinned messages (`features/chat/pins/`): `PinnedMessagesButton` in the chat header opens a dropdown
   (`usePinnedMessages()` – loaded when opened, reloaded on pin/edit/delete events) with Jump and Unpin.
   Search hits and pins share `MessagePreview`.

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuthContext } from '../../src/auth/AuthContext';
 import { CustomEmojiContext } from '../../src/components/emoji/CustomEmojiContext';
 import { CallContext, CallLevelsContext } from '../../src/features/call/CallContext';
+import { FriendsContext } from '../../src/features/friends/FriendsContext';
 import { GroupsContext } from '../../src/features/chat/GroupsContext';
 import { ProfileContext } from '../../src/features/profile/ProfileContext';
 import { RealtimeContext } from '../../src/realtime/RealtimeContext';
@@ -29,7 +30,7 @@ export const testProfile = {
 // Override any context value; returns the contexts so tests can assert calls.
 export function renderWithProviders(
   element,
-  { path = '/', url = path, auth = {}, profile = {}, theme = {}, groups = {}, customEmojis = [], call = {}, routes = null } = {},
+  { path = '/', url = path, auth = {}, profile = {}, theme = {}, groups = {}, customEmojis = [], call = {}, friends = {}, routes = null } = {},
 ) {
   const authValue = { user: { id: 1, name: 'Santy' }, status: 'ready', login: vi.fn(), logout: vi.fn(), ...auth };
   const profileValue = {
@@ -86,6 +87,21 @@ export function renderWithProviders(
     stopWatching: vi.fn(),
     ...call,
   };
+  const friendsValue = {
+    status: 'ready',
+    friends: [],
+    incoming: [],
+    outgoing: [],
+    reload: vi.fn(),
+    request: vi.fn(),
+    accept: vi.fn(),
+    decline: vi.fn(),
+    cancel: vi.fn(),
+    remove: vi.fn(),
+    openConversation: vi.fn(),
+    setMyStatus: vi.fn(),
+    ...friends,
+  };
   // Emit realtime events in tests with `realtime.bus.emit(type, data)`
   const realtimeValue = { bus: new EventBus(), echo: null, status: 'connected' };
 
@@ -96,6 +112,7 @@ export function renderWithProviders(
           <ThemeContext value={themeValue}>
             <GroupsContext value={groupsValue}>
               <CustomEmojiContext value={emojiValue}>
+                <FriendsContext value={friendsValue}>
                 <CallContext value={callValue}>
                   <CallLevelsContext value={{ speaking: callValue.speaking, quality: callValue.quality }}>
                     <MemoryRouter initialEntries={[url]}>
@@ -106,6 +123,7 @@ export function renderWithProviders(
                     </MemoryRouter>
                   </CallLevelsContext>
                 </CallContext>
+                </FriendsContext>
               </CustomEmojiContext>
             </GroupsContext>
           </ThemeContext>
@@ -123,6 +141,7 @@ export function renderWithProviders(
     realtime: realtimeValue,
     customEmojis: emojiValue,
     call: callValue,
+    friends: friendsValue,
   };
 }
 

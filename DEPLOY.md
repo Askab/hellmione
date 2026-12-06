@@ -60,7 +60,8 @@ SPA_ROOT=/absolute/path/to/frontend/dist php artisan octane:frankenphp --caddyfi
 
 `SPA_ROOT` defaults to `../frontend/dist` (relative to `backend/`).
 
-Scheduled tasks (expired group mutes every minute, unsent chat attachments hourly) need the
+Scheduled tasks (expired group mutes and presence – users whose tabs went silent – every minute,
+unsent chat attachments hourly) need the
 Laravel scheduler – a cron entry on the server:
 
 ```cron

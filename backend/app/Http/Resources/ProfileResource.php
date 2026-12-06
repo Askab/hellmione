@@ -27,6 +27,8 @@ class ProfileResource extends JsonResource
             'title' => $this->title,
             'status_text' => $this->status_text,
             'status_id' => (int) $this->user_status_id,
+            // What the user chose (e.g. Invisible, which others see as Offline)
+            'preferred_status_id' => (int) $this->user_preferred_status_id,
             'avatar_url' => FileUrl::for($this->profilePicture?->file_id),
             'cover_url' => FileUrl::for($this->coverPicture?->file_id),
             'nameplate_url' => FileUrl::for($this->nameplate?->file_id),

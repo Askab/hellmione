@@ -10,12 +10,13 @@ import {
   MicIcon,
   MicOffIcon,
   PlusIcon,
-  UserPlusIcon,
   UsersIcon,
 } from '../../components/icons';
 import { useCall } from '../call/useCall';
 import VoiceStatus from '../call/VoiceStatus';
 import GroupList from '../chat/GroupList';
+import { statusOf } from '../chat/statuses';
+import FriendsButton from '../friends/FriendsButton';
 import { useProfile } from '../profile/useProfile';
 import SettingsModal from '../settings/SettingsModal';
 import './AppShell.css';
@@ -35,9 +36,7 @@ export default function AppShell() {
       <header className="app-header">
         <span className="app-header__logo">Hellmione</span>
         <nav className="app-header__actions" aria-label="Main">
-          <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Friends">
-            <UserPlusIcon />
-          </button>
+          <FriendsButton />
           <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Groups">
             <UsersIcon />
           </button>
@@ -67,7 +66,8 @@ export default function AppShell() {
           <section className="user-bar" aria-label="Your account">
             {profile && (
               <NameplateBanner url={profile.nameplate_url} className="user-bar__plate">
-                <Avatar user={profile} size={44} showStatus />
+                {/* My chosen status (Invisible shows as such to me) */}
+                <Avatar user={profile} size={44} status={statusOf(profile.preferred_status_id || profile.status_id)} />
                 <span className="user-bar__identity">
                   <UserName user={profile} className="user-bar__name" />
                   {profile.title && <span className="user-bar__title">{profile.title}</span>}

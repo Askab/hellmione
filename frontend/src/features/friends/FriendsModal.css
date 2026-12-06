@@ -1,0 +1,520 @@
+.friends-button {
+  position: relative;
+}
+
+.friends-button__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid #0c0f12;
+  border-radius: 10px;
+  background: #ff4d4d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+.friends-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* A tall, narrow window like the Messenger contact list */
+.friends-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  height: min(100%, 720px);
+  border: 1.5px solid var(--accent-soft, rgba(46, 230, 46, 0.55));
+  border-radius: 14px;
+  background: linear-gradient(180deg, #172025 0%, #11161a 100%);
+  box-shadow: 0 0 24px var(--accent-glow, rgba(46, 230, 46, 0.25)), 0 16px 48px rgba(0, 0, 0, 0.6);
+  color: var(--text, #eef2f4);
+  overflow: hidden;
+}
+
+.friends-modal:focus {
+  outline: none;
+}
+
+.friends-modal__titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  background: rgba(10, 13, 16, 0.6);
+}
+
+.friends-modal__titlebar h2 {
+  margin: 0;
+  color: var(--accent, #2ee62e);
+  font-size: 16px;
+  text-shadow: 0 0 10px var(--accent-glow, rgba(46, 230, 46, 0.35));
+}
+
+/* My card */
+.friends-me {
+  margin: 12px 12px 0;
+  border-radius: 12px;
+}
+
+.friends-me .nameplate__content {
+  gap: 14px;
+  padding: 12px 14px;
+}
+
+.friends-me .avatar {
+  border-radius: 10px;
+}
+
+/* Fixed parts of the window; only the contact list shrinks and scrolls */
+.friends-modal__titlebar,
+.friends-me,
+.friends-modal__toolbar,
+.add-friend,
+.friends-modal__error,
+.friends-modal__tip {
+  flex-shrink: 0;
+}
+
+.friends-me__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.friends-me__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.friends-me__name {
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(10, 13, 16, 0.8);
+}
+
+.status-picker {
+  position: relative;
+}
+
+.status-picker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted, #c9d0d5);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.status-picker__button:hover,
+.status-picker__button[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text, #eef2f4);
+}
+
+.status-picker__menu {
+  position: fixed;
+  z-index: 960;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 10px;
+  background: #111418;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.status-picker__menu button,
+.friends-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.status-picker__menu button:hover,
+.status-picker__menu button:focus-visible,
+.friends-menu button:hover,
+.friends-menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+  outline: none;
+}
+
+.personal-message {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  font-style: italic;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.personal-message:hover {
+  border-color: var(--line, rgba(154, 163, 171, 0.35));
+}
+
+.personal-message.is-empty {
+  color: var(--muted, #9aa3ab);
+}
+
+.personal-message__input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--accent, #2ee62e);
+  border-radius: 6px;
+  background: rgba(10, 13, 16, 0.8);
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.personal-message__error {
+  color: #ff8a7a;
+  font-size: 12px;
+}
+
+/* Search and add */
+.friends-modal__toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+
+.friends-modal__search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.75);
+  color: var(--muted, #9aa3ab);
+}
+
+.friends-modal__search:focus-within {
+  border-color: var(--accent, #2ee62e);
+}
+
+.friends-modal__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+  outline: none;
+}
+
+.friends-modal__add {
+  width: 38px;
+  height: 38px;
+}
+
+.friends-modal__add.is-open {
+  filter: brightness(1.2);
+}
+
+.add-friend {
+  margin: 0 12px 8px;
+  padding: 10px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.2));
+  border-radius: 10px;
+  background: rgba(10, 13, 16, 0.55);
+}
+
+.add-friend label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+}
+
+.add-friend__row {
+  display: flex;
+  gap: 8px;
+}
+
+.add-friend__row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.3));
+  border-radius: 8px;
+  background: rgba(10, 13, 16, 0.8);
+  color: var(--text, #eef2f4);
+  font: inherit;
+}
+
+.add-friend__row .pill-button {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.add-friend__error,
+.friends-modal__error {
+  margin: 6px 0 0;
+  color: #ff8a7a;
+  font-size: 13px;
+}
+
+.friends-modal__error {
+  margin: 0 14px 8px;
+}
+
+.add-friend__notice {
+  margin: 6px 0 0;
+  color: var(--accent, #2ee62e);
+  font-size: 13px;
+}
+
+/* Contact list */
+.friends-modal__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+}
+
+.friend-section__title {
+  margin: 6px 0 2px;
+  font-size: 14px;
+}
+
+.friend-section__title button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent, #2ee62e);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friend-section__title button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.friend-section__title svg {
+  transition: transform 0.15s ease;
+}
+
+.friend-section__title svg.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.friend-section__count {
+  color: var(--muted, #9aa3ab);
+  font-weight: 400;
+}
+
+.friend-section__list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-row {
+  border-radius: 8px;
+  cursor: default;
+}
+
+.friend-row:hover .nameplate,
+.friend-row:focus-visible .nameplate {
+  box-shadow: inset 0 0 0 1px var(--accent-soft, rgba(46, 230, 46, 0.55));
+}
+
+.friend-row:focus-visible {
+  outline: 2px solid var(--accent, #2ee62e);
+  outline-offset: 1px;
+}
+
+.friend-row__plate .nameplate__content {
+  gap: 8px;
+  padding: 5px 8px;
+}
+
+.friend-row.is-offline .friend-row__avatar,
+.friend-row.is-offline .friend-row__name {
+  opacity: 0.55;
+}
+
+.friend-row__avatar {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.friend-row__dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+}
+
+.friend-row__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-row__name {
+  font-weight: 700;
+}
+
+.friend-row__status {
+  color: var(--muted, #9aa3ab);
+  font-size: 13px;
+}
+
+.friend-row__message {
+  color: var(--muted, #b4bcc3);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.friend-row__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.friend-row__accept,
+.friend-row__decline {
+  display: inline-grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.friend-row__accept {
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+}
+
+.friend-row__decline {
+  padding: 0 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text, #eef2f4);
+}
+
+.friend-row__decline:hover {
+  background: #d93636;
+  color: #fff;
+}
+
+.friends-modal__hint {
+  margin: 20px 12px;
+  color: var(--muted, #9aa3ab);
+  text-align: center;
+}
+
+.friends-modal__tip {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line, rgba(154, 163, 171, 0.16));
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+}
+
+.friends-menu {
+  position: fixed;
+  z-index: 950;
+  min-width: 170px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 10px;
+  background: #111418;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.friends-menu .is-danger {
+  color: #ff6b5c;
+}
+
+.friends-modal button:focus-visible,
+.friends-modal input:focus-visible {
+  outline: 2px solid var(--accent, #2ee62e);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friend-section__title svg {
+    transition: none;
+  }
+}
