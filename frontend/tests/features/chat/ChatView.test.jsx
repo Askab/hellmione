@@ -775,4 +775,34 @@ describe('ChatView', () => {
       expect(await within(popover).findByText('Awwww Yeah')).toBeInTheDocument();
     });
   });
+
+  describe('group management', () => {
+    it('opens the group settings from the header', async () => {
+      renderChat();
+      await screen.findByText('Megyek');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Group settings' }));
+
+      expect(screen.getByRole('dialog', { name: /Group settings — Sörösdisznaj/ })).toBeInTheDocument();
+    });
+
+    it('goes home with a notice when I am removed from the group', async () => {
+      const { realtime } = renderChat();
+      await screen.findByText('Megyek');
+
+      act(() => realtime.bus.emit('group.removed', { group_id: 5 }));
+
+      expect(await screen.findByText('route:/')).toBeInTheDocument();
+    });
+
+    it('refreshes the group when it changes', async () => {
+      const { realtime } = renderChat();
+      await screen.findByText('Megyek');
+      vi.mocked(fetchGroup).mockResolvedValue({ ...GROUP, name: 'Renamed', name_html: 'Renamed' });
+
+      act(() => realtime.bus.emit('group.updated', { group_id: 5 }));
+
+      expect(await screen.findByRole('heading', { name: 'Renamed' })).toBeInTheDocument();
+    });
+  });
 });

@@ -107,3 +107,93 @@
   background: #ff4d4d;
   color: #fff;
 }
+
+/* Muted conversations fade a little */
+.group-list li.is-muted .group-list__text,
+.group-list li.is-muted .avatar {
+  opacity: 0.6;
+}
+
+.group-list__muted {
+  color: var(--muted, #9aa3ab);
+}
+
+/* Right-click menu of a conversation */
+.group-menu {
+  position: fixed;
+  z-index: 950;
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line, rgba(154, 163, 171, 0.25));
+  border-radius: 10px;
+  background: #111418;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.group-menu button {
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text, #eef2f4);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-menu button:hover,
+.group-menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent, #2ee62e) 22%, transparent);
+  outline: none;
+}
+
+.group-menu .group-menu__sub {
+  padding-left: 22px;
+}
+
+.group-menu .is-danger {
+  color: #ff6b5c;
+}
+
+.group-menu__heading {
+  padding: 6px 10px 2px;
+  color: var(--muted, #9aa3ab);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* "Groups" / "Chats" filter */
+.conversation-filter {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(10, 13, 16, 0.6);
+}
+
+.conversation-filter__option {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted, #9aa3ab);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.conversation-filter__option:hover {
+  color: var(--text, #eef2f4);
+}
+
+.conversation-filter__option.is-active {
+  background: var(--accent, #2ee62e);
+  color: #0b130b;
+}

@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\Interfaces\Common\IHtmlSanitizerService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -46,8 +47,11 @@ class GroupSummaryResource extends JsonResource
             'member_count' => (int) ($this->members_count ?? $this->members?->count() ?? 0),
             'unread_count' => (int) ($this->unread_count ?? 0),
             'unread_mentions_count' => (int) ($this->unread_mentions_count ?? 0),
+            // Groups have an owner (who edits it and removes members)
+            'owner_id' => $isConversation ? null : (int) $this->creator_id,
             'pinned' => $this->pinned_at !== null,
             'muted' => $this->muted_until !== null && now()->lt($this->muted_until),
+            'muted_until' => $this->muted_until !== null && now()->lt($this->muted_until) ? Carbon::parse($this->muted_until)->toIso8601String() : null,
             'last_message' => $latest ? [
                 'id' => $latest->id,
                 'author_name' => $latest->relationLoaded('author') ? $latest->author?->name : null,

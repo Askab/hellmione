@@ -220,4 +220,23 @@ interface IGroupRepository extends ICommonRepository
     public function findConversation(int $userId, int $otherUserId): ?Group;
 
     public function createConversation(int $userId, int $otherUserId): Group;
+
+    /** Creates a group (type group) with its owner and members, joined now. */
+    public function createGroup(int $ownerId, array $data, array $memberIds): Group;
+
+    /** Adds members (joined now); users who are members already are skipped. */
+    public function addMembers(int $groupId, array $userIds): void;
+
+    /** Member ids, the earliest joined first. */
+    public function memberIdsByJoining(int $groupId): array;
+
+    /** name / title of a group */
+    public function updateDetails(int $groupId, array $data): void;
+
+    public function setOwner(int $groupId, int $userId): void;
+
+    /** The user's own settings of a group: muted_until, pinned_at, last_deleted_at. */
+    public function updateMemberSettings(int $groupId, int $userId, array $settings): void;
+
+    public function removeProfilePicture(int $groupId): void;
 }

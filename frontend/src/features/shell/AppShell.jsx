@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import Avatar from '../../components/Avatar';
 import NameplateBanner from '../../components/NameplateBanner';
@@ -9,14 +10,14 @@ import {
   HeadphonesOffIcon,
   MicIcon,
   MicOffIcon,
-  PlusIcon,
-  UsersIcon,
 } from '../../components/icons';
 import { useCall } from '../call/useCall';
 import VoiceStatus from '../call/VoiceStatus';
 import GroupList from '../chat/GroupList';
 import { statusOf } from '../chat/statuses';
 import FriendsButton from '../friends/FriendsButton';
+import ConversationFilter from '../groups/ConversationFilter';
+import CreateGroupButton from '../groups/CreateGroupButton';
 import { useProfile } from '../profile/useProfile';
 import SettingsModal from '../settings/SettingsModal';
 import './AppShell.css';
@@ -30,6 +31,7 @@ export default function AppShell() {
   const { muted, deafened, toggleMute, toggleDeafen } = useCall();
   const { groupId, page } = useParams();
   const basePath = groupId ? `/groups/${groupId}` : '';
+  const [listFilter, setListFilter] = useState('all'); // all | groups | chats
 
   return (
     <div className="app-shell">
@@ -37,9 +39,7 @@ export default function AppShell() {
         <span className="app-header__logo">Hellmione</span>
         <nav className="app-header__actions" aria-label="Main">
           <FriendsButton />
-          <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Groups">
-            <UsersIcon />
-          </button>
+          <CreateGroupButton />
           <button type="button" className="square-button" disabled title={COMING_SOON} aria-label="Files">
             <FileIcon />
           </button>
@@ -49,16 +49,11 @@ export default function AppShell() {
       <div className="app-body">
         <aside className="app-sidebar" aria-label="Conversations">
           <div className="app-sidebar__actions">
-            <button type="button" className="pill-button" disabled title={COMING_SOON}>
-              <UsersIcon /> Groups
-            </button>
-            <button type="button" className="pill-button" disabled title={COMING_SOON}>
-              <PlusIcon /> Create group
-            </button>
+            <ConversationFilter value={listFilter} onChange={setListFilter} />
           </div>
 
           <nav className="app-sidebar__list" aria-label="Conversation list">
-            <GroupList />
+            <GroupList filter={listFilter} />
           </nav>
 
           <VoiceStatus />

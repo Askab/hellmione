@@ -122,6 +122,9 @@ export function conversationReducer(state, action) {
     case 'groupUpdated':
       return { ...state, group: action.group };
 
+    case 'removedFromGroup':
+      return { ...state, removed: true };
+
     case 'memberStatus':
       if (!state.group) return state;
       return {

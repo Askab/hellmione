@@ -87,6 +87,12 @@
   `MediaManager`, `AudioMixer` (Web Audio: volume, deafen, levels), `speaking.js`,
   `connectionQuality.js`; tested with `rtc/fakes.js`. `CallProvider` takes `factories` for tests.
 
+- Groups (`features/groups/`): `CreateGroupButton` (app header) → `CreateGroupModal` (name, subtitle,
+  picture, `FriendPicker`); `GroupSettingsButton` (chat header ⚙) → `GroupSettingsModal` (sidebar:
+  Overview – owner edits, Members – owner removes / anyone invites friends, Notifications – mute & pin,
+  Privacy – clear my history & leave; private chats: the last two). Conversation list: `ConversationFilter`
+  (Groups / Chats) and `GroupContextMenu` on right click (mark read, pin, mute, leave). `group.updated`
+  refreshes the open conversation, `group.removed` sends me home with a notice (`ChatHome`).
 - Friends (`features/friends/`): `FriendsProvider` (in `AppProviders`: friends + requests, live via
   `friend.updated` / `user.statusUpdated`, `setMyStatus()`; also runs `usePresence()` – heartbeats per tab,
   goodbye on `pagehide`) and `useFriends()`. `FriendsButton` (header, badge = incoming requests) opens

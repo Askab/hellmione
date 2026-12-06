@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import Avatar from '../../components/Avatar';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
@@ -9,6 +9,7 @@ import { useCall } from '../call/useCall';
 import { deleteAttachment } from '../../api/attachments';
 import { useAttachmentUploads } from './attachments/useAttachmentUploads';
 import Composer from './Composer';
+import GroupSettingsButton from '../groups/GroupSettingsButton';
 import GroupFilesButton from './files/GroupFilesButton';
 import PinnedMessagesButton from './pins/PinnedMessagesButton';
 import MessageSearchBox from './search/MessageSearchBox';
@@ -52,6 +53,14 @@ function Conversation({ groupId }) {
   const members = useMemo(() => group?.members ?? [], [group]);
   const [searchText, setSearchText] = useState('');
   const search = useMessageSearch(groupId, members);
+  const navigate = useNavigate();
+
+  // Removed from the group (or left it in another tab)
+  useEffect(() => {
+    if (conversation.removed) {
+      navigate('/', { replace: true, state: { notice: `You are no longer a member of ${group?.name ?? 'this group'}.` } });
+    }
+  }, [conversation.removed, group, navigate]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -216,6 +225,7 @@ function Conversation({ groupId }) {
             <PinnedMessagesButton groupId={groupId} onJump={jumpToMessage} onUnpin={unpinMessage} />
             <GroupFilesButton groupId={groupId} groupName={group.name} />
             <CallButton groupId={groupId} />
+            <GroupSettingsButton group={group} userId={user?.id} onLeft={() => navigate('/')} />
             <MessageSearchBox
               members={members}
               value={searchText}

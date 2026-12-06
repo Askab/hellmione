@@ -101,6 +101,15 @@ Unauthenticated JSON requests get 401; browsers are redirected to `/login` (the 
   latest pin first, `PinnedMessageResource`: + `pinned_by`, `pinned_at`). `message_reactions.emoji` is `utf8mb4_bin`:
   the default collation treats different emoji as equal.
   Other: `push-subscription` (web push), `proxy/image` (allowlisted link-preview images).
+  Groups (`Api\Message\GroupManagementController`, `IGroupManagementService`): POST `groups` (name, title,
+  `user_ids` – friends only, max 50 members), PATCH `groups/{id}`, POST/DELETE `groups/{id}/picture`,
+  POST `groups/{id}/members`, DELETE `groups/{id}/members/{userId}`, POST `groups/{id}/leave`; my own
+  settings: PUT `groups/{id}/mute` (`minutes` 15|60|480|1440, null = until turned on, 0 = unmute), PUT
+  `groups/{id}/pin`, POST `groups/{id}/clear` (my `last_deleted_at`). Roles: the owner (`creator_id`,
+  `owner_id` in the resources) edits and removes members; any member invites friends; when the owner
+  leaves, the earliest joined member becomes the owner. Joined/left/kicked system messages (one each);
+  `group.updated` to the members, `group.removed` to whoever was removed / left. Private conversations
+  only have the own settings.
   Friends (`Api\User\FriendController`, `IFriendService`/`IFriendRepository`, users_users_connections):
   `friends` (friends, incoming, outgoing – `FriendResource` with `status_text`), `friends/requests` (POST by
   exact `email`; a request to someone who asked me accepts it), `…/{userId}/accept|decline`, DELETE

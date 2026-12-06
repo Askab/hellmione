@@ -74,6 +74,20 @@ export function useConversation(groupId) {
     dispatch({ type: 'typing', userId: data.user_id, name: data.user_name, until: Date.now() + TYPING_VISIBLE_MS });
   });
 
+  // Name, picture or members changed
+  useRealtimeEvent('group.updated', (data) => {
+    if (!isThisGroup(data)) return;
+    chatApi
+      .fetchGroup(groupId)
+      .then((group) => dispatch({ type: 'groupUpdated', group }))
+      .catch(() => {});
+  });
+
+  // I was removed from it (or left in another tab)
+  useRealtimeEvent('group.removed', (data) => {
+    if (isThisGroup(data)) dispatch({ type: 'removedFromGroup' });
+  });
+
   useRealtimeEvent('user.statusUpdated', (data) => {
     dispatch({ type: 'memberStatus', userId: data.user_id, statusId: data.status_id });
   });

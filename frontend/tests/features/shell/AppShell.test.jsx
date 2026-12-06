@@ -1,13 +1,17 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { markGroupRead } from '../../../src/api/chat';
+import { leaveGroup, muteGroup, pinGroup } from '../../../src/api/groups';
 import { fetchBorders } from '../../../src/api/profile';
 import { renderWithProviders, testProfile } from '../../support/renderWithProviders';
 import ChatHome from '../../../src/features/chat/ChatHome';
 import AppShell from '../../../src/features/shell/AppShell';
 
 vi.mock('../../../src/api/profile');
+vi.mock('../../../src/api/groups');
+vi.mock('../../../src/api/chat');
 
 const GROUPS = [
   {
@@ -137,5 +141,77 @@ describe('AppShell', () => {
     renderShell({ profile: { profile: { ...testProfile, status_id: 2, preferred_status_id: 0 } } });
 
     expect(within(screen.getByRole('region', { name: /your account/i })).getByRole('img', { name: 'Away' })).toBeInTheDocument();
+  });
+
+  describe('conversation list', () => {
+    const CHAT = { ...GROUPS[0], id: 6, type: 'conversation', name: 'Leon', name_html: 'Leon', unread_count: 0 };
+    const MUTED = { ...GROUPS[0], id: 7, name: 'Quiet', name_html: 'Quiet', muted: true, unread_count: 0 };
+
+    it('filters to groups or chats, clicking again shows all', async () => {
+      renderShell({ groups: { groups: [GROUPS[0], CHAT] } });
+      const list = screen.getByRole('navigation', { name: 'Conversation list' });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
+      expect(within(list).queryByRole('link', { name: /storage/i })).not.toBeInTheDocument();
+      expect(within(list).getByRole('link', { name: /leon/i })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Groups' }));
+      expect(screen.getByRole('button', { name: 'Groups' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(list).queryByRole('link', { name: /leon/i })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Groups' }));
+      expect(within(list).getAllByRole('link')).toHaveLength(2);
+    });
+
+    it('marks muted conversations', () => {
+      renderShell({ groups: { groups: [MUTED] } });
+      expect(screen.getByRole('img', { name: 'Muted' })).toBeInTheDocument();
+    });
+
+    it('has a right-click menu: mark as read, pin, mute, leave', async () => {
+      vi.mocked(markGroupRead).mockResolvedValue(null);
+      vi.mocked(pinGroup).mockResolvedValue(null);
+      vi.mocked(muteGroup).mockResolvedValue(null);
+      vi.mocked(leaveGroup).mockResolvedValue(null);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { groups } = renderShell({ groups: { groups: GROUPS } });
+      const row = () => screen.getByRole('link', { name: /storage/i }).closest('li');
+
+      fireEvent.contextMenu(row());
+      await userEvent.click(within(screen.getByRole('menu', { name: 'Actions for Storage' })).getByRole('menuitem', { name: 'Mark as read' }));
+      expect(markGroupRead).toHaveBeenCalledWith(5);
+      expect(groups.markReadLocally).toHaveBeenCalledWith(5);
+
+      fireEvent.contextMenu(row());
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Pin to top' }));
+      expect(pinGroup).toHaveBeenCalledWith(5, true);
+
+      fireEvent.contextMenu(row());
+      await userEvent.click(screen.getByRole('menuitem', { name: 'For 1 hour' }));
+      expect(muteGroup).toHaveBeenCalledWith(5, 60);
+
+      fireEvent.contextMenu(row());
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Leave group' }));
+      expect(window.confirm).toHaveBeenCalledWith('Leave Storage?');
+      expect(leaveGroup).toHaveBeenCalledWith(5);
+      expect(groups.reload).toHaveBeenCalled();
+    });
+
+    it('private chats cannot be left from the menu', () => {
+      renderShell({ groups: { groups: [CHAT] } });
+
+      fireEvent.contextMenu(screen.getByRole('link', { name: /leon/i }).closest('li'));
+
+      expect(screen.queryByRole('menuitem', { name: 'Leave group' })).not.toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Pin to top' })).toBeInTheDocument();
+    });
+
+    it('has a Create group button in the header', async () => {
+      renderShell();
+
+      await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Create group' }));
+
+      expect(screen.getByRole('dialog', { name: 'Create group' })).toBeInTheDocument();
+    });
   });
 });

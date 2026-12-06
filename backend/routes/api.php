@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\File\AttachmentController;
 use App\Http\Controllers\Api\File\FileController;
 use App\Http\Controllers\Api\Message\GroupController;
 use App\Http\Controllers\Api\Message\GroupFileController;
+use App\Http\Controllers\Api\Message\GroupManagementController;
 use App\Http\Controllers\Api\Message\MessageController;
 use App\Http\Controllers\Api\Realtime\RealtimeController;
 use App\Http\Controllers\Api\User\FriendController;
@@ -56,6 +57,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/groups', [GroupController::class, 'index']);
         Route::get('/groups/{id}', [GroupController::class, 'show'])->whereNumber('id');
         Route::post('/groups/{id}/read', [GroupController::class, 'markRead'])->whereNumber('id');
+        // Running groups (owner / member) and my own settings of a conversation
+        Route::post('/groups', [GroupManagementController::class, 'store'])->middleware('throttle:20,1,group-create:');
+        Route::patch('/groups/{id}', [GroupManagementController::class, 'update'])->whereNumber('id');
+        Route::post('/groups/{id}/picture', [GroupManagementController::class, 'updatePicture'])->whereNumber('id');
+        Route::delete('/groups/{id}/picture', [GroupManagementController::class, 'destroyPicture'])->whereNumber('id');
+        Route::post('/groups/{id}/members', [GroupManagementController::class, 'addMembers'])->whereNumber('id');
+        Route::delete('/groups/{id}/members/{userId}', [GroupManagementController::class, 'removeMember'])->whereNumber(['id', 'userId']);
+        Route::post('/groups/{id}/leave', [GroupManagementController::class, 'leave'])->whereNumber('id');
+        Route::put('/groups/{id}/mute', [GroupManagementController::class, 'mute'])->whereNumber('id');
+        Route::put('/groups/{id}/pin', [GroupManagementController::class, 'pin'])->whereNumber('id');
+        Route::post('/groups/{id}/clear', [GroupManagementController::class, 'clear'])->whereNumber('id');
         Route::post('/groups/{id}/typing', [GroupController::class, 'typing'])->whereNumber('id')->middleware('throttle:30,1,typing:');
 
         Route::get('/groups/{groupId}/messages', [MessageController::class, 'index'])->whereNumber('groupId');

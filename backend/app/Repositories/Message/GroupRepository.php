@@ -711,4 +711,69 @@ class GroupRepository implements IGroupRepository
             return $group;
         });
     }
+
+    public function createGroup(int $ownerId, array $data, array $memberIds): Group
+    {
+        return DB::transaction(function () use ($ownerId, $data, $memberIds) {
+            $group = Group::create([
+                'creator_id' => $ownerId,
+                'type' => GroupTypeEnum::GROUP->value,
+                'name' => $data['name'],
+                'title' => $data['title'] ?? null,
+            ]);
+
+            $this->addMembers($group->id, array_merge([$ownerId], $memberIds));
+
+            return $group;
+        });
+    }
+
+    public function addMembers(int $groupId, array $userIds): void
+    {
+        $existing = GroupsUsersConnection::where('group_id', $groupId)->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+
+        foreach (array_unique(array_map('intval', $userIds)) as $userId) {
+            if (! in_array($userId, $existing, true)) {
+                GroupsUsersConnection::create(['group_id' => $groupId, 'user_id' => $userId, 'joined_at' => now()]);
+            }
+        }
+    }
+
+    public function memberIdsByJoining(int $groupId): array
+    {
+        return GroupsUsersConnection::where('group_id', $groupId)
+            // Rows without a join date (old data) by their id
+            ->orderByRaw('joined_at IS NULL, joined_at, id')
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    public function updateDetails(int $groupId, array $data): void
+    {
+        $changes = array_intersect_key($data, array_flip(['name', 'title']));
+
+        if ($changes !== []) {
+            Group::whereKey($groupId)->update($changes);
+        }
+    }
+
+    public function setOwner(int $groupId, int $userId): void
+    {
+        Group::whereKey($groupId)->update(['creator_id' => $userId]);
+    }
+
+    public function updateMemberSettings(int $groupId, int $userId, array $settings): void
+    {
+        $changes = array_intersect_key($settings, array_flip(['muted_until', 'pinned_at', 'last_deleted_at']));
+
+        if ($changes !== []) {
+            GroupsUsersConnection::where('group_id', $groupId)->where('user_id', $userId)->update($changes);
+        }
+    }
+
+    public function removeProfilePicture(int $groupId): void
+    {
+        Group::find($groupId)?->profilePicture()->delete();
+    }
 }

@@ -49,6 +49,7 @@ export function GroupsProvider({ children }) {
   useRealtimeEvent('message.deleted', scheduleReload);
   useRealtimeEvent('message.seenAt', scheduleReload);
   useRealtimeEvent('group.updated', scheduleReload);
+  useRealtimeEvent('group.removed', scheduleReload);
 
   // Clear the badge right away when a conversation is opened
   const markReadLocally = useCallback((groupId) => {

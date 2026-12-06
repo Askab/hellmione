@@ -1,6 +1,10 @@
-import { NavLink } from 'react-router';
+import { useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router';
+import * as chatApi from '../../api/chat';
+import * as groupsApi from '../../api/groups';
 import Avatar from '../../components/Avatar';
-import { UsersIcon, VolumeIcon } from '../../components/icons';
+import { BellOffIcon, UsersIcon, VolumeIcon } from '../../components/icons';
+import GroupContextMenu from '../groups/GroupContextMenu';
 import { useCall } from '../call/useCall';
 import { sanitizeInlineHtml } from '../../utils/sanitizeHtml';
 import { formatRelativeShort } from '../../utils/time';
@@ -8,18 +12,49 @@ import { useGroups } from './useGroups';
 import '../../components/NameplateBanner.css';
 import './GroupList.css';
 
-export default function GroupList() {
-  const { groups, status } = useGroups();
+// `filter`: 'all' | 'groups' | 'chats'. Right click (or the Menu key) on a row opens its menu.
+export default function GroupList({ filter = 'all' }) {
+  const { groups, status, reload, markReadLocally } = useGroups();
   const { activeCalls, liveCalls } = useCall();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [menu, setMenu] = useState(null); // { group, position }
+  const [error, setError] = useState('');
 
   if (status === 'loading') return <p className="empty-hint" role="status">Loading conversations…</p>;
   if (status === 'error') return <p className="empty-hint" role="alert">Could not load your conversations.</p>;
   if (groups.length === 0) return <p className="empty-hint">No conversations yet.</p>;
 
+  const shown = groups.filter((group) => filter === 'all' || (filter === 'groups' ? group.type === 'group' : group.type !== 'group'));
+  const run = (action, message) => {
+    setError('');
+    action()
+      .then(() => reload?.())
+      .catch(() => setError(message));
+  };
+  const openMenu = (group, position) => setMenu({ group, position });
+
   return (
+    <>
+    {error && <p className="empty-hint" role="alert">{error}</p>}
+    {shown.length === 0 && <p className="empty-hint">{filter === 'groups' ? 'No groups yet.' : 'No private chats yet.'}</p>}
     <ul className="group-list">
-      {groups.map((group) => (
-        <li key={group.id}>
+      {shown.map((group) => (
+        <li
+          key={group.id}
+          className={group.muted ? 'is-muted' : undefined}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            openMenu(group, { x: event.clientX, y: event.clientY });
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+              event.preventDefault();
+              const rect = event.currentTarget.getBoundingClientRect();
+              openMenu(group, { x: rect.left + 40, y: rect.bottom });
+            }
+          }}
+        >
           <NavLink
             to={`/groups/${group.id}`}
             className={`group-list__item${group.nameplate_url ? ' nameplate nameplate--has-image' : ''}`}
@@ -43,6 +78,7 @@ export default function GroupList() {
               </span>
             </span>
             <span className="group-list__meta">
+              {group.muted && <BellOffIcon size={14} className="group-list__muted" aria-hidden={false} role="img" aria-label="Muted" />}
               {(activeCalls[group.id]?.length ?? 0) > 0 ? (
                 <span className="group-list__call" title="Call in progress">
                   <VolumeIcon size={14} aria-hidden="true" /> {activeCalls[group.id].length}
@@ -65,5 +101,26 @@ export default function GroupList() {
         </li>
       ))}
     </ul>
+    {menu && (
+      <GroupContextMenu
+        group={menu.group}
+        position={menu.position}
+        onClose={() => setMenu(null)}
+        onMarkRead={() =>
+          run(() => chatApi.markGroupRead(menu.group.id).then(() => markReadLocally?.(menu.group.id)), 'Could not mark it as read.')
+        }
+        onPin={(pinned) => run(() => groupsApi.pinGroup(menu.group.id, pinned), 'Could not pin the conversation.')}
+        onMute={(minutes) => run(() => groupsApi.muteGroup(menu.group.id, minutes), 'Could not change the notifications.')}
+        onLeave={() => {
+          const group = menu.group;
+          if (!window.confirm(`Leave ${group.name}?`)) return;
+          run(async () => {
+            await groupsApi.leaveGroup(group.id);
+            if (location.pathname.startsWith(`/groups/${group.id}`)) navigate('/');
+          }, 'Could not leave the group.');
+        }}
+      />
+    )}
+    </>
   );
 }

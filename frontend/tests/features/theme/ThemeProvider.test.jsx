@@ -34,8 +34,10 @@ describe('ThemeProvider', () => {
   it('loads themes and applies the active one to <html>', async () => {
     render(<ThemeProvider><Probe /></ThemeProvider>);
 
-    expect(await screen.findByText('ready:Neon')).toBeInTheDocument();
-    expect(accent()).toBe('#ff00ff');
+    // The first test of the file also pays for loading the modules: allow more time
+    expect(await screen.findByText('ready:Neon', {}, { timeout: 5000 })).toBeInTheDocument();
+    // Applied by an effect after the render
+    await waitFor(() => expect(accent()).toBe('#ff00ff'));
   });
 
   it('applies a live preview and goes back to the active theme', async () => {
